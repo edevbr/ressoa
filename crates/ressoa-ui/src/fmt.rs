@@ -39,11 +39,6 @@ pub fn freq(hz: f64) -> String {
     }
 }
 
-/// Porcentagem inteira de um escalar 0..1: `72%`.
-pub fn percent(v: f32) -> String {
-    format!("{}%", (v.clamp(0.0, 1.0) * 100.0).round() as i32)
-}
-
 fn plain_number(text: &str) -> Option<f64> {
     let cleaned: String = text
         .trim()
@@ -110,11 +105,5 @@ mod tests {
         assert_eq!(parse_freq("2 kHz"), Some(2000.0));
         assert_eq!(parse_q("0,707"), Some(0.707));
         assert_eq!(parse_q("abc"), None);
-    }
-
-    #[test]
-    fn formats_percent() {
-        assert_eq!(percent(0.724), "72%");
-        assert_eq!(percent(1.5), "100%");
     }
 }

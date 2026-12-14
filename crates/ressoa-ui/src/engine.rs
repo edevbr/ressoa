@@ -116,9 +116,8 @@ impl EngineView {
     pub fn headline(&self) -> &'static str {
         match self.state {
             STATE_STARTING => "Motor iniciando",
-            STATE_RUNNING => "Motor rodando",
-            STATE_RECONFIGURING => "Motor reconfigurando",
-            STATE_DEGRADED => "Motor com problemas",
+            STATE_RUNNING | STATE_RECONFIGURING => "Motor ligado",
+            STATE_DEGRADED => "Motor com problema",
             STATE_STOPPING => "Motor parando",
             _ => "Motor parado",
         }
@@ -228,7 +227,7 @@ mod tests {
             flags: flags::OUTPUT_EXCLUSIVE,
             ..EngineView::default()
         };
-        assert_eq!(v.headline(), "Motor rodando");
+        assert_eq!(v.headline(), "Motor ligado");
         assert!(v.is_running() && v.exclusive_output() && !v.in_transition());
         assert_eq!(EngineView::default().headline(), "Motor parado");
         assert!(EngineView {

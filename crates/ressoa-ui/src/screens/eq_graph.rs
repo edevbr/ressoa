@@ -2,13 +2,11 @@
 
 use crate::eqmath::{self, Axes, DB_GRID, FREQ_GRID};
 use crate::fmt;
-use crate::theme::{
-    self, ACCENT, ACCENT_DIM, INPUT, LINE, LINE_SOFT, ON_ACCENT, RAISED_HOVER, TEXT, TEXT_OFF,
-};
+use crate::theme::{self, alpha, BASE, INK, INK_OFF, RULE, RULE_SOFT, R_CONTROL, SLOT};
 use egui::epaint::Mesh;
 use egui::{
-    pos2, vec2, Align2, Color32, CornerRadius, CursorIcon, FontId, Id, Painter, Pos2, Rect, Sense,
-    Shape, Stroke, Ui, Vec2,
+    pos2, vec2, Align2, Color32, CornerRadius, CursorIcon, Id, Painter, Pos2, Rect, Sense, Shape,
+    Stroke, Ui, Vec2,
 };
 use ressoa_config::{EqBand, Sound};
 
@@ -36,28 +34,28 @@ fn freq_label(f: f64) -> String {
 
 fn paint_grid(painter: &Painter, frame: Rect, axes: &Axes) {
     let plot = axes.rect;
-    let small = FontId::proportional(11.0);
+    let small = theme::f_scale();
     for db in DB_GRID {
         let y = axes.y_of(db);
-        let color = if db == 0.0 { LINE } else { LINE_SOFT };
+        let color = if db == 0.0 { RULE } else { RULE_SOFT };
         painter.hline(plot.x_range(), y, Stroke::new(1.0, color));
         painter.text(
             pos2(plot.left() - 8.0, y),
             Align2::RIGHT_CENTER,
             fmt::signed(db, 0),
             small.clone(),
-            TEXT_OFF,
+            INK_OFF,
         );
     }
     for f in FREQ_GRID {
         let x = axes.x_of(f);
-        painter.vline(x, plot.y_range(), Stroke::new(1.0, LINE_SOFT));
+        painter.vline(x, plot.y_range(), Stroke::new(1.0, RULE_SOFT));
         painter.text(
             pos2(x, plot.bottom() + 6.0),
             Align2::CENTER_TOP,
             freq_label(f),
             small.clone(),
-            TEXT_OFF,
+            INK_OFF,
         );
     }
     painter.text(
@@ -65,23 +63,22 @@ fn paint_grid(painter: &Painter, frame: Rect, axes: &Axes) {
         Align2::LEFT_TOP,
         "dB",
         small.clone(),
-        TEXT_OFF,
+        INK_OFF,
     );
     painter.text(
         pos2(frame.left() + 8.0, frame.bottom() - 6.0),
         Align2::LEFT_BOTTOM,
         "Hz",
         small,
-        TEXT_OFF,
+        INK_OFF,
     );
 }
 
 /// Preenchimento em degradê entre a curva e a linha de 0 dB.
-fn paint_fill(painter: &Painter, axes: &Axes, points: &[Pos2], on: bool) {
+fn paint_fill(painter: &Painter, axes: &Axes, points: &[Pos2], on: bool, color: Color32) {
     let zero = axes.y_of(0.0);
-    let alpha = if on { 70 } else { 24 };
-    let strong = Color32::from_rgba_unmultiplied(0xF5, 0xA5, 0x24, alpha);
-    let clear = Color32::from_rgba_unmultiplied(0xF5, 0xA5, 0x24, 0);
+    let strong = alpha(color, if on { 0.18 } else { 0.07 });
+    let clear = alpha(color, 0.0);
     let mut mesh = Mesh::default();
     for (i, p) in points.iter().enumerate() {
         mesh.colored_vertex(*p, strong);
@@ -95,12 +92,16 @@ fn paint_fill(painter: &Painter, axes: &Axes, points: &[Pos2], on: bool) {
     painter.add(Shape::mesh(mesh));
 }
 
-fn paint_curve(painter: &Painter, axes: &Axes, sound: &Sound) {
+fn paint_curve(painter: &Painter, axes: &Axes, sound: &Sound, color: Color32) {
     let bands = eqmath::curve_bands(sound);
     let points = axes.curve_points(&bands);
-    paint_fill(painter, axes, &points, sound.eq_enabled);
-    let color = if sound.eq_enabled { ACCENT } else { ACCENT_DIM };
-    painter.add(Shape::line(points, Stroke::new(2.0, color)));
+    paint_fill(painter, axes, &points, sound.eq_enabled, color);
+    let line = if sound.eq_enabled {
+        color
+    } else {
+        alpha(color, 0.4)
+    };
+    painter.add(Shape::line(points, Stroke::new(2.0, line)));
 }
 
 fn hover_text(i: usize, b: &EqBand) -> String {
@@ -119,20 +120,27 @@ fn hover_text(i: usize, b: &EqBand) -> String {
     )
 }
 
-fn paint_q_bracket(painter: &Painter, center: Pos2, q: f64) {
+fn paint_q_bracket(painter: &Painter, center: Pos2, q: f64, color: Color32) {
     let half = q_to_width(q) / 2.0;
-    let stroke = Stroke::new(1.5, ACCENT.gamma_multiply(0.55));
+    let stroke = Stroke::new(1.5, alpha(color, 0.55));
     painter.hline(center.x - half..=center.x + half, center.y, stroke);
     for x in [center.x - half, center.x + half] {
         painter.vline(x, center.y - 5.0..=center.y + 5.0, stroke);
     }
 }
 
-fn paint_handle(painter: &Painter, center: Pos2, index: usize, selected: bool, live: bool) {
+fn paint_handle(
+    painter: &Painter,
+    center: Pos2,
+    index: usize,
+    selected: bool,
+    live: bool,
+    color: Color32,
+) {
     let (fill, ring, ink) = if selected {
-        (ACCENT, Color32::WHITE, ON_ACCENT)
+        (color, color, BASE)
     } else {
-        (RAISED_HOVER, ACCENT, TEXT)
+        (SLOT, color, INK)
     };
     let fade = if live { 1.0 } else { 0.45 };
     painter.circle(
@@ -145,7 +153,7 @@ fn paint_handle(painter: &Painter, center: Pos2, index: usize, selected: bool, l
         center,
         Align2::CENTER_CENTER,
         (index + 1).to_string(),
-        FontId::proportional(11.0),
+        theme::f_scale(),
         ink.gamma_multiply(fade),
     );
 }
@@ -191,11 +199,11 @@ fn wheel_q(ui: &mut Ui, response: &egui::Response, band: &mut EqBand) -> bool {
     true
 }
 
-fn paint_handles(painter: &Painter, sound: &Sound, axes: &Axes, selected: usize) {
+fn paint_handles(painter: &Painter, sound: &Sound, axes: &Axes, selected: usize, color: Color32) {
     for (i, band) in sound.eq.iter().enumerate().filter(|(_, b)| b.enabled) {
         let center = axes.handle_pos(band);
         if i == selected {
-            paint_q_bracket(painter, center, band.q);
+            paint_q_bracket(painter, center, band.q, color);
         }
     }
     for (i, band) in sound.eq.iter().enumerate().filter(|(_, b)| b.enabled) {
@@ -205,6 +213,7 @@ fn paint_handles(painter: &Painter, sound: &Sound, axes: &Axes, selected: usize)
             i,
             i == selected,
             sound.eq_enabled,
+            color,
         );
     }
 }
@@ -236,7 +245,13 @@ fn add_band_at(sound: &mut Sound, axes: &Axes, pointer: Pos2, selected: &mut usi
 }
 
 /// Desenha o gráfico e processa as alças. Retorna `true` se o som foi alterado.
-pub fn show(ui: &mut Ui, sound: &mut Sound, selected: &mut usize, height: f32) -> bool {
+pub fn show(
+    ui: &mut Ui,
+    sound: &mut Sound,
+    selected: &mut usize,
+    height: f32,
+    color: Color32,
+) -> bool {
     let (frame, background) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     let plot = Rect::from_min_max(
@@ -245,13 +260,7 @@ pub fn show(ui: &mut Ui, sound: &mut Sound, selected: &mut usize, height: f32) -
     );
     let axes = Axes { rect: plot };
     let painter = ui.painter_at(frame);
-    painter.rect(
-        frame,
-        CornerRadius::same(theme::RADIUS),
-        INPUT,
-        Stroke::new(1.0, LINE_SOFT),
-        egui::StrokeKind::Inside,
-    );
+    painter.rect_filled(frame, CornerRadius::same(R_CONTROL), SLOT);
     let mut changed = handles(ui, sound, &axes, selected);
     if background.double_clicked() {
         if let Some(pointer) = background
@@ -262,12 +271,13 @@ pub fn show(ui: &mut Ui, sound: &mut Sound, selected: &mut usize, height: f32) -
         }
     }
     paint_grid(&painter, frame, &axes);
-    paint_curve(&ui.painter_at(plot), &axes, sound);
+    paint_curve(&ui.painter_at(plot), &axes, sound, color);
     paint_handles(
         &ui.painter_at(plot.expand(HANDLE_RADIUS + 2.0)),
         sound,
         &axes,
         *selected,
+        color,
     );
     changed
 }

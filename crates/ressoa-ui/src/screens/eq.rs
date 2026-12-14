@@ -1,30 +1,29 @@
-//! Equalizador por canal: gráfico, lista das 10 bandas, Graves, Voz, Agudos, Ganho geral, restaurar e salvar preset.
+//! Equalizador por canal: abas de canal, gráfico da curva, lista das 10 bandas, Graves, Voz, Agudos, Ganho do EQ,
+//! restaurar e salvar como preset. A cor do canal pinta a curva, as alças e a aba.
 
 use crate::app::App;
-use crate::screens::eq_graph;
-use crate::theme::{self, ACCENT, TEXT_DIM};
-use crate::{eqmath, fmt, widgets};
+use crate::fmt;
+use crate::hslider::{self, HSlider};
+use crate::screens::{eq_graph, eq_table};
+use crate::theme::{self, color_of_channel, INK_DIM, INK_OFF};
+use crate::widgets::{self, Tone};
 use egui::{
-    vec2, Align, Checkbox, ComboBox, DragValue, Frame, Label, Layout, Margin, Popup,
-    PopupCloseBehavior, RichText, ScrollArea, Sides, Slider, TextEdit, Ui,
+    vec2, Align, Color32, CornerRadius, DragValue, Label, Layout, Margin, Popup,
+    PopupCloseBehavior, RichText, Sides, TextEdit, Ui,
 };
 use egui_phosphor::regular as ph;
-use ressoa_config::{paths, presets, ChannelId, EqBand, Preset, Sound};
+use ressoa_config::{paths, presets, ChannelId, Preset, Sound};
 
-const BOOST_CARD_HEIGHT: f32 = 108.0;
+const ROW_HEIGHT: f32 = 30.0;
+/// Largura mínima da mesa das bandas (a janela mínima dá 412 a ela).
+const RIGHT_MIN: f32 = 412.0;
 const HINT_ONE_LINE: f32 = 18.0;
 const HINT_TWO_LINES: f32 = 34.0;
-/// Largura da coluna do gráfico a partir da qual o texto de ajuda cabe em uma linha.
-const HINT_WIDE: f32 = 700.0;
-const NAME_WIDTH: f32 = 20.0;
-const CHECK_WIDTH: f32 = 22.0;
-const KIND_WIDTH: f32 = 140.0;
-const NUMBER_WIDTH: f32 = 58.0;
-const Q_WIDTH: f32 = 40.0;
-const ROW_HEIGHT: f32 = 32.0;
-const HEADER_INSET: f32 = 8.0;
-/// Recuo do texto dentro do seletor de tipo.
-const KIND_TEXT_INSET: f32 = 8.0;
+/// Largura da coluna do gráfico a partir da qual a dica cabe em uma linha.
+const HINT_WIDE: f32 = 660.0;
+const SLIDERS_HEIGHT: f32 = 2.0 * ROW_HEIGHT + 8.0;
+const FIELD_WIDTH: f32 = 64.0;
+const SLIDER_LABEL: f32 = 76.0;
 
 pub struct EqState {
     pub channel: ChannelId,
@@ -53,83 +52,101 @@ struct HeaderOut {
 pub fn show(app: &mut App, ui: &mut Ui) {
     let out = header(app, ui);
     apply_header(app, out);
-    ui.add_space(4.0);
-    let gap = 16.0;
-    let right_w = (ui.available_width() * 0.42).clamp(400.0, 460.0);
+    ui.add_space(12.0);
+    let gap = 12.0;
+    let right_w = (ui.available_width() * 0.42).clamp(RIGHT_MIN, 460.0);
     let left_w = ui.available_width() - right_w - gap;
     let height = ui.available_height();
     ui.spacing_mut().item_spacing.x = gap;
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(vec2(left_w, height), Layout::top_down(Align::Min), |ui| {
-            left_column(app, ui)
+            left_desk(app, ui)
         });
         ui.allocate_ui_with_layout(vec2(right_w, height), Layout::top_down(Align::Min), |ui| {
-            band_panel(app, ui)
+            band_desk(app, ui)
         });
     });
 }
 
-fn channel_items() -> [(&'static str, &'static str); 4] {
-    [
-        (ph::GAME_CONTROLLER, ChannelId::Game.label()),
-        (ph::CHATS_CIRCLE, ChannelId::Chat.label()),
-        (ph::MUSIC_NOTES, ChannelId::Media.label()),
-        (ph::PLUGS, ChannelId::Aux.label()),
-    ]
-}
-
+/// Linha de cima, numa mesa: abas de canal, nome do preset e as ações.
 fn header(app: &mut App, ui: &mut Ui) -> HeaderOut {
     let mut out = HeaderOut::default();
     let ch = app.eq.channel;
     let mut eq_on = app.cfg.channels.get(ch).sound.eq_enabled;
-    let channel_enabled = app.cfg.channels.get(ch).enabled;
-    let save_name = &mut app.eq.save_name;
+    let preset = app.cfg.channels.get(ch).preset.clone();
     let preset_exists = app
         .presets
         .library
         .as_ref()
-        .is_some_and(|l| l.find(ch, save_name.trim()).is_some());
-    Sides::new().height(40.0).show(
-        ui,
-        |ui| {
-            out.pick =
-                widgets::segmented(ui, &channel_items(), ch as usize).map(|i| ChannelId::ALL[i]);
-        },
-        |ui| {
-            out.save = save_popup(ui, save_name, preset_exists);
-            out.restore = widgets::button(
+        .is_some_and(|l| l.find(ch, app.eq.save_name.trim()).is_some());
+    let save_name = &mut app.eq.save_name;
+    widgets::desk_frame(12)
+        .inner_margin(Margin::symmetric(12, 8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            Sides::new().height(36.0).shrink_left().truncate().show(
                 ui,
-                true,
-                format!("{}  Restaurar", ph::ARROW_COUNTER_CLOCKWISE),
-            )
-            .on_hover_text("Volta ao preset aplicado ou, sem preset, à curva plana")
-            .clicked();
-            if widgets::switch(ui, &mut eq_on, "Equalizador ligado").changed() {
-                out.eq_on = Some(eq_on);
-            }
-            ui.label(theme::dim("Equalizador"));
-            if !channel_enabled {
-                widgets::pill(ui, "Canal desativado", ACCENT, theme::RAISED);
-            }
-        },
-    );
+                |ui| {
+                    out.pick = widgets::channel_tabs(ui, ch);
+                    ui.add_space(8.0);
+                    let (rule, _) = ui.allocate_exact_size(vec2(1.0, 20.0), egui::Sense::hover());
+                    ui.painter()
+                        .rect_filled(rule, CornerRadius::ZERO, theme::RULE);
+                    ui.add_space(8.0);
+                    let (text, ink) = if preset.is_empty() {
+                        ("Personalizado", INK_OFF)
+                    } else {
+                        (preset.as_str(), INK_DIM)
+                    };
+                    ui.add(
+                        Label::new(RichText::new(text).font(theme::f_body()).color(ink)).truncate(),
+                    );
+                },
+                |ui| {
+                    out.save = save_popup(ui, save_name, preset_exists);
+                    out.restore = widgets::button(
+                        ui,
+                        Tone::Normal,
+                        true,
+                        Some(ph::ARROW_COUNTER_CLOCKWISE),
+                        "Restaurar",
+                    )
+                    .on_hover_text("Volta ao preset aplicado ou, sem preset, à curva plana")
+                    .clicked();
+                    if widgets::switch(ui, &mut eq_on, color_of_channel(ch), "Equalizador ligado")
+                        .changed()
+                    {
+                        out.eq_on = Some(eq_on);
+                    }
+                    ui.label(theme::dim("Equalizador"));
+                },
+            );
+        });
     out
 }
 
-/// Botão que abre o formulário de nome. Retorna o nome confirmado.
+/// Botão principal que abre o formulário de nome. Retorna o nome confirmado.
 fn save_popup(ui: &mut Ui, name: &mut String, exists: bool) -> Option<String> {
-    let button = widgets::button(ui, true, format!("{}  Salvar como preset", ph::FLOPPY_DISK));
+    let button = widgets::button(
+        ui,
+        Tone::Primary,
+        true,
+        Some(ph::FLOPPY_DISK),
+        "Salvar como preset",
+    );
     let mut confirmed = None;
     Popup::from_toggle_button_response(&button)
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
             ui.set_min_width(280.0);
             ui.label(theme::strong("Nome do preset"));
+            hslider::field_style(ui);
             let edit = ui.add(
                 TextEdit::singleline(name)
-                    .hint_text("Ex.: Meu jogo")
+                    .hint_text(RichText::new("Ex.: Meu jogo").color(INK_OFF))
                     .char_limit(presets::MAX_NAME_CHARS)
-                    .desired_width(260.0),
+                    .desired_width(260.0)
+                    .margin(Margin::symmetric(8, 6)),
             );
             if button.clicked() {
                 edit.request_focus();
@@ -146,7 +163,8 @@ fn save_popup(ui: &mut Ui, name: &mut String, exists: bool) -> Option<String> {
                 "Salvar preset"
             };
             let submit = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if widgets::primary_button(ui, valid, label).clicked() || (valid && submit) {
+            if widgets::button(ui, Tone::Primary, valid, None, label).clicked() || (valid && submit)
+            {
                 confirmed = Some(name.trim().to_owned());
                 ui.close();
             }
@@ -219,109 +237,122 @@ fn save_preset(app: &mut App, ch: ChannelId, name: &str) {
     }
 }
 
-fn left_column(app: &mut App, ui: &mut Ui) {
+/// Mesa da esquerda: gráfico, dica e os quatro ajustes de tom.
+fn left_desk(app: &mut App, ui: &mut Ui) {
     let ch = app.eq.channel;
-    let hint_h = if ui.available_width() > HINT_WIDE {
-        HINT_ONE_LINE
-    } else {
-        HINT_TWO_LINES
-    };
-    let graph_h =
-        (ui.available_height() - BOOST_CARD_HEIGHT - hint_h - 2.0 * theme::GRID).max(180.0);
-    let selected = &mut app.eq.selected;
-    let sound = &mut app.cfg.channels.get_mut(ch).sound;
-    let mut changed = eq_graph::show(ui, sound, selected, graph_h);
-    ui.label(theme::caption("Arraste uma alça para ajustar frequência e ganho. A roda do mouse sobre ela muda o Q. Duplo clique liga uma banda."));
-    changed |= boosts(ui, sound);
-    if changed {
-        app.touch_sound(ch);
-    }
-}
-
-fn boosts(ui: &mut Ui, sound: &mut Sound) -> bool {
-    let mut changed = false;
-    theme::card()
-        .inner_margin(Margin::symmetric(16, 12))
-        .show(ui, |ui| {
-            ui.set_min_height(BOOST_CARD_HEIGHT - 26.0);
-            ui.columns(2, |cols| {
-                changed |= boost_slider(
-                    &mut cols[0],
-                    "Graves",
-                    "Realça ou reduz os graves, centrados em 80 Hz",
-                    &mut sound.bass_db,
-                    -12.0..=12.0,
-                );
-                changed |= boost_slider(
-                    &mut cols[1],
-                    "Voz",
-                    "Realça ou reduz a faixa da voz, centrada em 2 kHz",
-                    &mut sound.voice_db,
-                    -12.0..=12.0,
-                );
-                changed |= boost_slider(
-                    &mut cols[0],
-                    "Agudos",
-                    "Realça ou reduz os agudos, centrados em 8 kHz",
-                    &mut sound.treble_db,
-                    -12.0..=12.0,
-                );
-                changed |= boost_slider(
-                    &mut cols[1],
-                    "Ganho geral",
-                    "Aumenta o volume antes do processamento",
-                    &mut sound.gain_db,
-                    0.0..=12.0,
-                );
-            });
-        });
-    changed
-}
-
-fn boost_slider(
-    ui: &mut Ui,
-    label: &str,
-    tip: &str,
-    value: &mut f64,
-    range: std::ops::RangeInclusive<f64>,
-) -> bool {
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        ui.add_sized([84.0, 32.0], Label::new(label).truncate())
-            .on_hover_text(tip);
-        ui.spacing_mut().slider_width = (ui.available_width() - 84.0).max(48.0);
-        let slider = Slider::new(value, range)
-            .step_by(0.1)
-            .custom_formatter(|v, _| fmt::db(v))
-            .custom_parser(fmt::parse_db);
-        let response = ui.add(slider);
-        if response.double_clicked() && *value != 0.0 {
-            *value = 0.0;
-            changed = true;
+    let color = color_of_channel(ch);
+    widgets::desk_frame(16).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.set_min_height(ui.available_height());
+        let hint_h = if ui.available_width() > HINT_WIDE { HINT_ONE_LINE } else { HINT_TWO_LINES };
+        let graph_h = (ui.available_height() - hint_h - SLIDERS_HEIGHT - 3.0 * 12.0 - 1.0).max(160.0);
+        let selected = &mut app.eq.selected;
+        let sound = &mut app.cfg.channels.get_mut(ch).sound;
+        let mut changed = eq_graph::show(ui, sound, selected, graph_h, color);
+        ui.add_space(4.0);
+        ui.label(theme::caption(
+            "Arraste uma alça para ajustar frequência e ganho. A roda do mouse sobre ela muda o Q. Duplo clique liga uma banda.",
+        ));
+        ui.add_space(4.0);
+        widgets::hrule(ui, ui.min_rect().left(), ui.max_rect().right(), ui.cursor().top());
+        ui.add_space(8.0);
+        changed |= tone_sliders(ui, sound, color);
+        if changed {
+            app.touch_sound(ch);
         }
-        changed |= response.changed();
+    });
+}
+
+fn tone_sliders(ui: &mut Ui, sound: &mut Sound, color: Color32) -> bool {
+    let mut changed = false;
+    let spec = |label: &'static str, range: std::ops::RangeInclusive<f64>, origin: f64| {
+        (label, range, origin)
+    };
+    let tone = (-12.0..=12.0, 0.0);
+    let gain = (0.0..=12.0, 0.0);
+    ui.columns(2, |cols| {
+        let rows = [
+            (
+                0,
+                spec("Graves", tone.0.clone(), tone.1),
+                &mut sound.bass_db,
+                "Realça ou reduz os graves, centrados em 80 Hz",
+            ),
+            (
+                1,
+                spec("Voz", tone.0.clone(), tone.1),
+                &mut sound.voice_db,
+                "Realça ou reduz a faixa da voz, centrada em 2 kHz",
+            ),
+            (
+                0,
+                spec("Agudos", tone.0, tone.1),
+                &mut sound.treble_db,
+                "Realça ou reduz os agudos, centrados em 8 kHz",
+            ),
+            (
+                1,
+                spec("Ganho do EQ", gain.0, gain.1),
+                &mut sound.gain_db,
+                "Aumenta o volume antes do processamento do equalizador",
+            ),
+        ];
+        for (col, (label, range, origin), value, tip) in rows {
+            changed |= slider_row(&mut cols[col], (label, tip), value, range, origin, color);
+        }
     });
     changed
 }
 
-fn band_panel(app: &mut App, ui: &mut Ui) {
+fn slider_row(
+    ui: &mut Ui,
+    text: (&str, &str),
+    value: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    origin: f64,
+    color: Color32,
+) -> bool {
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.add_sized(
+            [SLIDER_LABEL, ROW_HEIGHT],
+            Label::new(theme::body(text.0)).truncate(),
+        )
+        .on_hover_text(text.1);
+        let width = (ui.available_width() - FIELD_WIDTH - 8.0).max(60.0);
+        let spec = HSlider {
+            range: range.clone(),
+            step: 0.1,
+            default: 0.0,
+            origin,
+            color,
+            label: text.0,
+        };
+        changed |= hslider::show(ui, value, &spec, width).changed();
+        hslider::field_style(ui);
+        let field = DragValue::new(value)
+            .range(range)
+            .speed(0.1)
+            .custom_formatter(|v, _| fmt::db(v))
+            .custom_parser(fmt::parse_db);
+        changed |= ui.add_sized([FIELD_WIDTH, 28.0], field).changed();
+    });
+    changed
+}
+
+/// Mesa da direita: a tabela das 10 bandas.
+fn band_desk(app: &mut App, ui: &mut Ui) {
     let ch = app.eq.channel;
+    let color = color_of_channel(ch);
     let mut selected = app.eq.selected;
     let mut changed = false;
     let sound = &mut app.cfg.channels.get_mut(ch).sound;
-    let eq_on = sound.eq_enabled;
-    theme::card().inner_margin(Margin::same(12)).show(ui, |ui| {
+    widgets::desk_frame(12).show(ui, |ui| {
         ui.set_width(ui.available_width());
+        ui.set_min_height(ui.available_height());
         ui.label(theme::title("Bandas"));
-        band_header(ui);
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 4.0;
-                for i in 0..sound.eq.len() {
-                    changed |= band_row(ui, &mut sound.eq[i], i, &mut selected, eq_on);
-                }
-            });
+        changed = eq_table::show(ui, sound, &mut selected, color);
     });
     app.eq.selected = selected;
     if changed {
@@ -329,134 +360,13 @@ fn band_panel(app: &mut App, ui: &mut Ui) {
     }
 }
 
-fn band_header(ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
-        // A área de rolagem recua o conteúdo das linhas; o cabeçalho recua o mesmo tanto para ficar alinhado.
-        ui.add_space(NAME_WIDTH + CHECK_WIDTH + 12.0 + HEADER_INSET);
-        ui.scope(|ui| {
-            ui.set_min_width(KIND_WIDTH);
-            ui.add_space(KIND_TEXT_INSET);
-            ui.label(theme::caption("Tipo"));
-        });
-        for (text, width) in [
-            ("Freq.", NUMBER_WIDTH),
-            ("Ganho", NUMBER_WIDTH),
-            ("Q", Q_WIDTH),
-        ] {
-            ui.add_sized([width, 16.0], Label::new(theme::caption(text)));
-        }
-    });
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn band_row(
-    ui: &mut Ui,
-    band: &mut EqBand,
-    index: usize,
-    selected: &mut usize,
-    eq_on: bool,
-) -> bool {
-    let is_selected = *selected == index;
-    let fill = if is_selected {
-        theme::RAISED
-    } else {
-        egui::Color32::TRANSPARENT
-    };
-    let mut changed = false;
-    let mut touched = false;
-    Frame::new()
-        .fill(fill)
-        .corner_radius(egui::CornerRadius::same(theme::RADIUS_SM))
-        .inner_margin(Margin::symmetric(4, 2))
-        .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                ui.spacing_mut().button_padding.x = 4.0;
-                let ink = if is_selected { ACCENT } else { TEXT_DIM };
-                // Coluna do índice com largura fixa e alinhada à direita: "10" não empurra a linha.
-                ui.allocate_ui_with_layout(
-                    vec2(NAME_WIDTH, ROW_HEIGHT),
-                    Layout::right_to_left(Align::Center),
-                    |ui| {
-                        ui.set_min_width(NAME_WIDTH);
-                        ui.label(RichText::new((index + 1).to_string()).color(ink));
-                    },
-                );
-                let check = ui.add_sized(
-                    [CHECK_WIDTH, ROW_HEIGHT],
-                    Checkbox::without_text(&mut band.enabled),
-                );
-                changed |= check.changed();
-                touched |= check.changed();
-                ui.add_enabled_ui(band.enabled && eq_on, |ui| {
-                    let (c, t) = band_cells(ui, band, index);
-                    changed |= c;
-                    touched |= t;
-                });
-            });
-        });
-    if touched {
-        *selected = index;
+    #[test]
+    fn the_band_table_fits_the_narrowest_desk() {
+        // A janela mínima dá RIGHT_MIN à mesa; sobram 24 de margem interna e 2 de contorno.
+        const { assert!(eq_table::MIN_ROW <= RIGHT_MIN - 24.0 - 2.0) };
     }
-    changed
-}
-
-fn band_cells(ui: &mut Ui, band: &mut EqBand, index: usize) -> (bool, bool) {
-    let mut changed = false;
-    let mut touched = false;
-    let combo = ui
-        .scope(|ui| {
-            // O seletor ocupa a largura do texto mais comprido mais o ícone: o padding menor mantém a linha dentro do painel.
-            ui.set_min_width(KIND_WIDTH);
-            ui.spacing_mut().button_padding.x = 6.0;
-            ComboBox::from_id_salt(("eq-kind", index))
-                .width(KIND_WIDTH - 8.0)
-                .selected_text(eqmath::kind_label(band.kind))
-                .show_ui(ui, |ui| {
-                    for kind in eqmath::KINDS {
-                        changed |= ui
-                            .selectable_value(&mut band.kind, kind, eqmath::kind_label(kind))
-                            .changed();
-                    }
-                })
-        })
-        .inner;
-    touched |= combo.response.clicked() || changed;
-    let speed = band.freq_hz * 0.01;
-    let freq = DragValue::new(&mut band.freq_hz)
-        .range(eqmath::F_MIN..=eqmath::F_MAX)
-        .speed(speed)
-        .custom_formatter(|v, _| fmt::freq(v))
-        .custom_parser(fmt::parse_freq);
-    let r = ui
-        .add_sized([NUMBER_WIDTH, ROW_HEIGHT], freq)
-        .on_hover_text("De 20 Hz a 20 kHz");
-    changed |= r.changed();
-    touched |= r.has_focus() || r.dragged();
-    let gainless = eqmath::is_gainless(band.kind);
-    let gain = DragValue::new(&mut band.gain_db)
-        .range(-eqmath::GAIN_MAX..=eqmath::GAIN_MAX)
-        .speed(0.1)
-        .custom_formatter(|v, _| fmt::db(v))
-        .custom_parser(fmt::parse_db);
-    let r = ui
-        .add_enabled_ui(!gainless, |ui| {
-            ui.add_sized([NUMBER_WIDTH, ROW_HEIGHT], gain)
-        })
-        .inner
-        .on_hover_text("De -12 a +12 dB");
-    changed |= r.changed();
-    touched |= r.has_focus() || r.dragged();
-    let q = DragValue::new(&mut band.q)
-        .range(eqmath::Q_MIN..=eqmath::Q_MAX)
-        .speed(0.01)
-        .custom_formatter(|v, _| fmt::dec(v, 2))
-        .custom_parser(fmt::parse_q);
-    let r = ui
-        .add_sized([Q_WIDTH, ROW_HEIGHT], q)
-        .on_hover_text("Q de 0,5 a 10: quanto maior, mais estreita a banda");
-    changed |= r.changed();
-    touched |= r.has_focus() || r.dragged();
-    (changed, touched)
 }

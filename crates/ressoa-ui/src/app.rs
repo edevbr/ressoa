@@ -1,12 +1,14 @@
 //! Estado da aplicação, ciclo de cada quadro (leituras, gravação da configuração, repintura) e moldura das telas.
 
 use crate::audio::{Audio, Slot, Watch, SLOTS};
+use crate::cli::Args;
 use crate::engine::{self, EngineView};
+use crate::fader;
 use crate::meter::Ballistic;
 use crate::screens::{eq::EqState, presets::PresetsState, status, topbar};
 use crate::sync::ConfigSync;
 use crate::theme;
-use egui::{Frame, Margin};
+use egui::{Frame, Margin, TextureHandle};
 use ressoa_config::{paths, presets, store, ChannelId, Config, Preset};
 use std::time::{Duration, Instant};
 
@@ -35,16 +37,6 @@ impl Tab {
             Tab::Devices => "Dispositivos",
         }
     }
-
-    pub fn icon(self) -> &'static str {
-        use egui_phosphor::regular as ph;
-        match self {
-            Tab::Mixer => ph::SLIDERS_HORIZONTAL,
-            Tab::Equalizer => ph::WAVEFORM,
-            Tab::Presets => ph::SQUARES_FOUR,
-            Tab::Devices => ph::HEADPHONES,
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -70,6 +62,7 @@ pub struct App {
     pub balls: [Ballistic; SLOTS],
     last_frame: Instant,
     pub tab: Tab,
+    pub brand: TextureHandle,
     pub dragging: Option<Slot>,
     pub toast: Option<Toast>,
     pub eq: EqState,
@@ -79,7 +72,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> App {
+    pub fn new(cc: &eframe::CreationContext<'_>, args: Args) -> App {
         theme::install(&cc.egui_ctx);
         let path = paths::config_file();
         let loaded = store::load(&path);
@@ -97,7 +90,8 @@ impl App {
             fast_poll_until: None,
             balls: [Ballistic::default(); SLOTS],
             last_frame: Instant::now(),
-            tab: Tab::Mixer,
+            tab: args.tab.unwrap_or(Tab::Mixer),
+            brand: topbar::brand_texture(&cc.egui_ctx),
             dragging: None,
             toast: None,
             eq: EqState::default(),
@@ -128,6 +122,72 @@ impl App {
 
     pub fn go(&mut self, tab: Tab) {
         self.tab = tab;
+    }
+
+    /// Reforço gravado na configuração para a coluna (1,0 quando não há reforço, como no Fone).
+    pub fn boost_of(&self, slot: Slot) -> f32 {
+        match slot {
+            Slot::Game => self.cfg.channels.game.boost as f32,
+            Slot::Chat => self.cfg.channels.chat.boost as f32,
+            Slot::Media => self.cfg.channels.media.boost as f32,
+            Slot::Aux => self.cfg.channels.aux.boost as f32,
+            Slot::Mic => self.cfg.input.boost as f32,
+            Slot::Master => 1.0,
+        }
+    }
+
+    fn boost_mut(&mut self, slot: Slot) -> Option<&mut f64> {
+        match slot {
+            Slot::Game => Some(&mut self.cfg.channels.game.boost),
+            Slot::Chat => Some(&mut self.cfg.channels.chat.boost),
+            Slot::Media => Some(&mut self.cfg.channels.media.boost),
+            Slot::Aux => Some(&mut self.cfg.channels.aux.boost),
+            Slot::Mic => Some(&mut self.cfg.input.boost),
+            Slot::Master => None,
+        }
+    }
+
+    /// Valor mostrado no fader: volume do endpoint vezes o reforço.
+    pub fn level_of(&self, slot: Slot) -> f32 {
+        let endpoint = self.audio.state.slots[slot.index()].volume;
+        fader::combine(endpoint, self.boost_of(slot))
+    }
+
+    /// Aplica o valor do fader: até 100% muda só o volume do endpoint do Windows; acima, deixa o endpoint em 1,0
+    /// e grava o reforço na configuração. O Fone não tem reforço.
+    pub fn set_level(&mut self, slot: Slot, value: f32) {
+        let now = (
+            self.audio.state.slots[slot.index()].volume,
+            self.boost_of(slot),
+        );
+        let plan = fader::plan(value, slot != Slot::Master, now);
+        if let Some(endpoint) = plan.endpoint {
+            self.audio.set_volume(slot, endpoint);
+        }
+        if let (Some(boost), Some(field)) = (plan.boost, self.boost_mut(slot)) {
+            *field = f64::from(boost);
+            self.dirty = true;
+        }
+    }
+
+    /// O motor está subindo ou descendo: o botão de ligar espera assentar.
+    pub fn engine_busy(&self) -> bool {
+        self.engine.as_ref().is_some_and(EngineView::in_transition)
+    }
+
+    pub fn set_channel_enabled(&mut self, ch: ChannelId, on: bool) {
+        self.cfg.channels.get_mut(ch).enabled = on;
+        self.dirty = true;
+    }
+
+    /// A proteção para o compartilhamento de tela está valendo: configurada e, com o motor ligado, em modo exclusivo.
+    pub fn protected(&self) -> bool {
+        let wanted = self.cfg.output.exclusive;
+        wanted
+            && self
+                .engine
+                .as_ref()
+                .is_none_or(|v| !v.is_running() || v.exclusive_output())
     }
 
     /// Marca a configuração como alterada; é gravada ao fim do quadro.
@@ -322,10 +382,6 @@ impl App {
     }
 }
 
-fn bar_frame(fill: egui::Color32, margin: Margin) -> Frame {
-    Frame::new().fill(fill).inner_margin(margin)
-}
-
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if ctx.input(|i| i.viewport().minimized) == Some(true) {
@@ -337,15 +393,19 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.begin_frame(&ctx);
         egui::Panel::top("topbar")
-            .exact_size(56.0)
-            .frame(bar_frame(theme::PANEL, Margin::symmetric(16, 0)))
+            .exact_size(52.0)
+            .frame(Frame::new().fill(theme::BASE))
             .show(ui, |ui| topbar::show(self, ui));
         egui::Panel::bottom("status")
-            .exact_size(48.0)
-            .frame(bar_frame(theme::PANEL, Margin::symmetric(16, 0)))
+            .exact_size(30.0)
+            .frame(Frame::new().fill(theme::BASE))
             .show(ui, |ui| status::show(self, ui));
         egui::CentralPanel::no_frame()
-            .frame(bar_frame(theme::BG, Margin::same(16)))
+            .frame(
+                Frame::new()
+                    .fill(theme::BASE)
+                    .inner_margin(Margin::same(16)),
+            )
             .show(ui, |ui| crate::screens::show_tab(self, ui));
         status::toast(self, &ctx);
         self.end_frame(&ctx);
@@ -357,6 +417,6 @@ impl eframe::App for App {
     }
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        theme::BG.to_normalized_gamma_f32()
+        theme::BASE.to_normalized_gamma_f32()
     }
 }

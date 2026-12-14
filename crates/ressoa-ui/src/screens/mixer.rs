@@ -1,361 +1,406 @@
-//! Mixer: uma coluna por canal (Jogo, Chat, Mídia, Aux, Microfone, Fone) e o ChatMix no rodapé.
+//! Mixer: uma mesa de som com três seções (reprodução, entrada, saída). Cada canal é uma faixa com a sua cor.
 
+use super::chatmix;
+use super::mixer_layout::{self, MixerLayout, Parts};
 use crate::app::{App, Tab};
 use crate::audio::Slot;
-use crate::fmt;
-use crate::theme::{self, ACCENT, DANGER, TEXT, TEXT_DIM, TEXT_OFF};
-use crate::widgets::{self, FADER_PAD};
+use crate::fader::{self, Scale};
+use crate::faderview::{self, FaderSpec};
+use crate::theme::{
+    self, alpha, color_of_slot, DESK, DESK_HI, DESK_HOVER, INK, INK_DIM, INK_OFF, MASTER_BED,
+    RULE_SOFT, R_CONTROL, R_DESK, WARN,
+};
+use crate::widgets::{self, Tone};
+use egui::epaint::TextShape;
 use egui::text::LayoutJob;
 use egui::{
-    pos2, vec2, Align, Button, Color32, FontId, Layout, Margin, Rect, RichText, Sense, Slider,
-    Stroke, Ui, UiBuilder,
+    pos2, vec2, Align, Align2, Color32, CornerRadius, Layout, Rect, Sense, Stroke, StrokeKind,
+    TextFormat, Ui, UiBuilder,
 };
 use egui_phosphor::regular as ph;
 use ressoa_config::ChannelId;
+use std::f32::consts::FRAC_PI_2;
 
-const FOOTER_HEIGHT: f32 = 64.0;
-const FADER_WIDTH: f32 = 56.0;
-const METER_WIDTH: f32 = 10.0;
-const CARD_MARGIN: i8 = 12;
-/// Largura reservada para "Jogo 100%" e "Chat 100%" nas pontas do slider do ChatMix.
-const CHATMIX_END_WIDTH: f32 = 124.0;
+const SQUARE: f32 = 28.0;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Column {
-    Channel(ChannelId),
-    Mic,
-    Master,
-}
-
-const COLUMNS: [Column; 6] = [
-    Column::Channel(ChannelId::Game),
-    Column::Channel(ChannelId::Chat),
-    Column::Channel(ChannelId::Media),
-    Column::Channel(ChannelId::Aux),
-    Column::Mic,
-    Column::Master,
-];
-
-impl Column {
-    fn slot(self) -> Slot {
-        match self {
-            Column::Channel(ch) => Slot::of_channel(ch),
-            Column::Mic => Slot::Mic,
-            Column::Master => Slot::Master,
-        }
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Column::Channel(ch) => ch.label(),
-            Column::Mic => "Microfone",
-            Column::Master => "Fone",
-        }
-    }
-
-    fn glyph(self) -> &'static str {
-        match self {
-            Column::Channel(ChannelId::Game) => ph::GAME_CONTROLLER,
-            Column::Channel(ChannelId::Chat) => ph::CHATS_CIRCLE,
-            Column::Channel(ChannelId::Media) => ph::MUSIC_NOTES,
-            Column::Channel(ChannelId::Aux) => ph::PLUGS,
-            Column::Mic => ph::MICROPHONE,
-            Column::Master => ph::HEADPHONES,
-        }
-    }
-
-    fn mute_glyph(self, muted: bool) -> &'static str {
-        match (self, muted) {
-            (Column::Mic, true) => ph::MICROPHONE_SLASH,
-            (Column::Mic, false) => ph::MICROPHONE,
-            (_, true) => ph::SPEAKER_SLASH,
-            (_, false) => ph::SPEAKER_HIGH,
-        }
-    }
-
-    fn missing_text(self) -> &'static str {
-        match self {
-            Column::Mic => "Não encontrei o microfone virtual.",
-            Column::Master => "Não encontrei um fone ativo.",
-            Column::Channel(_) => "Não encontrei o dispositivo virtual deste canal.",
-        }
-    }
+/// Executa `add` com o cursor no canto de `rect`, itens centralizados na vertical.
+fn place<R>(ui: &mut Ui, rect: Rect, layout: Layout, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope_builder(UiBuilder::new().max_rect(rect).layout(layout), add)
+        .inner
 }
 
 pub fn show(app: &mut App, ui: &mut Ui) {
     app.dragging = None;
-    let gap = theme::GRID;
-    let avail = ui.available_size();
-    let col_w = ((avail.x - gap * 5.0) / 6.0).floor();
-    let strip_h = (avail.y - FOOTER_HEIGHT - gap).floor();
-    ui.spacing_mut().item_spacing = vec2(gap, gap);
-    ui.horizontal_top(|ui| {
-        for column in COLUMNS {
-            ui.allocate_ui_with_layout(
-                vec2(col_w, strip_h),
-                Layout::top_down(Align::Center),
+    let on = ChannelId::ALL.map(|ch| app.cfg.channels.get(ch).enabled);
+    let stopped = app.engine.is_none();
+    let avail = ui.available_rect_before_wrap();
+    ui.allocate_rect(avail, Sense::hover());
+    let lay = mixer_layout::compute(avail, on, stopped);
+    paint_desks(ui, &lay);
+    for slot in Slot::ALL {
+        strip(app, ui, slot, &lay);
+    }
+    if stopped {
+        banner(app, ui, lay.banner);
+    }
+    if let Some(footer) = lay.footer {
+        chatmix::show(app, ui, footer);
+    }
+}
+
+fn paint_desks(ui: &Ui, lay: &MixerLayout) {
+    let painter = ui.painter();
+    for (i, desk) in lay.desks.iter().enumerate() {
+        let fill = if i == 2 { MASTER_BED } else { DESK };
+        let round = CornerRadius::same(R_DESK);
+        painter.rect_filled(*desk, round, fill);
+        painter.rect_stroke(
+            *desk,
+            round,
+            Stroke::new(1.0, RULE_SOFT),
+            StrokeKind::Inside,
+        );
+    }
+    for i in [1, 2, 3] {
+        let strip = lay.strips[i];
+        let bottom = if i == 1 && lay.footer.is_some() {
+            strip.bottom()
+        } else {
+            lay.desks[0].bottom()
+        };
+        painter.vline(
+            strip.left(),
+            lay.strips_top..=bottom - 1.0,
+            Stroke::new(1.0, RULE_SOFT),
+        );
+    }
+}
+
+/// Aviso de motor parado no topo da mesa de reprodução.
+fn banner(app: &mut App, ui: &mut Ui, rect: Rect) {
+    let round = CornerRadius {
+        nw: R_DESK,
+        ne: R_DESK,
+        sw: 0,
+        se: 0,
+    };
+    ui.painter()
+        .rect_filled(rect.shrink(1.0), round, alpha(WARN, 0.15));
+    let inner = rect.shrink2(vec2(12.0, 4.0));
+    let mut start = false;
+    let busy = app.engine_busy();
+    place(ui, inner, Layout::left_to_right(Align::Center), |ui| {
+        egui::Sides::new()
+            .height(inner.height())
+            .shrink_left()
+            .truncate()
+            .show(
+                ui,
                 |ui| {
-                    strip(app, ui, column, vec2(col_w, strip_h));
+                    let text = "O motor está parado. Os canais não chegam ao fone.";
+                    ui.add(egui::Label::new(theme::body(text)).truncate());
+                },
+                |ui| {
+                    start = widgets::button(ui, Tone::Primary, !busy, None, "Ligar motor").clicked()
                 },
             );
-        }
     });
-    chatmix(app, ui);
-}
-
-fn strip(app: &mut App, ui: &mut Ui, column: Column, size: egui::Vec2) {
-    let inner = vec2(
-        size.x - 2.0 * f32::from(CARD_MARGIN) - 2.0,
-        size.y - 2.0 * f32::from(CARD_MARGIN) - 2.0,
-    );
-    theme::card()
-        .inner_margin(Margin::same(CARD_MARGIN))
-        .show(ui, |ui| {
-            ui.set_min_size(inner);
-            ui.set_max_size(inner);
-            ui.spacing_mut().item_spacing.y = 8.0;
-            let channel_off =
-                matches!(column, Column::Channel(ch) if !app.cfg.channels.get(ch).enabled);
-            header(ui, column, !channel_off);
-            match column {
-                Column::Channel(ch) if channel_off => disabled_body(app, ui, ch),
-                Column::Channel(ch) => {
-                    preset_block(app, ui, ch);
-                    fader_block(app, ui, column);
-                }
-                Column::Mic | Column::Master => {
-                    device_caption(app, ui, column);
-                    fader_block(app, ui, column);
-                }
-            }
-        });
-}
-
-fn header(ui: &mut Ui, column: Column, active: bool) {
-    let ink = if active { TEXT } else { TEXT_OFF };
-    ui.label(
-        theme::strong(format!("{}  {}", column.glyph(), column.name()))
-            .size(15.0)
-            .color(ink),
-    );
-}
-
-/// Texto de até duas linhas, com reticências.
-fn two_lines(ui: &mut Ui, text: &str, color: Color32, width: f32) {
-    let mut job = LayoutJob::simple(text.to_owned(), FontId::proportional(13.0), color, width);
-    job.wrap.max_rows = 2;
-    job.halign = Align::Center;
-    let galley = ui.fonts_mut(|f| f.layout_job(job));
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 36.0), Sense::hover());
-    ui.painter()
-        .galley(pos2(rect.center().x, rect.top()), galley, color);
-}
-
-fn preset_block(app: &mut App, ui: &mut Ui, ch: ChannelId) {
-    let name = app.cfg.channels.get(ch).preset.clone();
-    let (text, color) = if name.is_empty() {
-        ("Personalizado", TEXT_DIM)
-    } else {
-        (name.as_str(), TEXT)
-    };
-    let width = ui.available_width();
-    two_lines(ui, text, color, width);
-    let half = ((width - ui.spacing().item_spacing.x) / 2.0).floor();
-    ui.horizontal(|ui| {
-        ui.spacing_mut().button_padding.x = 6.0;
-        if ui
-            .add(Button::new("Trocar").min_size(vec2(half, 32.0)))
-            .on_hover_text("Escolher outro preset para este canal")
-            .clicked()
-        {
-            app.presets.channel = ch;
-            app.go(Tab::Presets);
-        }
-        if ui
-            .add(Button::new("Editar").min_size(vec2(half, 32.0)))
-            .on_hover_text("Abrir o equalizador deste canal")
-            .clicked()
-        {
-            app.eq.channel = ch;
-            app.go(Tab::Equalizer);
-        }
-    });
-}
-
-fn device_caption(app: &App, ui: &mut Ui, column: Column) {
-    let width = ui.available_width();
-    let text = match column {
-        Column::Mic if !app.cfg.input.enabled => "Passagem do microfone desligada".to_owned(),
-        Column::Mic => pick_name(&app.audio.state.devices.inputs, &app.cfg.input.priority),
-        _ => app.audio.state.slots[Slot::Master.index()].name.clone(),
-    };
-    two_lines(ui, &text, TEXT_DIM, width);
-    ui.add_space(40.0);
-}
-
-fn pick_name(list: &[ressoa_win::Endpoint], priority: &[String]) -> String {
-    crate::audio::pick(list, priority)
-        .map_or_else(|| "Nenhum microfone ativo".to_owned(), |e| e.name.clone())
-}
-
-fn disabled_body(app: &mut App, ui: &mut Ui, ch: ChannelId) {
-    ui.add_space(24.0);
-    ui.label(theme::dim("Canal desativado"));
-    ui.label(theme::caption("Ative para usar este canal no mixer."));
-    ui.add_space(8.0);
-    let width = ui.available_width();
-    if ui
-        .add(
-            Button::new(RichText::new("Ativar canal").color(theme::ON_ACCENT))
-                .fill(ACCENT)
-                .min_size(vec2(width, 32.0)),
-        )
-        .clicked()
-    {
-        app.cfg.channels.get_mut(ch).enabled = true;
-        app.touch();
+    if start {
+        app.start_engine();
     }
 }
 
-fn fader_block(app: &mut App, ui: &mut Ui, column: Column) {
-    let slot = column.slot();
-    let state = app.audio.state.slots[slot.index()].clone();
-    if !state.available {
-        ui.add_space(24.0);
-        ui.label(theme::caption(column.missing_text()));
+fn strip(app: &mut App, ui: &mut Ui, slot: Slot, lay: &MixerLayout) {
+    let rect = lay.strips[slot.index()];
+    if lay.collapsed[slot.index()] {
+        collapsed_strip(app, ui, slot, rect);
         return;
     }
-    let mute_h = 32.0 + ui.spacing().item_spacing.y;
-    let readout = if state.muted {
-        RichText::new("Mudo").color(DANGER)
+    let parts = mixer_layout::parts(rect);
+    header(app, ui, slot, &parts);
+    if app.audio.state.slots[slot.index()].available {
+        controls(app, ui, slot, &parts);
     } else {
-        RichText::new(fmt::percent(state.volume))
-    };
-    ui.label(
-        readout
-            .size(22.0)
-            .family(egui::FontFamily::Name(theme::BOLD.into())),
-    );
-    let height = (ui.available_height() - mute_h).max(96.0);
-    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
-    let fader_rect = Rect::from_center_size(
-        pos2(
-            area.center().x - (FADER_WIDTH / 2.0 + 8.0 + METER_WIDTH - 3.0) / 2.0,
-            area.center().y,
-        ),
-        vec2(FADER_WIDTH, height),
-    );
-    let meter_rect = Rect::from_min_size(
-        pos2(fader_rect.right() + 8.0, area.top() + FADER_PAD),
-        vec2(METER_WIDTH, height - 2.0 * FADER_PAD),
-    );
-    let label = format!("Volume de {}", column.name());
-    let mut volume = state.volume;
-    let response = ui
-        .scope_builder(UiBuilder::new().max_rect(fader_rect), |ui| {
-            widgets::fader(ui, &mut volume, fader_rect.size(), true, &label)
-        })
-        .inner;
-    if response.changed() {
-        app.audio.set_volume(slot, volume);
+        missing(ui, slot, parts.fader);
     }
-    if response.is_pointer_button_down_on() || response.dragged() {
+}
+
+// Cabeçalho: nome, linha do preset ou do dispositivo.
+
+fn header(app: &mut App, ui: &mut Ui, slot: Slot, parts: &Parts) {
+    let name_pos = parts.name.left_center();
+    ui.painter().text(
+        name_pos,
+        Align2::LEFT_CENTER,
+        slot.label(),
+        theme::f_lane_name(),
+        INK,
+    );
+    match slot.channel() {
+        Some(ch) => channel_header(app, ui, ch, parts),
+        None => device_row(app, ui, slot, parts.item),
+    }
+}
+
+fn channel_header(app: &mut App, ui: &mut Ui, ch: ChannelId, parts: &Parts) {
+    if matches!(ch, ChannelId::Media | ChannelId::Aux) {
+        let tip = format!("Desligar {}", ch.label());
+        let off = place(ui, parts.name, Layout::right_to_left(Align::Center), |ui| {
+            widgets::icon_button(ui, ph::POWER, &tip, 24.0).clicked()
+        });
+        if off {
+            app.set_channel_enabled(ch, false);
+        }
+    }
+    let eq_rect = Rect::from_min_size(
+        pos2(parts.item.right() - SQUARE, parts.item.top()),
+        vec2(SQUARE, SQUARE),
+    );
+    let preset_rect = Rect::from_min_max(
+        parts.item.min,
+        pos2(eq_rect.left() - 4.0, parts.item.bottom()),
+    );
+    let name = app.cfg.channels.get(ch).preset.clone();
+    let (text, dim) = if name.is_empty() {
+        ("Personalizado", true)
+    } else {
+        (name.as_str(), false)
+    };
+    let tip = if name.is_empty() {
+        format!("Escolher um preset para {}", ch.label())
+    } else {
+        format!("{name}\nClique para escolher outro preset")
+    };
+    if item_button(ui, preset_rect, (text, dim), &tip, ("preset", ch as usize)).clicked() {
+        app.presets.channel = ch;
+        app.go(Tab::Presets);
+    }
+    let tip = format!("Equalizador do {}", ch.label());
+    let open_eq = place(ui, eq_rect, Layout::left_to_right(Align::Center), |ui| {
+        widgets::icon_button_tone(ui, ph::EQUALIZER, &tip, SQUARE, Tone::Normal).clicked()
+    });
+    if open_eq {
+        app.eq.channel = ch;
+        app.go(Tab::Equalizer);
+    }
+}
+
+fn device_row(app: &mut App, ui: &mut Ui, slot: Slot, rect: Rect) {
+    let (text, dim) = device_text(app, slot);
+    if item_button(
+        ui,
+        rect,
+        (&text, dim),
+        "Abrir Dispositivos",
+        ("device", slot.index()),
+    )
+    .clicked()
+    {
+        app.go(Tab::Devices);
+    }
+}
+
+fn device_text(app: &App, slot: Slot) -> (String, bool) {
+    if slot == Slot::Mic && !app.cfg.input.enabled {
+        return ("Passagem desligada".to_owned(), true);
+    }
+    let state = &app.audio.state;
+    let (list, priority) = match slot {
+        Slot::Mic => (&state.devices.inputs, &app.cfg.input.priority),
+        _ => (&state.devices.outputs, &app.cfg.output.priority),
+    };
+    match crate::audio::pick(list, priority) {
+        Some(e) => (e.name.clone(), false),
+        None => ("Sem dispositivo".to_owned(), true),
+    }
+}
+
+/// Botão largo da linha de preset ou de dispositivo: nome com reticências e a seta de abrir.
+fn item_button(
+    ui: &mut Ui,
+    rect: Rect,
+    label: (&str, bool),
+    tip: &str,
+    id: (&str, usize),
+) -> egui::Response {
+    let response = ui.interact(rect, ui.scope_id().with(id), Sense::click());
+    let fill = if response.hovered() {
+        DESK_HOVER
+    } else {
+        DESK_HI
+    };
+    ui.painter()
+        .rect_filled(rect, CornerRadius::same(R_CONTROL), fill);
+    let ink = if label.1 { INK_DIM } else { INK };
+    let width = rect.width() - 10.0 - 6.0 - 20.0;
+    let mut job = LayoutJob::simple_singleline(label.0.to_owned(), theme::f_lane_item(), ink);
+    job.wrap.max_width = width;
+    job.wrap.max_rows = 1;
+    let galley = ui.painter().layout_job(job);
+    ui.painter().galley(
+        pos2(rect.left() + 10.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        ink,
+    );
+    let caret = pos2(rect.right() - 14.0, rect.center().y);
+    ui.painter().text(
+        caret,
+        Align2::CENTER_CENTER,
+        ph::CARET_DOWN,
+        egui::FontId::proportional(12.0),
+        INK_DIM,
+    );
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            rect,
+            CornerRadius::same(R_CONTROL),
+            Stroke::new(1.0, INK),
+            StrokeKind::Inside,
+        );
+    }
+    response
+        .on_hover_text(tip)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+// Fader, leitura e mudo.
+
+fn controls(app: &mut App, ui: &mut Ui, slot: Slot, parts: &Parts) {
+    let i = slot.index();
+    let muted = app.audio.state.slots[i].muted;
+    let color = color_of_slot(slot);
+    let scale = if slot == Slot::Master {
+        Scale::Unity
+    } else {
+        Scale::Boost
+    };
+    let ball = app.balls[i];
+    let label = format!("Volume de {}", slot.label());
+    let spec = FaderSpec {
+        scale,
+        value: app.level_of(slot),
+        color,
+        muted,
+        meter: (ball.level, ball.hold),
+        label: &label,
+    };
+    let out = faderview::show(ui, parts.fader, &spec);
+    if out.changed {
+        app.set_level(slot, out.value);
+    }
+    if out.held {
         app.dragging = Some(slot);
     }
-    response.on_hover_text(format!(
-        "{}. Duplo clique volta a 100%.",
-        fmt::percent(volume)
-    ));
-    let ball = app.balls[slot.index()];
-    widgets::led_meter(
-        ui.painter(),
-        meter_rect,
-        ball.level,
-        ball.hold,
-        !state.muted,
-    );
-    mute_button(app, ui, column, state.muted);
+    paint_readout(ui, parts.readout, out.value, color, muted);
+    mute_button(app, ui, slot, parts.mute, muted);
 }
 
-fn mute_button(app: &mut App, ui: &mut Ui, column: Column, muted: bool) {
-    let (fill, ink) = if muted {
-        (DANGER, Color32::WHITE)
-    } else {
-        (theme::RAISED, TEXT)
+/// Número grande com "%" menor ao lado; acima de 100% o número vem na cor do canal e abaixo dele o ganho em dB.
+fn paint_readout(ui: &Ui, rect: Rect, value: f32, color: Color32, muted: bool) {
+    let number_ink = match (muted, value > 1.0) {
+        (true, _) => INK_OFF,
+        (false, true) => color,
+        (false, false) => INK,
     };
-    let label = RichText::new(format!("{}  Mudo", column.mute_glyph(muted))).color(ink);
-    let width = ui.available_width();
-    let tip = if muted { "Tirar do mudo" } else { "Silenciar" };
-    if ui
-        .add(Button::new(label).fill(fill).min_size(vec2(width, 32.0)))
-        .on_hover_text(tip)
-        .clicked()
-    {
-        app.audio.set_mute(column.slot(), !muted);
+    let mut job = LayoutJob::default();
+    job.append(
+        &fader::percent(value).to_string(),
+        0.0,
+        TextFormat::simple(theme::f_reading(), number_ink),
+    );
+    job.append(
+        "%",
+        1.0,
+        TextFormat::simple(theme::f_reading_unit(), INK_DIM),
+    );
+    let galley = ui.painter().layout_job(job);
+    let pos = pos2(
+        rect.center().x - galley.size().x / 2.0,
+        rect.top() + 14.0 - galley.size().y / 2.0,
+    );
+    ui.painter().galley(pos, galley, number_ink);
+    if let Some(db) = faderview::readout_db(value) {
+        ui.painter().text(
+            pos2(rect.center().x, rect.bottom() - 8.0),
+            Align2::CENTER_CENTER,
+            db,
+            theme::f_small(),
+            INK_DIM,
+        );
     }
 }
 
-/// Rótulo de largura fixa nas pontas do slider, para ele não andar quando o número muda.
-fn end_label(ui: &mut Ui, text: String, layout: Layout) {
-    ui.allocate_ui_with_layout(vec2(CHATMIX_END_WIDTH, 32.0), layout, |ui| {
-        ui.set_min_width(CHATMIX_END_WIDTH);
-        ui.label(RichText::new(text).color(TEXT_DIM));
+fn mute_button(app: &mut App, ui: &mut Ui, slot: Slot, rect: Rect, muted: bool) {
+    let glyph = if slot == Slot::Mic {
+        ph::MICROPHONE_SLASH
+    } else {
+        ph::SPEAKER_SLASH
+    };
+    let tone = if muted { Tone::Danger } else { Tone::Normal };
+    let clicked = place(ui, rect, Layout::left_to_right(Align::Center), |ui| {
+        widgets::button_wide(ui, tone, true, (Some(glyph), "Mudo"), rect.width()).clicked()
     });
-}
-
-fn chatmix(app: &mut App, ui: &mut Ui) {
-    let (game, chat) = ressoa_dsp::mix::chatmix_gains(app.cfg.chatmix.balance);
-    theme::card()
-        .inner_margin(Margin::symmetric(16, 12))
-        .show(ui, |ui| {
-            ui.set_min_size(vec2(ui.available_width(), FOOTER_HEIGHT - 26.0));
-            ui.horizontal_centered(|ui| {
-                ui.label(theme::strong("ChatMix"));
-                let left = format!(
-                    "{}  Jogo {}",
-                    ph::GAME_CONTROLLER,
-                    fmt::percent(game as f32)
-                );
-                end_label(ui, left, Layout::left_to_right(Align::Center));
-                let slider_w =
-                    ui.available_width() - CHATMIX_END_WIDTH - 2.0 * ui.spacing().item_spacing.x;
-                ui.spacing_mut().slider_width = slider_w.max(160.0);
-                ui.visuals_mut().slider_trailing_fill = false;
-                let mut balance = app.cfg.chatmix.balance;
-                let response = ui.add(
-                    Slider::new(&mut balance, -1.0..=1.0)
-                        .show_value(false)
-                        .step_by(0.01),
-                );
-                let center = response.rect.center();
-                ui.painter().vline(
-                    center.x,
-                    center.y - 10.0..=center.y - 6.0,
-                    Stroke::new(1.0, theme::LINE),
-                );
-                let right = format!("Chat {}  {}", fmt::percent(chat as f32), ph::CHATS_CIRCLE);
-                end_label(ui, right, Layout::right_to_left(Align::Center));
-                if response.double_clicked() {
-                    balance = 0.0;
-                }
-                if (balance - app.cfg.chatmix.balance).abs() > f64::EPSILON {
-                    app.cfg.chatmix.balance = balance;
-                    app.touch();
-                }
-                response.on_hover_text(
-                    "Equilibra o volume entre Jogo e Chat. Duplo clique centraliza.",
-                );
-            });
-        });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn columns_follow_the_documented_order() {
-        let names: Vec<_> = COLUMNS.iter().map(|c| c.name()).collect();
-        assert_eq!(names, ["Jogo", "Chat", "Mídia", "Aux", "Microfone", "Fone"]);
+    if clicked {
+        app.audio.set_mute(slot, !muted);
     }
+}
+
+fn missing(ui: &Ui, slot: Slot, rect: Rect) {
+    let text = if slot == Slot::Master {
+        "Não encontrei um fone ativo."
+    } else {
+        "Não encontrei o dispositivo virtual deste canal."
+    };
+    let mut job = LayoutJob::simple(text.to_owned(), theme::f_small(), INK_OFF, rect.width());
+    job.halign = Align::Center;
+    let galley = ui.painter().layout_job(job);
+    let y = rect.center().y - galley.size().y / 2.0;
+    ui.painter()
+        .galley(pos2(rect.center().x, y), galley, INK_OFF);
+}
+
+// Faixa de canal desligado: estreita, com o nome girado.
+
+fn collapsed_strip(app: &mut App, ui: &mut Ui, slot: Slot, rect: Rect) {
+    let Some(ch) = slot.channel() else { return };
+    let response = ui.interact(
+        rect,
+        ui.scope_id().with(("off", slot.index())),
+        Sense::click(),
+    );
+    if response.hovered() {
+        ui.painter().rect_filled(
+            rect.shrink(1.0),
+            CornerRadius::ZERO,
+            alpha(Color32::WHITE, 0.03),
+        );
+    }
+    let ink = if response.hovered() { INK_DIM } else { INK_OFF };
+    paint_vertical(ui, rect.center(), slot.label(), ink);
+    let button = Rect::from_center_size(
+        pos2(rect.center().x, rect.top() + 12.0 + 16.0),
+        vec2(32.0, 32.0),
+    );
+    let tip = format!("Ligar {}", ch.label());
+    let power = place(ui, button, Layout::left_to_right(Align::Center), |ui| {
+        widgets::icon_button_tone(ui, ph::POWER, &tip, 32.0, Tone::Normal).clicked()
+    });
+    let clicked = response
+        .on_hover_text(&tip)
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked();
+    if clicked || power {
+        app.set_channel_enabled(ch, true);
+    }
+}
+
+/// Texto girado 90 graus (lê de baixo para cima), centralizado em `center`.
+fn paint_vertical(ui: &Ui, center: egui::Pos2, text: &str, ink: Color32) {
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), theme::f_lane_name(), ink);
+    let size = galley.size();
+    let pos = pos2(center.x - size.y / 2.0, center.y + size.x / 2.0);
+    ui.painter()
+        .add(TextShape::new(pos, galley, ink).with_angle(-FRAC_PI_2));
 }

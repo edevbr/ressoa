@@ -1,9 +1,12 @@
 //! Telas da interface: cada módulo desenha uma aba (ou a moldura) e altera o estado de `App`.
 
+pub mod chatmix;
 pub mod devices;
 pub mod eq;
 pub mod eq_graph;
+pub mod eq_table;
 pub mod mixer;
+pub mod mixer_layout;
 pub mod presets;
 pub mod status;
 pub mod topbar;

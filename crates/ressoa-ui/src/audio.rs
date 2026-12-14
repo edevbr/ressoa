@@ -44,12 +44,23 @@ impl Slot {
         self as usize
     }
 
-    pub fn of_channel(ch: ChannelId) -> Slot {
-        match ch {
-            ChannelId::Game => Slot::Game,
-            ChannelId::Chat => Slot::Chat,
-            ChannelId::Media => Slot::Media,
-            ChannelId::Aux => Slot::Aux,
+    /// Canal de reprodução da coluna, se for um.
+    pub fn channel(self) -> Option<ChannelId> {
+        match self {
+            Slot::Game => Some(ChannelId::Game),
+            Slot::Chat => Some(ChannelId::Chat),
+            Slot::Media => Some(ChannelId::Media),
+            Slot::Aux => Some(ChannelId::Aux),
+            Slot::Mic | Slot::Master => None,
+        }
+    }
+
+    /// Nome da coluna como aparece no Mixer.
+    pub fn label(self) -> &'static str {
+        match self {
+            Slot::Mic => "Microfone",
+            Slot::Master => "Fone",
+            other => other.channel().map_or("", ChannelId::label),
         }
     }
 }
@@ -484,7 +495,10 @@ mod tests {
 
     #[test]
     fn slots_map_to_channels() {
-        assert_eq!(Slot::of_channel(ChannelId::Media), Slot::Media);
+        assert_eq!(Slot::Media.channel(), Some(ChannelId::Media));
+        assert_eq!(Slot::Mic.channel(), None);
+        assert_eq!(Slot::Mic.label(), "Microfone");
+        assert_eq!(Slot::Aux.label(), "Aux");
         assert_eq!(role_of(Slot::Game), 2);
         assert_eq!(role_of(Slot::Mic), ROLE_MIC);
         assert_eq!(Slot::ALL[Slot::Master.index()], Slot::Master);

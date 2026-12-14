@@ -2,13 +2,13 @@
 
 use crate::app::App;
 use crate::cards;
-use crate::theme::{self, ACCENT, LINE, LINE_SOFT, ON_ACCENT, PANEL, TEXT, TEXT_DIM};
+use crate::theme::{self, alpha, color_of_channel, BASE, DESK, INK, INK_OFF, RULE, R_CONTROL};
 use crate::widgets;
 use egui::load::TexturePoll;
 use egui::text::LayoutJob;
 use egui::{
     pos2, vec2, Align2, Color32, Context, CornerRadius, FontId, Margin, Rect, Response, ScrollArea,
-    Sense, Sides, SizeHint, Stroke, StrokeKind, TextEdit, TextureOptions, Ui,
+    Sense, Sides, SizeHint, Stroke, StrokeKind, TextureOptions, Ui,
 };
 use egui_phosphor::regular as ph;
 use ressoa_config::presets::Library;
@@ -17,7 +17,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 const MIN_CARD_WIDTH: f32 = 200.0;
-const TEXT_AREA_HEIGHT: f32 = 52.0;
+const TEXT_AREA_HEIGHT: f32 = 56.0;
+const SEARCH_WIDTH: f32 = 260.0;
 /// Imagens mantidas na memória além das visíveis; as mais antigas são descartadas.
 const MAX_LOADED_IMAGES: usize = 48;
 
@@ -141,7 +142,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     app.ensure_library();
     toolbar(app, ui);
     app.presets.refilter();
-    ui.add_space(4.0);
+    ui.add_space(12.0);
     if app.presets.filtered.is_empty() {
         empty_state(app, ui);
         return;
@@ -149,38 +150,25 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     grid(app, ui);
 }
 
-fn channel_items() -> [(&'static str, &'static str); 4] {
-    [
-        (ph::GAME_CONTROLLER, ChannelId::Game.label()),
-        (ph::CHATS_CIRCLE, ChannelId::Chat.label()),
-        (ph::MUSIC_NOTES, ChannelId::Media.label()),
-        (ph::PLUGS, ChannelId::Aux.label()),
-    ]
-}
-
 fn toolbar(app: &mut App, ui: &mut Ui) {
     let current = app.presets.channel;
     let total = app.presets.filtered.len();
-    let query = &mut app.presets.query;
     let mut pick = None;
-    Sides::new().height(40.0).show(
-        ui,
-        |ui| {
-            pick = widgets::segmented(ui, &channel_items(), current as usize)
-                .map(|i| ChannelId::ALL[i])
-        },
-        |ui| {
-            ui.add(
-                TextEdit::singleline(query)
-                    .hint_text("Buscar preset")
-                    .desired_width(240.0)
-                    .margin(Margin::symmetric(10, 8)),
+    let PresetsState { query, .. } = &mut app.presets;
+    widgets::desk_frame(12)
+        .inner_margin(Margin::symmetric(12, 8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            Sides::new().height(36.0).show(
+                ui,
+                |ui| pick = widgets::channel_tabs(ui, current),
+                |ui| {
+                    widgets::search_field(ui, query, "Buscar preset", SEARCH_WIDTH);
+                    let word = if total == 1 { "preset" } else { "presets" };
+                    ui.label(theme::caption(format!("{total} {word}")));
+                },
             );
-            ui.label(theme::icon(ph::MAGNIFYING_GLASS, 16.0).color(TEXT_DIM));
-            let word = if total == 1 { "preset" } else { "presets" };
-            ui.label(theme::caption(format!("{total} {word}")));
-        },
-    );
+        });
     if let Some(channel) = pick {
         app.presets.channel = channel;
     }
@@ -190,7 +178,7 @@ fn empty_state(app: &App, ui: &mut Ui) {
     let searching = !app.presets.query.trim().is_empty();
     ui.add_space(64.0);
     ui.vertical_centered(|ui| {
-        ui.label(theme::icon(ph::MAGNIFYING_GLASS, 32.0).color(TEXT_DIM));
+        ui.label(theme::icon(ph::MAGNIFYING_GLASS, 32.0, INK_OFF));
         if searching {
             ui.label(theme::strong(format!(
                 "Nenhum preset encontrado para \"{}\"",
@@ -210,7 +198,7 @@ fn empty_state(app: &App, ui: &mut Ui) {
 }
 
 fn grid(app: &mut App, ui: &mut Ui) {
-    let gap = 16.0;
+    let gap = 12.0;
     let width = ui.available_width() - ui.spacing().scroll.allocated_width();
     let cols = (((width + gap) / (MIN_CARD_WIDTH + gap)).floor() as usize).max(1);
     let card_w = ((width - gap * (cols - 1) as f32) / cols as f32).floor();
@@ -272,8 +260,8 @@ struct CardView<'a> {
 
 fn top_corners() -> CornerRadius {
     CornerRadius {
-        nw: theme::RADIUS,
-        ne: theme::RADIUS,
+        nw: R_CONTROL,
+        ne: R_CONTROL,
         sw: 0,
         se: 0,
     }
@@ -316,7 +304,7 @@ fn paint_image(
         }
         Ok(TexturePoll::Pending { .. }) => {
             ui.painter()
-                .rect_filled(rect, top_corners(), PANEL.gamma_multiply(0.6));
+                .rect_filled(rect, top_corners(), alpha(INK, 0.06));
             true
         }
         Err(_) => false,
@@ -326,39 +314,35 @@ fn paint_image(
 fn paint_placeholder(ui: &Ui, info: &CardInfo, rect: Rect) {
     let painter = ui.painter();
     painter.rect_filled(rect, top_corners(), info.fill);
+    let font = FontId {
+        size: (rect.height() * 0.42).clamp(22.0, 44.0),
+        ..theme::f_card_initials()
+    };
     painter.text(
         rect.center(),
         Align2::CENTER_CENTER,
         &info.initials,
-        FontId::proportional((rect.height() * 0.38).clamp(20.0, 44.0)),
+        font,
         info.ink,
     );
 }
 
-fn paint_applied_chip(ui: &Ui, rect: Rect) {
-    let galley = ui.painter().layout_no_wrap(
-        format!("{}  Aplicado", ph::CHECK),
-        FontId::proportional(12.0),
-        ON_ACCENT,
-    );
-    let chip = Rect::from_min_size(rect.min + vec2(8.0, 8.0), galley.size() + vec2(16.0, 6.0));
+fn paint_in_use_chip(ui: &Ui, rect: Rect, color: Color32) {
+    let text = format!("{}  Em uso", ph::CHECK);
+    let galley = ui.painter().layout_no_wrap(text, theme::f_chip(), BASE);
+    let chip = Rect::from_min_size(rect.min + vec2(8.0, 8.0), galley.size() + vec2(20.0, 6.0));
     ui.painter()
-        .rect_filled(chip, CornerRadius::same(10), ACCENT);
+        .rect_filled(chip, CornerRadius::same(11), color);
     ui.painter()
-        .galley(chip.min + vec2(8.0, 3.0), galley, ON_ACCENT);
+        .galley(chip.min + vec2(10.0, 3.0), galley, BASE);
 }
 
 fn paint_name(ui: &Ui, text: &str, rect: Rect) {
-    let mut job = LayoutJob::simple(
-        text.to_owned(),
-        FontId::proportional(13.0),
-        TEXT,
-        rect.width(),
-    );
+    let mut job = LayoutJob::simple(text.to_owned(), theme::f_card_name(), INK, rect.width());
     job.wrap.max_rows = 2;
-    let galley = ui.fonts_mut(|f| f.layout_job(job));
+    let galley = ui.painter().layout_job(job);
     let y = rect.center().y - galley.size().y / 2.0;
-    ui.painter().galley(pos2(rect.left(), y), galley, TEXT);
+    ui.painter().galley(pos2(rect.left(), y), galley, INK);
 }
 
 fn paint_card(
@@ -372,19 +356,21 @@ fn paint_card(
     if !ui.is_rect_visible(rect) {
         return response;
     }
-    let radius = CornerRadius::same(theme::RADIUS);
-    let border = match (view.applied, response.hovered() || response.has_focus()) {
-        (true, _) => Stroke::new(2.0, ACCENT),
-        (false, true) => Stroke::new(1.0, LINE),
-        (false, false) => Stroke::new(1.0, LINE_SOFT),
+    let radius = CornerRadius::same(R_CONTROL);
+    let color = color_of_channel(view.channel);
+    let hot = response.hovered() || response.has_focus();
+    let border = match (view.applied, hot) {
+        (true, _) => Stroke::new(2.0, color),
+        (false, true) => Stroke::new(1.0, RULE),
+        (false, false) => Stroke::NONE,
     };
-    ui.painter().rect_filled(rect, radius, PANEL);
+    ui.painter().rect_filled(rect, radius, DESK);
     let image_rect = Rect::from_min_size(rect.min, vec2(rect.width(), view.img_h));
     if !paint_image(ui, ctx, view.info, image_rect, shown, frame) {
         paint_placeholder(ui, view.info, image_rect);
     }
     if view.applied {
-        paint_applied_chip(ui, image_rect);
+        paint_in_use_chip(ui, image_rect, color);
     }
     let text_rect = Rect::from_min_max(
         pos2(rect.left() + 12.0, image_rect.bottom() + 4.0),
