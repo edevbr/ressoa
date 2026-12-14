@@ -15,6 +15,8 @@ const BAND_GAIN_DB: Range = (-12.0, 12.0);
 const Q: Range = (0.5, 10.0);
 const LATENCY_MS: Range = (3.0, 40.0);
 const BALANCE: Range = (-1.0, 1.0);
+/// Reforço de volume: 100% a 400%.
+pub const VOLUME_BOOST: Range = (1.0, 4.0);
 
 /// Checks the whole configuration; the error lists every problem found.
 pub fn validate(c: &Config) -> Result<(), Vec<String>> {
@@ -28,6 +30,7 @@ pub fn validate(c: &Config) -> Result<(), Vec<String>> {
     check_ids(&mut errs, "output.priority", &c.output.priority);
     check_ids(&mut errs, "input.priority", &c.input.priority);
     check_range(&mut errs, "chatmix.balance", c.chatmix.balance, BALANCE);
+    check_range(&mut errs, "input.boost", c.input.boost, VOLUME_BOOST);
     for id in ChannelId::ALL {
         check_channel(&mut errs, id, c.channels.get(id));
     }
@@ -111,6 +114,7 @@ fn channel_key(id: ChannelId) -> &'static str {
 fn check_channel(errs: &mut Vec<String>, id: ChannelId, ch: &Channel) {
     let path = format!("channels.{}", channel_key(id));
     check_role(errs, &path, id, ch.role);
+    check_range(errs, &format!("{path}.boost"), ch.boost, VOLUME_BOOST);
     check_sound(errs, &format!("{path}.sound"), &ch.sound);
 }
 

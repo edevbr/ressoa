@@ -6,10 +6,11 @@ use crate::fifo::Fifo;
 use ressoa_dsp::chain::Chain;
 use ressoa_dsp::drift::Drift;
 use ressoa_dsp::limiter::{barrier, Limiter};
+use ressoa_dsp::mix::Downmix;
 use ressoa_dsp::resample::Resampler;
 use ressoa_dsp::xfade::{Crossfade, Ramp};
 use ressoa_win::status::{bump, Status};
-use ressoa_win::stream::{Capture, Render, AUDCLNT_E_DEVICE_INVALIDATED};
+use ressoa_win::stream::{Capture, Packet, Render, AUDCLNT_E_DEVICE_INVALIDATED};
 use rtrb::{Consumer, Producer};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
 
@@ -123,13 +124,17 @@ impl Reader {
         }
     }
 
-    /// Move every ready packet from `cap` into the FIFO. Returns (packets, overruns, discontinuities).
-    fn pump(&mut self, cap: &Capture) -> ressoa_win::Result<(u32, u32, u32)> {
+    /// Move every ready packet from `read` (a capture) into the FIFO. Returns (packets, overruns,
+    /// discontinuities).
+    fn pump(
+        &mut self,
+        mut read: impl FnMut(&mut [f32]) -> ressoa_win::Result<Option<Packet>>,
+    ) -> ressoa_win::Result<(u32, u32, u32)> {
         let (mut packets, mut over, mut disc) = (0, 0, 0);
         loop {
             let (tail, overrun) = self.fifo.tail(PACKET_MAX);
             over += overrun as u32;
-            let Some(p) = cap.read(tail)? else { break };
+            let Some(p) = read(tail)? else { break };
             self.fifo.commit(p.frames as usize);
             self.quiet = if p.silent {
                 self.quiet + p.frames as usize
@@ -181,9 +186,41 @@ impl Reader {
     }
 }
 
+/// Loopback of a virtual channel, downmixed to stereo when the endpoint has another layout (the Gaming
+/// endpoint is 7.1): Windows' own downmix normalizes and would make stereo game audio 13.5 dB quieter.
+pub struct Source {
+    cap: Capture,
+    down: Option<(Downmix, Vec<f32>)>,
+}
+
+impl Source {
+    pub fn new(cap: Capture) -> Source {
+        let ch = cap.format.channels as usize;
+        let down = (ch != 2).then(|| {
+            (
+                Downmix::new(ch, cap.format.mask),
+                vec![0.0; PACKET_MAX * ch],
+            )
+        });
+        Source { cap, down }
+    }
+
+    /// Next packet as stereo frames in `dst` (room for `PACKET_MAX` frames).
+    fn read(&mut self, dst: &mut [f32]) -> ressoa_win::Result<Option<Packet>> {
+        let Some((mix, buf)) = self.down.as_mut() else {
+            return self.cap.read(dst);
+        };
+        let Some(mut p) = self.cap.read(buf)? else {
+            return Ok(None);
+        };
+        p.frames = mix.process(&buf[..p.frames as usize * mix.channels()], dst) as u32;
+        Ok(Some(p))
+    }
+}
+
 /// One virtual channel on the output thread.
 pub struct Lane {
-    cap: Capture,
+    src: Source,
     reader: Reader,
     xf: Crossfade,
     gain: Ramp,
@@ -191,11 +228,11 @@ pub struct Lane {
 }
 
 impl Lane {
-    pub fn new(cap: Capture, chain: Box<Chain>, gain: f32, target: usize) -> Lane {
+    pub fn new(src: Source, chain: Box<Chain>, gain: f32, target: usize) -> Lane {
         let mut ramp = Ramp::new(FS, 10.0);
         ramp.set(gain);
         Lane {
-            cap,
+            src,
             reader: Reader::new(2, target),
             xf: Crossfade::new(chain, FS),
             gain: ramp,
@@ -275,7 +312,8 @@ impl Output {
     fn cycle(&mut self, b: &mut OutBufs, st: &Status) -> ressoa_win::Result<bool> {
         let mut got = false;
         for lane in &mut self.lanes {
-            let (packets, over, disc) = lane.reader.pump(&lane.cap)?;
+            let src = &mut lane.src;
+            let (packets, over, disc) = lane.reader.pump(|d| src.read(d))?;
             got |= packets > 0;
             bump(&st.overrun, over);
             bump(&st.discontinuity, disc);
@@ -339,7 +377,7 @@ impl Output {
 fn start_streams(o: &Output) -> ressoa_win::Result<()> {
     o.render.write_silence(o.render.buffer_frames)?;
     for lane in &o.lanes {
-        lane.cap.start()?;
+        lane.src.cap.start()?;
     }
     o.render.start()
 }
@@ -392,11 +430,35 @@ pub fn run_output(
     o.render.stop();
 }
 
-/// Mic relay: physical capture (mono) into the "Sonar - Microphone" render endpoint.
+/// Flags shared between the control thread and the mic relay thread.
+#[derive(Default)]
+pub struct MicShared {
+    pub stop: AtomicBool,
+    /// HRESULT of the failure that ended the mic thread (0 = none).
+    pub failed: AtomicI32,
+    /// Boost gain as `f32` bits; set before the thread starts and on every config change.
+    gain: AtomicU32,
+}
+
+impl MicShared {
+    pub fn set_gain(&self, g: f32) {
+        self.gain.store(g.to_bits(), Ordering::Relaxed);
+    }
+
+    fn gain(&self) -> f32 {
+        f32::from_bits(self.gain.load(Ordering::Relaxed))
+    }
+}
+
+/// Mic relay: physical capture (mono) into the "Sonar - Microphone" render endpoint, with the boost gain
+/// and a limiter so a boosted voice does not clip.
 pub struct Mic {
     pub cap: Capture,
     pub render: Render,
     reader: Reader,
+    gain: Ramp,
+    target: f32,
+    limiter: Limiter,
 }
 
 impl Mic {
@@ -406,30 +468,46 @@ impl Mic {
             cap,
             render,
             reader: Reader::new(1, target),
+            gain: Ramp::new(FS, 10.0),
+            target: f32::NAN,
+            limiter: Limiter::new(FS, 1),
         }
     }
 
-    fn cycle(&mut self, mono: &mut [f32], dev: &mut [f32], st: &Status) -> ressoa_win::Result<()> {
-        let (_, over, _) = self.reader.pump(&self.cap)?;
+    fn cycle(
+        &mut self,
+        bufs: (&mut [f32], &mut [f32]),
+        gain: f32,
+        st: &Status,
+    ) -> ressoa_win::Result<()> {
+        let cap = &self.cap;
+        let (_, over, _) = self.reader.pump(|d| cap.read(d))?;
         bump(&st.mic_overrun, over);
         let frames = (self.render.writable()? as usize).min(MAX_FRAMES);
         if frames == 0 {
             return Ok(());
         }
-        let m = &mut mono[..frames];
+        let m = &mut bufs.0[..frames];
         bump(
             &st.mic_underrun,
             self.reader.pull(m, frames).underrun as u32,
         );
+        if gain != self.target {
+            self.target = gain;
+            self.gain.set(gain);
+        }
+        self.gain.apply(m, 1);
+        self.limiter.process(m);
         bump(&st.nonfinite, barrier(m));
         let ch = self.render.format.channels as usize;
-        spread(m, 1, &mut dev[..frames * ch], ch);
-        self.render.write(&dev[..frames * ch], frames as u32)
+        let dev = &mut bufs.1[..frames * ch];
+        spread(m, 1, dev, ch);
+        self.render.write(dev, frames as u32)
     }
 }
 
-/// Mic thread body. Returns when `stop` is set or a device fails (code in `failed`).
-pub fn run_mic(mut m: Mic, st: &Status, stop: &AtomicBool, failed: &AtomicI32) {
+/// Mic thread body. Returns when `sh.stop` is set or a device fails (code in `sh.failed`).
+pub fn run_mic(mut m: Mic, st: &Status, sh: &MicShared) {
     realtime_thread();
     let ch = m.render.format.channels as usize;
     let (mut mono, mut dev) = (vec![0.0; MAX_FRAMES], vec![0.0; MAX_FRAMES * ch]);
@@ -439,21 +517,21 @@ pub fn run_mic(mut m: Mic, st: &Status, stop: &AtomicBool, failed: &AtomicI32) {
         .and_then(|_| m.cap.start())
         .and_then(|_| m.render.start());
     if let Err(e) = started {
-        failed.store(e.code().0, Ordering::Release);
+        sh.failed.store(e.code().0, Ordering::Release);
         return;
     }
     let mut timeouts = 0;
-    while !stop.load(Ordering::Acquire) {
+    while !sh.stop.load(Ordering::Acquire) {
         match next_period(&m.render, &st.mic_late, &mut timeouts) {
             Ok(true) => {}
             Ok(false) => continue,
             Err(code) => {
-                failed.store(code, Ordering::Release);
+                sh.failed.store(code, Ordering::Release);
                 break;
             }
         }
-        if let Err(e) = no_alloc(|| m.cycle(&mut mono, &mut dev, st)) {
-            failed.store(e.code().0, Ordering::Release);
+        if let Err(e) = no_alloc(|| m.cycle((&mut mono, &mut dev), sh.gain(), st)) {
+            sh.failed.store(e.code().0, Ordering::Release);
             break;
         }
     }

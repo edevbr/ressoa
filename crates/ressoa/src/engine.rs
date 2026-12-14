@@ -1,8 +1,8 @@
 //! Engine control thread (T0): preflight, graph build, config hot reload, channel mute, mic gating,
 //! Windows defaults, coexistence watch and rebuild on device failure. The audio itself runs in `rt`.
-use crate::rt::{self, Lane, Mic, Output, Shared, ToRt, FS, MAX_FRAMES};
+use crate::rt::{self, Lane, Mic, MicShared, Output, Shared, Source, ToRt, FS, MAX_FRAMES};
 use crate::{checks, defaults, log};
-use ressoa_config::{paths, store, ChannelId, Config, FilterKind, Sound};
+use ressoa_config::{paths, store, ChannelId, Config, FilterKind, Input, Sound};
 use ressoa_dsp::chain::Chain;
 use ressoa_dsp::limiter::Limiter;
 use ressoa_dsp::xfade::Ramp;
@@ -13,7 +13,7 @@ use ressoa_win::status::{flags, Created, State, StatusWriter};
 use ressoa_win::stream::{self, Capture, KeepAlive, Mode, Render};
 use ressoa_win::volume::{self, Volume};
 use rtrb::RingBuffer;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::Ordering;
 use std::thread::{Scope, ScopedJoinHandle};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -53,9 +53,9 @@ pub fn chain(s: &Sound) -> Box<Chain> {
     Box::new(Chain::new(2, FS, &bands, s.gain_db))
 }
 
-/// Linear gain of a channel: mute and the ChatMix balance (Game and Chat only).
-pub fn lane_gain(id: ChannelId, muted: bool, balance: f64) -> f32 {
-    let (game, chat) = chatmix_gains(balance);
+/// Linear gain of a channel: mute, the ChatMix balance (Game and Chat only) and the channel boost.
+pub fn lane_gain(id: ChannelId, muted: bool, cfg: &Config) -> f32 {
+    let (game, chat) = chatmix_gains(cfg.chatmix.balance);
     let mix = match id {
         ChannelId::Game => game,
         ChannelId::Chat => chat,
@@ -64,7 +64,7 @@ pub fn lane_gain(id: ChannelId, muted: bool, balance: f64) -> f32 {
     if muted {
         0.0
     } else {
-        mix as f32
+        (mix * cfg.channels.get(id).boost) as f32
     }
 }
 
@@ -113,16 +113,12 @@ fn open_lane(
         return Ok(None);
     };
     let keep = KeepAlive::open(&ep.id).map_err(|e| format!("{}: {e}", id.label()))?;
-    let cap = Capture::open_loopback(&ep.id, FS as u32, 2, LOOPBACK_BUFFER_HNS)
+    let cap = Capture::open_loopback_native(&ep.id, FS as u32, LOOPBACK_BUFFER_HNS)
         .map_err(|e| format!("{}: {e}", id.label()))?;
     let volume = Volume::open(&ep.id).map_err(|e| format!("{}: {e}", id.label()))?;
     let muted = volume.get().map(|v| v.1).unwrap_or(false);
-    let lane = Lane::new(
-        cap,
-        chain(&ch.sound),
-        lane_gain(id, muted, cfg.chatmix.balance),
-        target,
-    );
+    let src = Source::new(cap);
+    let lane = Lane::new(src, chain(&ch.sound), lane_gain(id, muted, cfg), target);
     Ok(Some((
         lane,
         LaneInfo {
@@ -195,11 +191,10 @@ enum Exit {
     Rebuild,
 }
 
-/// Mic relay thread handle plus its private flags.
+/// Mic relay thread handle plus the flags it shares with the control thread.
 struct MicRun<'s> {
     handle: ScopedJoinHandle<'s, ()>,
-    stop: &'s AtomicBool,
-    failed: &'s AtomicI32,
+    shared: &'s MicShared,
 }
 
 struct Control<'w> {
@@ -307,10 +302,7 @@ impl<'w> Control<'w> {
             if a != b {
                 let _ = tx.push(ToRt::Chain(i, chain(b)));
             }
-            let _ = tx.push(ToRt::Gain(
-                i,
-                lane_gain(l.id, l.muted, self.cfg.chatmix.balance),
-            ));
+            let _ = tx.push(ToRt::Gain(i, lane_gain(l.id, l.muted, &self.cfg)));
         }
         true
     }
@@ -320,10 +312,7 @@ impl<'w> Control<'w> {
             let muted = l.volume.get().map(|v| v.1).unwrap_or(l.muted);
             if muted != l.muted {
                 l.muted = muted;
-                let _ = tx.push(ToRt::Gain(
-                    i,
-                    lane_gain(l.id, muted, self.cfg.chatmix.balance),
-                ));
+                let _ = tx.push(ToRt::Gain(i, lane_gain(l.id, muted, &self.cfg)));
             }
         }
     }
@@ -390,7 +379,7 @@ struct Run<'s> {
     lanes: Vec<LaneInfo>,
     info: GraphInfo,
     mic: Option<MicRun<'s>>,
-    mic_flags: &'s [(AtomicBool, AtomicI32); 1],
+    mic_shared: &'s MicShared,
 }
 
 impl<'w> Control<'w> {
@@ -399,7 +388,7 @@ impl<'w> Control<'w> {
         let code = run
             .mic
             .as_ref()
-            .map_or(0, |m| m.failed.load(Ordering::Acquire));
+            .map_or(0, |m| m.shared.failed.load(Ordering::Acquire));
         if code != 0 {
             stop_mic(run.mic.take());
             self.w
@@ -430,16 +419,12 @@ impl<'w> Control<'w> {
                 .set_flag(flags::MIC_ACTIVE | flags::MIC_EXCLUSIVE, false);
         }
         if wanted && run.mic.is_none() {
-            run.mic = self.start_mic(scope, run.mic_flags);
+            run.mic = self.start_mic(scope, run.mic_shared);
             self.mic_hold = if run.mic.is_none() { 5 } else { 0 };
         }
     }
 
-    fn start_mic<'s, 'e>(
-        &self,
-        scope: &'s Scope<'s, 'e>,
-        f: &'s [(AtomicBool, AtomicI32); 1],
-    ) -> Option<MicRun<'s>>
+    fn start_mic<'s, 'e>(&self, scope: &'s Scope<'s, 'e>, sh: &'s MicShared) -> Option<MicRun<'s>>
     where
         'w: 'e,
     {
@@ -450,23 +435,19 @@ impl<'w> Control<'w> {
                 return None;
             }
         };
-        let (stop, failed) = (&f[0].0, &f[0].1);
-        stop.store(false, Ordering::Release);
-        failed.store(0, Ordering::Release);
+        sh.stop.store(false, Ordering::Release);
+        sh.failed.store(0, Ordering::Release);
+        sh.set_gain(self.cfg.input.boost as f32);
         self.w.set_flag(flags::MIC_ACTIVE, true);
         self.w
             .set_flag(flags::MIC_EXCLUSIVE, mic.render.mode == Mode::Exclusive);
         let st = self.w.status();
-        let handle = scope.spawn(move || rt::run_mic(mic, st, stop, failed));
-        Some(MicRun {
-            handle,
-            stop,
-            failed,
-        })
+        let handle = scope.spawn(move || rt::run_mic(mic, st, sh));
+        Some(MicRun { handle, shared: sh })
     }
 
-    /// Apply a changed config file: false when the graph must be rebuilt. A change in `[input]` restarts the
-    /// mic relay (the next mic tick reopens it with the new settings).
+    /// Apply a changed config file: false when the graph must be rebuilt. A change in `[input]` other than
+    /// the boost restarts the mic relay (the next mic tick reopens it); the boost is applied live.
     fn apply_config(&mut self, run: &mut Run<'_>) -> bool {
         let (input, routing) = (self.cfg.input.clone(), defaults::routing(&self.cfg));
         if !self.reload(&run.lanes, &mut run.tx) {
@@ -477,7 +458,12 @@ impl<'w> Control<'w> {
                 log::warn(&format!("padrões do Windows: {e}"));
             }
         }
-        if self.cfg.input != input {
+        run.mic_shared.set_gain(self.cfg.input.boost as f32);
+        let same_device = Input {
+            boost: input.boost,
+            ..self.cfg.input.clone()
+        } == input;
+        if !same_device {
             stop_mic(run.mic.take());
             self.w
                 .set_flag(flags::MIC_ACTIVE | flags::MIC_EXCLUSIVE, false);
@@ -540,7 +526,7 @@ impl<'w> Control<'w> {
         let (tx, mut rx) = RingBuffer::<ToRt>::new(64);
         let (mut rtx, retired) = RingBuffer::<Box<Chain>>::new(64);
         let shared = Shared::default();
-        let mic_flags = [(AtomicBool::new(false), AtomicI32::new(0))];
+        let mic_shared = MicShared::default();
         let st = self.w.status();
         std::thread::scope(|scope| {
             let sh = &shared;
@@ -560,7 +546,7 @@ impl<'w> Control<'w> {
                 lanes,
                 info,
                 mic: None,
-                mic_flags: &mic_flags,
+                mic_shared: &mic_shared,
             };
             let exit = loop {
                 if let Some(e) = self.step(scope, &mut run, sh) {
@@ -579,7 +565,7 @@ impl<'w> Control<'w> {
 
 fn stop_mic(m: Option<MicRun<'_>>) {
     if let Some(m) = m {
-        m.stop.store(true, Ordering::Release);
+        m.shared.stop.store(true, Ordering::Release);
         let _ = m.handle.join();
     }
 }
@@ -702,11 +688,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn chatmix_and_mute_shape_lane_gains() {
-        assert_eq!(lane_gain(ChannelId::Game, false, 0.0), 1.0);
-        assert_eq!(lane_gain(ChannelId::Chat, true, 0.0), 0.0);
-        assert!(lane_gain(ChannelId::Game, false, 1.0) < 0.01);
-        assert_eq!(lane_gain(ChannelId::Media, false, 1.0), 1.0);
+    fn chatmix_boost_and_mute_shape_lane_gains() {
+        let mut c = Config::default();
+        assert_eq!(lane_gain(ChannelId::Game, false, &c), 1.0);
+        assert_eq!(lane_gain(ChannelId::Chat, true, &c), 0.0);
+        c.channels.media.boost = 4.0;
+        assert_eq!(lane_gain(ChannelId::Media, false, &c), 4.0);
+        assert_eq!(lane_gain(ChannelId::Media, true, &c), 0.0);
+        c.chatmix.balance = 1.0;
+        c.channels.game.boost = 4.0;
+        assert!(lane_gain(ChannelId::Game, false, &c) < 0.04);
+        assert_eq!(lane_gain(ChannelId::Media, false, &c), 4.0);
     }
 
     #[test]

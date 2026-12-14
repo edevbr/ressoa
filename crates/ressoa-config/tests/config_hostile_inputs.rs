@@ -42,6 +42,10 @@ fn hostile_mutations() -> Vec<(&'static str, Mutation)> {
         ("latência 0", |c| c.output.latency_ms = 0.0),
         ("latência 500", |c| c.output.latency_ms = 500.0),
         ("balance 1,1", |c| c.chatmix.balance = 1.1),
+        ("reforço NaN", |c| c.channels.game.boost = f64::NAN),
+        ("reforço 500%", |c| c.channels.chat.boost = 5.0),
+        ("reforço abaixo de 100%", |c| c.channels.media.boost = 0.5),
+        ("reforço do mic inf", |c| c.input.boost = f64::INFINITY),
         ("papel 3", |c| c.channels.game.role = 3),
         ("papel trocado", |c| c.channels.chat.role = 2),
         ("papel enorme", |c| c.channels.aux.role = u32::MAX),
@@ -165,6 +169,8 @@ fn edge_values_survive_a_save_load_cycle() {
     c.output.latency_ms = 40.0;
     c.chatmix.balance = 1.0;
     c.channels.chat.sound.gain_db = 12.0;
+    c.channels.game.boost = 4.0;
+    c.input.boost = 4.0;
     c.channels.game.sound.eq[0] = ressoa_config::EqBand {
         enabled: false,
         kind: FilterKind::NotchFilter,
@@ -179,4 +185,21 @@ fn edge_values_survive_a_save_load_cycle() {
     let loaded = load(&path);
     assert_eq!((loaded.config, loaded.warning), (c, None));
     assert!(!bad_path(&path).exists());
+}
+
+#[test]
+fn config_saved_before_boost_existed_loads_at_normal_volume() {
+    let dir = TempDir::new("sem-reforco");
+    let path = dir.join("config.toml");
+    let old: String = toml_of(&Config::default())
+        .lines()
+        .filter(|l| !l.starts_with("boost"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    assert!(!old.contains("boost"));
+    std::fs::write(&path, old).expect("write");
+    let loaded = load(&path);
+    assert_eq!(loaded.warning, None);
+    assert_eq!(loaded.config.channels.game.boost, 1.0);
+    assert_eq!(loaded.config.input.boost, 1.0);
 }

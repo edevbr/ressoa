@@ -19,5 +19,7 @@ Máquina do Evandro: Windows 11, fone Logitech PRO X 2 LIGHTSPEED (exclusivo só
 | CA13 instalação | **Passou:** `install` e `uninstall` reais, sem UAC; o `uninstall` restaurou os padrões, removeu chave Run, atalhos e pasta, e o auxiliar temporário se apagou | `ressoa install`, `ressoa uninstall` |
 | CA14 binário | **Passou:** `ressoa.exe` 1,05 MB (meta 6 MB); `ressoa-ui.exe` 6,9 MB | |
 | CA16 presets | **Passou:** 395 presets de canal, 331 de 338 jogos reais com arte (7 com cartão de iniciais), aplicar preset grava o nome e troca com crossfade | `cargo test -p ressoa-config`; revisão visual |
+| Reforço de volume (pedido de 2026-12-14) | **Passou:** canal Jogo com reforço 1x, 2x e 4x: tom de -12 dBFS sai a -12,0, -6,0 e -0,3 dBFS (o limitador segura o 4x); mic de passagem com 2x sobe ~6 dB no mic virtual (medido com ruído da sala, varia) | `ressoa set channels.game.boost 2`, `ressoa-bench rec` na saída HDMI |
+| Nível do Jogo | **Corrigido em 2026-12-14:** o downmix 7.1 para estéreo do Windows deixava o Jogo 13,5 dB abaixo do Chat; com o downmix próprio os dois saem iguais (-12,0 dBFS para um tom de -12 dBFS) | `ressoa-bench rec` |
 
 Complexidade ciclomática: todas as funções ≤ 10 (`cargo run -p cyclomatic -- --max 10 crates tools`). Clippy `-D warnings`, `cargo fmt --check` e testes do workspace verdes.

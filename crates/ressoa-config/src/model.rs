@@ -84,7 +84,15 @@ pub struct Channel {
     pub role: u32,
     #[serde(default)]
     pub preset: String,
+    /// Volume reforçado acima de 100%: ganho linear de 1 (normal) a 4 (400%). Fica fora de `sound` para
+    /// trocar de preset não mexer no volume.
+    #[serde(default = "unity")]
+    pub boost: f64,
     pub sound: Sound,
+}
+
+fn unity() -> f64 {
+    1.0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -102,6 +110,9 @@ pub struct Input {
     pub enabled: bool,
     pub priority: Vec<String>,
     pub exclusive: bool,
+    /// Reforço do microfone de passagem, ganho linear de 1 a 4 (com limitador no motor).
+    #[serde(default = "unity")]
+    pub boost: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -209,6 +220,7 @@ impl Default for Config {
             enabled,
             role: id.vad_role(),
             preset: String::new(),
+            boost: 1.0,
             sound: Sound::flat(),
         };
         Config {
@@ -223,6 +235,7 @@ impl Default for Config {
                 enabled: true,
                 priority: Vec::new(),
                 exclusive: true,
+                boost: 1.0,
             },
             chatmix: ChatMix { balance: 0.0 },
             channels: Channels {

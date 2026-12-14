@@ -454,18 +454,37 @@ pub struct Capture {
 unsafe impl Send for Capture {}
 
 impl Capture {
-    /// Loopback of render endpoint `id`, converted by the engine to float `rate`/`channels`.
+    /// Loopback of render endpoint `id`, converted by the engine to float `rate`/`channels`. For more than
+    /// two channels Windows normalizes its downmix (stereo content in a 7.1 endpoint loses 13.5 dB); the
+    /// engine uses [`Capture::open_loopback_native`] instead and downmixes itself.
     pub fn open_loopback(
         id: &str,
         rate: u32,
         channels: u16,
         buffer_hns: i64,
     ) -> crate::Result<Capture> {
+        Self::open_loopback_layout(id, rate, channels, default_mask(channels), buffer_hns)
+    }
+
+    /// Loopback of render endpoint `id` in the endpoint's own channel layout, resampled by Windows to
+    /// float `rate` (no channel conversion).
+    pub fn open_loopback_native(id: &str, rate: u32, buffer_hns: i64) -> crate::Result<Capture> {
+        let mix = mix_format(id)?;
+        Self::open_loopback_layout(id, rate, mix.channels, mix.mask, buffer_hns)
+    }
+
+    fn open_loopback_layout(
+        id: &str,
+        rate: u32,
+        channels: u16,
+        mask: u32,
+        buffer_hns: i64,
+    ) -> crate::Result<Capture> {
         let format = Format {
             rate,
             channels,
             sample: Sample::F32,
-            mask: default_mask(channels),
+            mask,
         };
         let flags = AUDCLNT_STREAMFLAGS_LOOPBACK
             | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM

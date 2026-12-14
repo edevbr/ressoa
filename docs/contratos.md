@@ -123,6 +123,7 @@ pub struct Resampler;  // new(channels); process(&mut self, input: &[f32], ratio
 pub struct Drift;      // new(target_frames: f64, max_ppm: f64); update(&mut self, level_frames: f64, dt_s: f64) -> f64 (ratio > 1 com o FIFO acima do alvo); freeze(&mut self)
 pub fn barrier(buf: &mut [f32]) -> u32;
 pub fn chatmix_gains(balance: f64) -> (f64, f64); // (game, chat): s = 2b/(1+|b|); game = clamp(1-s), chat = clamp(1+s)
+pub struct Downmix;    // new(channels, mask); process(&self, input, out) -> quadros; ITU-R BS.775 sem normalização (frente em 0 dB)
 ```
 Buffers intercalados (frames × canais), f32. Nada aloca depois de `new`.
-O loopback abre com `AUTOCONVERTPCM`: o Windows entrega cada endpoint virtual já em 48 kHz estéreo (medido no "Sonar - Gaming", que é 96 kHz e 8 canais), então o DSP não faz downmix nem conversão de taxa; o `Resampler` só corrige a deriva de relógio.
+O loopback abre no layout do próprio endpoint (`Capture::open_loopback_native`) com `AUTOCONVERTPCM`: o Windows só converte a taxa para 48 kHz. O downmix para estéreo é nosso (`Downmix`), porque o do Windows normaliza a matriz e derruba em 13,5 dB o estéreo de um jogo tocando no "Sonar - Gaming" 7.1 (medido). O `Resampler` só corrige a deriva de relógio.
