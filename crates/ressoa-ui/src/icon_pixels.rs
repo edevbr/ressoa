@@ -1,13 +1,26 @@
-//! Desenho do ícone do Ressoa (um ponto e três arcos que se abrem, como o som que ressoa) em RGBA, e a
-//! gravação dele num arquivo .ico. Só usa a biblioteca padrão: o `build.rs` inclui este arquivo por
-//! `#[path]` para embutir o mesmo ícone no executável, e a janela usa `render` direto.
+//! Desenho do ícone do Ressoa (um diapasão de pontas retas: duas hastes que vibram juntas e viram uma só,
+//! como os canais que viram um som) em RGBA, e a gravação dele num arquivo .ico. Só usa a biblioteca padrão:
+//! o `build.rs` inclui este arquivo por `#[path]` para embutir o mesmo ícone no executável, e a janela e o
+//! topo da interface usam `render` direto.
 
-/// O desenho é definido numa grade de 64 unidades e amostrado em qualquer tamanho.
-const GRID: f32 = 64.0;
-const CORNER: f32 = 14.0;
-const SAMPLES: u32 = 4;
-const PANEL: [f32; 3] = [35.0, 39.0, 46.0];
-const AMBER: [f32; 3] = [245.0, 165.0, 36.0];
+/// O desenho é definido numa grade de 48 unidades (a grade dos ícones do Windows) e amostrado em qualquer
+/// tamanho. Medidas tiradas da marca escolhida em 2026-12-14 (`docs/marca/`).
+const GRID: f32 = 48.0;
+/// Raio dos cantos do quadrado: 16% do lado.
+const CORNER: f32 = 7.75;
+const SAMPLES: u32 = 5;
+/// Grafite #1F2226 (fundo do app) e giz #ECE8E0 (texto do app).
+const TILE: [f32; 3] = [31.0, 34.0, 38.0];
+const CHALK: [f32; 3] = [236.0, 232.0, 224.0];
+
+/// Centro do diapasão, raio externo da curva, largura das hastes e da haste central, topo e base.
+const CX: f32 = 24.0;
+const BEND_Y: f32 = 24.0;
+const OUTER: f32 = 8.0;
+const TINE: f32 = 4.5;
+const STEM: f32 = 3.75;
+const TOP: f32 = 8.5;
+const BOTTOM: f32 = 39.5;
 
 /// Dentro do quadrado de cantos arredondados.
 fn in_square(x: f32, y: f32) -> bool {
@@ -16,33 +29,29 @@ fn in_square(x: f32, y: f32) -> bool {
     (x - cx).powi(2) + (y - cy).powi(2) <= CORNER * CORNER
 }
 
-/// Intensidade do âmbar no ponto: ponto central cheio e arcos de ±52 graus que perdem força para fora.
-fn amber(x: f32, y: f32) -> f32 {
-    let (dx, dy) = (x - 17.0, y - 32.0);
-    let d = (dx * dx + dy * dy).sqrt();
-    if d <= 4.5 {
-        return 1.0;
-    }
-    if dy.atan2(dx).abs() >= 0.9 {
-        return 0.0;
-    }
-    [(14.0, 1.0), (24.0, 0.75), (34.0, 0.5)]
-        .iter()
-        .filter(|(radius, _)| (d - radius).abs() <= 2.2)
-        .map(|&(_, strength)| strength)
-        .fold(0.0, f32::max)
+/// Dentro do diapasão. `bold` engrossa o traço igualmente para os dois lados (correção óptica dos tamanhos
+/// pequenos, em que um traço de 1,5 px some).
+fn in_fork(x: f32, y: f32, bold: f32) -> bool {
+    let e = bold / 2.0;
+    let dx = (x - CX).abs();
+    let tines = y >= TOP - e && y <= BEND_Y && dx >= OUTER - TINE - e && dx <= OUTER + e;
+    let r = (dx * dx + (y - BEND_Y).powi(2)).sqrt();
+    let bend = y > BEND_Y && r >= OUTER - TINE - e && r <= OUTER + e;
+    let stem = y >= BEND_Y + OUTER - TINE - e && y <= BOTTOM + e && dx <= STEM / 2.0 + e;
+    tines || bend || stem
 }
 
 fn pixel(px: u32, py: u32, size: u32) -> [u8; 4] {
     let scale = GRID / size as f32;
-    let (mut inside, mut mix) = (0_u32, 0.0_f32);
+    let bold = if size <= 24 { 0.6 } else { 0.0 };
+    let (mut inside, mut chalk) = (0_u32, 0_u32);
     for sy in 0..SAMPLES {
         for sx in 0..SAMPLES {
             let x = (px as f32 + (sx as f32 + 0.5) / SAMPLES as f32) * scale;
             let y = (py as f32 + (sy as f32 + 0.5) / SAMPLES as f32) * scale;
             if in_square(x, y) {
                 inside += 1;
-                mix += amber(x, y);
+                chalk += u32::from(in_fork(x, y, bold));
             }
         }
     }
@@ -50,9 +59,9 @@ fn pixel(px: u32, py: u32, size: u32) -> [u8; 4] {
     let mix = if inside == 0 {
         0.0
     } else {
-        mix / inside as f32
+        chalk as f32 / inside as f32
     };
-    let rgb = [0, 1, 2].map(|i| (PANEL[i] + (AMBER[i] - PANEL[i]) * mix).round() as u8);
+    let rgb = [0, 1, 2].map(|i| (TILE[i] + (CHALK[i] - TILE[i]) * mix).round() as u8);
     [
         rgb[0],
         rgb[1],
@@ -92,7 +101,8 @@ fn dib(size: u32) -> Vec<u8> {
     out
 }
 
-/// Arquivo .ico com uma imagem (BMP de 32 bits com alfa) por tamanho; cada tamanho até 255.
+/// Arquivo .ico com uma imagem (BMP de 32 bits com alfa) por tamanho; 256 vai como 0 no diretório, como
+/// manda o formato.
 // Usada só pelo `build.rs`, que inclui este módulo.
 #[allow(dead_code)]
 pub fn ico(sizes: &[u32]) -> Vec<u8> {
@@ -102,7 +112,7 @@ pub fn ico(sizes: &[u32]) -> Vec<u8> {
     out.extend_from_slice(&(sizes.len() as u16).to_le_bytes());
     let mut offset = 6 + 16 * sizes.len() as u32;
     for (&size, image) in sizes.iter().zip(&images) {
-        out.extend_from_slice(&[size as u8, size as u8, 0, 0]);
+        out.extend_from_slice(&[(size % 256) as u8, (size % 256) as u8, 0, 0]);
         out.extend_from_slice(&1_u16.to_le_bytes());
         out.extend_from_slice(&32_u16.to_le_bytes());
         out.extend_from_slice(&(image.len() as u32).to_le_bytes());
@@ -122,18 +132,24 @@ mod tests {
     }
 
     #[test]
-    fn render_has_transparent_corners_and_amber_dot() {
-        let rgba = render(64);
-        assert_eq!(rgba.len(), 64 * 64 * 4);
-        assert_eq!(at(&rgba, 64, 0, 0)[3], 0, "canto transparente");
-        assert_eq!(at(&rgba, 64, 17, 32)[3], 255);
-        assert!(at(&rgba, 64, 17, 32)[0] > 200, "ponto central em âmbar");
+    fn render_has_transparent_corners_two_tines_and_a_stem() {
+        let rgba = render(48);
+        assert_eq!(rgba.len(), 48 * 48 * 4);
+        assert_eq!(at(&rgba, 48, 0, 0)[3], 0, "canto transparente");
+        let chalk = |x, y| at(&rgba, 48, x, y)[0] > 200;
+        assert!(chalk(18, 15) && chalk(29, 15), "as duas hastes em giz");
+        assert!(!chalk(24, 15), "vão entre as hastes no grafite");
+        assert!(!chalk(24, 25), "fundo do U vazado, sem a haste subindo");
+        assert!(chalk(24, 36), "haste central em giz");
+        assert!(!chalk(24, 44), "base abaixo da haste no grafite");
     }
 
     #[test]
-    fn small_sizes_keep_the_dot_visible() {
+    fn small_sizes_keep_the_two_tines_apart() {
         let rgba = render(16);
-        assert!(at(&rgba, 16, 4, 8)[0] > 150);
+        let row: Vec<bool> = (0..16).map(|x| at(&rgba, 16, x, 5)[0] > 140).collect();
+        let tines = row.windows(2).filter(|w| !w[0] && w[1]).count();
+        assert_eq!(tines, 2, "duas hastes separadas em 16 px: {row:?}");
     }
 
     #[test]

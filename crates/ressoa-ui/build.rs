@@ -11,7 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=src/icon_pixels.rs");
     let out = PathBuf::from(std::env::var("OUT_DIR")?);
     let ico = out.join("ressoa.ico");
-    std::fs::write(&ico, icon_pixels::ico(&[16, 24, 32, 48, 64]))?;
+    std::fs::write(&ico, icon_pixels::ico(&[16, 24, 32, 48, 64, 256]))?;
     let rc = out.join("ressoa.rc");
     let ico_path = ico.to_string_lossy().replace('\\', "/");
     std::fs::write(&rc, format!("1 ICON \"{ico_path}\"\n"))?;
