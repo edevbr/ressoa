@@ -58,10 +58,22 @@ pub fn apply(p: &Preset, ch: &mut Channel) {
 /// Other entries are kept as they are. A user file that is not valid TOML is moved to `.bad` first.
 pub fn save_user_preset(user_file: &Path, p: Preset) -> io::Result<()> {
     check_preset(&p).map_err(invalid)?;
-    let mut table = user_table(user_file)?;
     let entry =
         Value::try_from(&p).map_err(|e| invalid(format!("falha ao serializar o preset: {e}")))?;
-    upsert(&mut table, entry);
+    save_entries(user_file, "preset", [entry])
+}
+
+/// Adds each entry to the array `list` of the user's file (one atomic write), replacing the one with the
+/// same name (and channel, when it has one). Everything else in the file is kept.
+pub(crate) fn save_entries(
+    user_file: &Path,
+    list: &str,
+    entries: impl IntoIterator<Item = Value>,
+) -> io::Result<()> {
+    let mut table = user_table(user_file)?;
+    for entry in entries {
+        upsert(&mut table, list, entry);
+    }
     let text = render_user_table(&table)?;
     write_atomic(user_file, text.as_bytes())
 }
@@ -108,22 +120,23 @@ fn read_table(path: &Path) -> io::Result<Source> {
 }
 
 fn read_entries(path: &Path) -> Vec<Preset> {
-    match read_table(path) {
-        Ok(Source::Table(table)) => entries(&table),
-        _ => Vec::new(),
-    }
-}
-
-fn entries(table: &Table) -> Vec<Preset> {
-    let list = table
-        .get("preset")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
-    list.iter()
-        .filter_map(|v| v.clone().try_into::<Preset>().ok())
+    read_list(path, "preset")
+        .into_iter()
+        .filter_map(|v| v.try_into::<Preset>().ok())
         .filter(|p| check_preset(p).is_ok())
         .collect()
+}
+
+/// The raw entries of the array `list` in a TOML file; a missing or unusable file has none.
+pub(crate) fn read_list(path: &Path, list: &str) -> Vec<Value> {
+    match read_table(path) {
+        Ok(Source::Table(table)) => table
+            .get(list)
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default(),
+        _ => Vec::new(),
+    }
 }
 
 fn check_preset(p: &Preset) -> Result<(), String> {
@@ -156,9 +169,9 @@ fn dedupe(list: Vec<Preset>) -> Vec<Preset> {
     out
 }
 
-fn upsert(table: &mut Table, entry: Value) {
+fn upsert(table: &mut Table, list: &str, entry: Value) {
     let slot = table
-        .entry("preset")
+        .entry(list)
         .or_insert_with(|| Value::Array(Vec::new()));
     if !slot.is_array() {
         *slot = Value::Array(Vec::new());

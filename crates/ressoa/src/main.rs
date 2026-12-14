@@ -7,11 +7,15 @@ mod config_cmd;
 mod defaults;
 mod engine;
 mod fifo;
+mod ghub_import;
+mod guard;
 mod install;
 mod log;
+mod names;
 mod reg;
 mod rt;
 mod supervisor;
+mod voice;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

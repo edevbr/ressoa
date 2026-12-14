@@ -1,9 +1,11 @@
-//! Configuration commands: `set`, `preset`, `output` and `import`. Owner: supervisor/CLI task.
+//! Configuration commands: `set`, `preset`, `mic-preset`, `output` and `import`. Owner: supervisor/CLI task.
 //! Every command loads `config.toml`, changes it and saves it through `ressoa_config::store` (validated, atomic);
 //! the running engine picks the change up by watching the file.
 
 use crate::cli::io_text;
+use crate::ghub_import;
 use ressoa_config::import::{self, MAX_JSON_BYTES};
+use ressoa_config::mic_presets::{self, MicPreset};
 use ressoa_config::presets::{self, Library};
 use ressoa_config::{paths, store, ChannelId, Config};
 use ressoa_win::devices::{self, Endpoint, Flow};
@@ -20,6 +22,9 @@ pub fn dispatch(cmd: &str, args: &[&str]) -> Option<Result<(), String>> {
     Some(match (cmd, args) {
         ("set", [path, value]) => set(path, value),
         ("preset", [channel, name @ ..]) if !name.is_empty() => preset(channel, &name.join(" ")),
+        ("mic-preset", []) => mic_preset_list(),
+        ("mic-preset", ["importar-ghub"]) => ghub_import::run(),
+        ("mic-preset", name @ [_, ..]) => mic_preset(&name.join(" ")),
         ("output", query @ [_, ..]) => output(&query.join(" ")),
         ("import", [file]) => import(file),
         _ => return None,
@@ -56,6 +61,50 @@ fn preset(channel: &str, name: &str) -> Result<(), String> {
         found.name,
         id.label()
     );
+    Ok(())
+}
+
+/// `mic-preset`: lists the microphone presets, marking the one in use.
+fn mic_preset_list() -> Result<(), String> {
+    let library = mic_presets::library_with_user(&paths::user_presets_file())?;
+    let cfg = load_config();
+    println!(
+        "{}",
+        describe_mic_presets(&library, cfg.input.voice_preset.as_deref())
+    );
+    Ok(())
+}
+
+fn describe_mic_presets(library: &[MicPreset], current: Option<&str>) -> String {
+    let lines = library.iter().map(|p| {
+        let mark = if current == Some(p.name.as_str()) {
+            '*'
+        } else {
+            ' '
+        };
+        format!("{mark} {} — {} [{}]", p.name, p.author, p.origin)
+    });
+    let head = format!("Presets de microfone: {} (* = em uso)", library.len());
+    std::iter::once(head)
+        .chain(lines)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// `mic-preset <nome>`: copies the preset's voice chain into `input.voice` and switches it on.
+fn mic_preset(name: &str) -> Result<(), String> {
+    let library = mic_presets::library_with_user(&paths::user_presets_file())?;
+    let found = mic_presets::find(&library, name)?;
+    let mut cfg = load_config();
+    mic_presets::apply(found, &mut cfg.input);
+    save_config(&cfg)?;
+    println!(
+        "Preset de microfone \"{}\" aplicado ({}).",
+        found.name, found.origin
+    );
+    if !cfg.input.enabled {
+        println!("Aviso: o microfone de passagem está desligado (input.enabled = false); ligue-o para ouvir o efeito.");
+    }
     Ok(())
 }
 
@@ -284,6 +333,26 @@ mod tests {
     }
 
     #[test]
+    fn spatial_flags_are_settable_by_path() {
+        assert!(
+            set_ok("output.spatial.surround", "true")
+                .output
+                .spatial
+                .surround
+        );
+        assert!(
+            set_ok("output.spatial.super_stereo", "sim")
+                .output
+                .spatial
+                .super_stereo
+        );
+        let off = set_ok("output.spatial.surround", "false");
+        assert!(!off.output.spatial.surround && !off.output.spatial.super_stereo);
+        assert!(with_value(&Config::default(), "output.spatial.surround", "talvez").is_err());
+        assert!(with_value(&Config::default(), "output.spatial.hrtf", "x").is_err());
+    }
+
+    #[test]
     fn array_elements_are_reached_by_index() {
         assert_eq!(
             set_ok("channels.chat.sound.eq.2.gain_db", "4.5")
@@ -338,6 +407,27 @@ mod tests {
         assert_eq!(parse_channel("mídia"), Some(ChannelId::Media));
         assert_eq!(parse_channel("aux"), Some(ChannelId::Aux));
         assert_eq!(parse_channel("mic"), None);
+    }
+
+    #[test]
+    fn mic_presets_are_listed_with_their_author_and_the_one_in_use_is_marked() {
+        let library = mic_presets::library().unwrap();
+        let text = describe_mic_presets(&library, Some("Bass Boost"));
+        assert!(text.starts_with(&format!("Presets de microfone: {}", library.len())));
+        assert!(
+            text.contains("* Bass Boost — Logitech G HUB (preset de fábrica) [G HUB de fábrica]")
+        );
+        assert_eq!(text.lines().filter(|l| l.starts_with('*')).count(), 1);
+        assert_eq!(text.lines().count(), library.len() + 1);
+    }
+
+    #[test]
+    fn voice_settings_are_reachable_by_set_with_the_g_hub_names() {
+        let c = set_ok("input.voice.noiseReduction.sensitivity", "12,5");
+        assert_eq!(c.input.voice.noise_reduction.sensitivity, 12.5);
+        let c = set_ok("input.voice.gatingCompressor.compressorEnabled", "true");
+        assert!(c.input.voice.gating_compressor.compressor_enabled);
+        assert!(validate(&set_ok("input.voice.deEsser.frequency", "0")).is_err());
     }
 
     fn endpoint(id: &str, name: &str) -> Endpoint {

@@ -1,6 +1,7 @@
 //! Configuration and preset data model shared by the engine, the UI and the importer.
 //! Field names follow `docs/contratos.md`; filter kind names are the ones used by SteelSeries Sonar.
 
+use crate::voice::VoiceSettings;
 use serde::{Deserialize, Serialize};
 
 pub const CONFIG_VERSION: u32 = 1;
@@ -102,6 +103,21 @@ pub struct Output {
     pub exclusive: bool,
     pub raw: bool,
     pub latency_ms: f64,
+    /// Som espacial para fone (HRTF); desligado por padrão.
+    #[serde(default)]
+    pub spatial: Spatial,
+}
+
+/// Som espacial do motor, relido ao salvar. Os dois valem só com o fone: com a saída em alto-falantes o
+/// efeito soa estranho.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Spatial {
+    /// 7.1 virtual: o canal Jogo sai binaural, com HRTF (MIT KEMAR), oito alto-falantes virtuais e sala curta.
+    pub surround: bool,
+    /// Super Stereo: o som estéreo (Chat, Mídia, Aux e o Jogo quando não for 7.1) sai em dois alto-falantes
+    /// virtuais a ±30°, com a mesma sala.
+    pub super_stereo: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -113,6 +129,12 @@ pub struct Input {
     /// Reforço do microfone de passagem, ganho linear de 1 a 4 (com limitador no motor).
     #[serde(default = "unity")]
     pub boost: f64,
+    /// Cadeia de voz (G HUB Blue VO!CE) aplicada ao microfone de passagem antes do reforço.
+    #[serde(default)]
+    pub voice: VoiceSettings,
+    /// Nome do preset de microfone que gerou `voice` (informativo; `None` = ajuste manual).
+    #[serde(default)]
+    pub voice_preset: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -230,12 +252,15 @@ impl Default for Config {
                 exclusive: true,
                 raw: true,
                 latency_ms: 10.0,
+                spatial: Spatial::default(),
             },
             input: Input {
                 enabled: true,
                 priority: Vec::new(),
                 exclusive: true,
                 boost: 1.0,
+                voice: VoiceSettings::default(),
+                voice_preset: None,
             },
             chatmix: ChatMix { balance: 0.0 },
             channels: Channels {

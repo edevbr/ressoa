@@ -25,6 +25,28 @@ Configuração: `%LOCALAPPDATA%\Ressoa\config.toml` (o motor relê ao salvar). P
 
 Sem som e com pressa: atalho "Restaurar som" (`ressoa restore-defaults`) devolve os padrões do Windows aos dispositivos físicos, com o motor parado ou não.
 
+## Fone em uso e nomes no Windows
+Com a saída exclusiva, nenhum outro app abre o fone que o Ressoa segura. Se o padrão do Windows (qualquer papel) passar a ser esse fone, ou o microfone físico que o Ressoa lê, o motor devolve o padrão ao endpoint virtual em até 1 s (Console e Multimídia para o Jogo, Comunicações para o Chat, captura para o Microphone) e registra a causa no `engine.log`.
+
+Os endpoints virtuais aparecem como `Ressoa: <fone>` (Jogo), `Ressoa Chat: <fone>`, `Ressoa Mídia: <fone>`, `Ressoa Aux: <fone>` e `Ressoa: <microfone>` (o Windows mantém o nome do driver entre parênteses). Os nomes originais ficam em `%LOCALAPPDATA%\Ressoa\state.toml` e voltam com `ressoa restore-defaults`, `ressoa uninstall` ou ao fechar o motor.
+
+## Som espacial (7.1 virtual e Super Stereo)
+Para fone. Os dois vêm desligados e o motor aplica a mudança ao salvar a configuração, sem reiniciar:
+- `ressoa set output.spatial.surround true`: o canal Jogo (7.1) sai binaural, com oito alto-falantes virtuais (centro 0°, frente ±30°, laterais ±110°, traseiros ±150°, LFE filtrada somada ao centro) e uma sala curta de reflexões iniciais para o som sair de dentro da cabeça.
+- `ressoa set output.spatial.super_stereo true`: o som estéreo (Chat, Mídia, Aux e o Jogo que não for 7.1) sai em dois alto-falantes virtuais a ±30°, com a mesma sala.
+
+Desligado não custa nada. Ligado soma 1,33 ms de atraso (o 7.1, medido, 1,6 ms até o pico) e fica em torno de 0,25 % de um núcleo (`ressoa-bench dspbench`).
+
+HRTF: **MIT KEMAR**, Gardner e Martin, MIT Media Lab, 1994 (uso livre citando os autores). Tratamento e créditos em `docs/creditos.md`; os dados embutidos saem de `tools/gerar-hrtf.py`.
+
+## Microfone: cadeia de voz e presets
+O microfone de passagem tem a cadeia de voz do Blue VO!CE do G HUB, com os mesmos nomes e unidades (`[input.voice]` do `config.toml`): ganho de entrada, passa-alta, de-popper, redução de ruído, noise gate, compressor, EQ de 3 bandas, de-esser e limitador.
+- `ressoa mic-preset`: lista os presets (com autor e origem); `ressoa mic-preset <nome>` aplica um (aceita um trecho único do nome) e liga a cadeia; `ressoa set input.voice.enabled false` desliga.
+- `ressoa mic-preset importar-ghub`: traz para o `presets.toml` do usuário os presets de Blue VO!CE do G HUB instalado (`%LOCALAPPDATA%\LGHUB\settings.db`, aberto só para leitura), inclusive os baixados do catálogo do G HUB.
+- Embutidos: 12 de fábrica do G HUB, 1 do perfil local e 13 da comunidade (`assets/mic-presets/`; da comunidade só os confirmados, e o que a fonte não diz vem do "Broadcaster 1": cada preset guarda a origem de cada valor em `proveniencia`).
+
+Desligada não custa nada. Ligada com todas as etapas custa em torno de 0,24 % de um núcleo e soma 2,67 ms de atraso, só da redução de ruído (`ressoa-bench dspbench`). Mudar a cadeia reabre o relé do microfone (um corte curto).
+
 ## Desenvolvimento
 - `cargo build --release` (a pasta de build fica em `C:\Users\Evandro\omplice-build\target-ressoa`, ver `.cargo/config.toml`).
 - `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.

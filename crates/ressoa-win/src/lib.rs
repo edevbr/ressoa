@@ -2,6 +2,7 @@
 //! meters, default-device policy (undocumented `IPolicyConfig`), engine status shared memory and security.
 pub mod com;
 pub mod devices;
+pub mod notify;
 pub mod policy;
 pub mod security;
 pub mod sessions;

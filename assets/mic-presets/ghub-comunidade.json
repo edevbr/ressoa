@@ -1,0 +1,1987 @@
+[
+  {
+    "nome": "THIS VOICE IS BEST",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 60
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": false,
+        "noiseGateThreshold": -48,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -6,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 6,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 180,
+          "gain": 5.1,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 720,
+          "gain": -3.0,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6000,
+          "gain": 2.1,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 1ª imagem da galeria (preview y7m1zevd7ux61)",
+      "nivel_microfone_0_100": 45,
+      "nivel_saida_geral_0_100": 90,
+      "reducao_ruido_db_faixa_-60_0": -18,
+      "expansor_gate_db_faixa_-72_-24": -48,
+      "expansor_gate_ativado": false,
+      "deesser_razao_faixa_1:1_20:1": "1:1",
+      "compressor_db_faixa_-48_0": -6,
+      "limitador_db_faixa_-20_20": 6,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 5.1,
+        "mid": -3.0,
+        "high": 2.1
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "Streamer Voice",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [
+      "https://www.youtube.com/watch?v=wRZGeV3DFVk (Mikey Kirin, 2025-02-11: cita 'BG', 'Professional mic for streaming', 'Streamer voice', 'Best voice for Discord' como os mais populares p/ Pro X)",
+      "https://www.youtube.com/watch?v=KjJJMr5xL9s (SpeedGraff, 2025-05-02: recomenda 'BG' como preset de mic mais popular)"
+    ],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 25
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -25,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 5,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 160,
+          "gain": 11.1,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 410,
+          "gain": -3.9,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 5000,
+          "gain": 9.9,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 2ª imagem (l5zmyfvd7ux61)",
+      "nivel_microfone_0_100": 65,
+      "nivel_saida_geral_0_100": 65,
+      "reducao_ruido_db_faixa_-60_0": 0,
+      "expansor_gate_db_faixa_-72_-24": -50,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "15:1",
+      "compressor_db_faixa_-48_0": -25,
+      "limitador_db_faixa_-20_20": 5,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 11.1,
+        "mid": -3.9,
+        "high": 9.9
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "Professionell Mic for Streaming",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [
+      "https://www.youtube.com/watch?v=wRZGeV3DFVk (Mikey Kirin, 2025-02-11: cita 'BG', 'Professional mic for streaming', 'Streamer voice', 'Best voice for Discord' como os mais populares p/ Pro X)",
+      "https://www.youtube.com/watch?v=KjJJMr5xL9s (SpeedGraff, 2025-05-02: recomenda 'BG' como preset de mic mais popular)"
+    ],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 41
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -36,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -25,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 14,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 250,
+          "gain": 15.0,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 1000,
+          "gain": 2.1,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 8000,
+          "gain": 15.0,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 3ª imagem (fprdplvd7ux61)",
+      "nivel_microfone_0_100": 70,
+      "nivel_saida_geral_0_100": 68,
+      "reducao_ruido_db_faixa_-60_0": -28,
+      "expansor_gate_db_faixa_-72_-24": -36,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "2:1",
+      "compressor_db_faixa_-48_0": -25,
+      "limitador_db_faixa_-20_20": 14,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 15.0,
+        "mid": 2.1,
+        "high": 15.0
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "Enzo",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 20
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": 0,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -35,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 20,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 200,
+          "gain": 12.9,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 900,
+          "gain": 3.9,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 4000,
+          "gain": 12.0,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 4ª imagem (ygimxqvd7ux61)",
+      "nivel_microfone_0_100": 100,
+      "nivel_saida_geral_0_100": 100,
+      "reducao_ruido_db_faixa_-60_0": -60,
+      "expansor_gate_db_faixa_-72_-24": 0,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "1:1",
+      "compressor_db_faixa_-48_0": -35,
+      "limitador_db_faixa_-20_20": 20,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 12.9,
+        "mid": 3.9,
+        "high": 12.0
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "Clean Micro Config",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 41
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -36,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -25,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 14,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 250,
+          "gain": 15.0,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 1000,
+          "gain": 2.1,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 8000,
+          "gain": 15.0,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 5ª imagem (ubdwdxvd7ux61)",
+      "nivel_microfone_0_100": 100,
+      "nivel_saida_geral_0_100": 68,
+      "reducao_ruido_db_faixa_-60_0": -28,
+      "expansor_gate_db_faixa_-72_-24": -36,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "2:1",
+      "compressor_db_faixa_-48_0": -25,
+      "limitador_db_faixa_-20_20": 14,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 15.0,
+        "mid": 2.1,
+        "high": 15.0
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "BEST VOICE FOR DISCORD, STREAM - PRO X",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [
+      "https://www.youtube.com/watch?v=wRZGeV3DFVk (Mikey Kirin, 2025-02-11: cita 'BG', 'Professional mic for streaming', 'Streamer voice', 'Best voice for Discord' como os mais populares p/ Pro X)",
+      "https://www.youtube.com/watch?v=KjJJMr5xL9s (SpeedGraff, 2025-05-02: recomenda 'BG' como preset de mic mais popular)"
+    ],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 60
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -38,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -6,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 6,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 180,
+          "gain": 5.1,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 720,
+          "gain": -3.0,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6000,
+          "gain": 2.1,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 6ª imagem (popyj3wd7ux61)",
+      "nivel_microfone_0_100": 45,
+      "nivel_saida_geral_0_100": 50,
+      "reducao_ruido_db_faixa_-60_0": -18,
+      "expansor_gate_db_faixa_-72_-24": -38,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "20:1",
+      "compressor_db_faixa_-48_0": -6,
+      "limitador_db_faixa_-20_20": 6,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 5.1,
+        "mid": -3.0,
+        "high": 2.1
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "BEST PRO X 2020",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 75
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -40,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -6,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 6,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 180,
+          "gain": 12.9,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 720,
+          "gain": 0.9,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6000,
+          "gain": 12.0,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 7ª imagem (xl268cwd7ux61)",
+      "nivel_microfone_0_100": 70,
+      "nivel_saida_geral_0_100": 30,
+      "reducao_ruido_db_faixa_-60_0": -18,
+      "expansor_gate_db_faixa_-72_-24": -40,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "4:1",
+      "compressor_db_faixa_-48_0": -6,
+      "limitador_db_faixa_-20_20": 6,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 12.9,
+        "mid": 0.9,
+        "high": 12.0
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "Best for Stream & Play",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 75
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -42,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -5,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 15,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 200,
+          "gain": 15.0,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 900,
+          "gain": -11.1,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 4000,
+          "gain": 9.9,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 8ª imagem (mt5fjqvd7ux61)",
+      "nivel_microfone_0_100": 40,
+      "nivel_saida_geral_0_100": 70,
+      "reducao_ruido_db_faixa_-60_0": -20,
+      "expansor_gate_db_faixa_-72_-24": -42,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "10:1",
+      "compressor_db_faixa_-48_0": -5,
+      "limitador_db_faixa_-20_20": 15,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 15.0,
+        "mid": -11.1,
+        "high": 9.9
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "BG",
+    "autor": "Autor original anônimo (re-publicado por u/lDarkusl, 2021-05-08)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/n7ikmo/top_download_blue_voice_presets_logitech_g_pro_x/",
+    "fontes_adicionais": [
+      "https://www.youtube.com/watch?v=wRZGeV3DFVk (Mikey Kirin, 2025-02-11: cita 'BG', 'Professional mic for streaming', 'Streamer voice', 'Best voice for Discord' como os mais populares p/ Pro X)",
+      "https://www.youtube.com/watch?v=KjJJMr5xL9s (SpeedGraff, 2025-05-02: recomenda 'BG' como preset de mic mais popular)"
+    ],
+    "confirmado": true,
+    "dispositivo": "Logitech G PRO X (headset) — G HUB 2020.6, UI legada do Blue VO!CE (EQ ±15 dB, sem de-popper)",
+    "confianca_mapeamento": "media (controles da UI legada -> campos G HUB v2 inferidos; ver 'legado')",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 41
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -36,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -34,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 14,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 250,
+          "gain": 15.0,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 1000,
+          "gain": 2.1,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 8000,
+          "gain": 15.0,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "noiseReduction.enabled": "confirmado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "mapeado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "mapeado",
+      "deEsser.enabled": "confirmado",
+      "hardLimiter.boost": "mapeado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "16/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "evidencia": "screenshot PNG no post do reddit, 9ª imagem (2t2l5kvd7ux61)",
+      "nivel_microfone_0_100": 100,
+      "nivel_saida_geral_0_100": 100,
+      "reducao_ruido_db_faixa_-60_0": -28,
+      "expansor_gate_db_faixa_-72_-24": -36,
+      "expansor_gate_ativado": true,
+      "deesser_razao_faixa_1:1_20:1": "1:1",
+      "compressor_db_faixa_-48_0": -34,
+      "limitador_db_faixa_-20_20": 14,
+      "eq_voz_ganho_db_faixa_pm15": {
+        "low": 15.0,
+        "mid": 2.1,
+        "high": 15.0
+      },
+      "eq_largura_q": "oculta no menu '...' (não visível nos screenshots)"
+    },
+    "notas": [
+      "Ganhos do EQ medidos por pixel na posição do slider (zero em y=286.5, 0.3 dB/px; ±0.5 dB). Frequências, checkboxes e valores numéricos são texto legível no screenshot.",
+      "A UI legada tem controles que não existem na v2 (de-esser por razão X:1; noise reduction por 1 slider -60..0 dB): ficam só em 'legado', sem campo v2 equivalente confirmado.",
+      "Q das bandas, attack/hold/release, de-popper, ratio do compressor e bias/release do NR não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)",
+    "autor_detalhe": "Autor original anônimo (preset público da comunidade G HUB p/ G PRO X; nome do autor não aparece nos screenshots). Re-publicado por u/lDarkusl em 2021-05-08"
+  },
+  {
+    "nome": "Sinyx352 — 'Good Sound settings' (Yeti, sem nome de preset)",
+    "autor": "u/Sinyx352 (r/blueyeti, 2021-08-07)",
+    "fonte": "https://www.reddit.com/r/blueyeti/comments/ozrl9d/good_sound_settings_for_those_who_struggle_with/ (galeria: https://preview.redd.it/ycfzl18f8xf71.png e https://preview.redd.it/4i3hz08f8xf71.png)",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Blue Yeti (família Yeti) — G HUB 2021.8+, UI v2 do Blue VO!CE (EQ ±12 dB)",
+    "confianca_mapeamento": "alta (faixas dos sliders da UI v2 batem com os valores do stock local: gate -80..-6, comp -40..0, limiter -20..20, de-esser/de-popper -50..0, NR 0..40)",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 318
+      },
+      "noiseReduction": {
+        "enabled": false,
+        "sensitivity": 6,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -30,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -10,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -20,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 10,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 225,
+          "gain": 7.0,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 600,
+          "gain": -9.1,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 5000,
+          "gain": 6.0,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "highPassFilter.enabled": "confirmado",
+      "highPassFilter.frequency": "confirmado",
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "estimado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "estimado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "estimado",
+      "noiseReduction.enabled": "confirmado",
+      "noiseReduction.sensitivity": "mapeado",
+      "gatingCompressor.noiseGateEnabled": "confirmado",
+      "gatingCompressor.noiseGateThreshold": "confirmado",
+      "gatingCompressor.compressorEnabled": "confirmado",
+      "gatingCompressor.compressorThreshold": "confirmado",
+      "deEsser.enabled": "confirmado",
+      "deEsser.threshold": "confirmado",
+      "dePopper.enabled": "confirmado",
+      "dePopper.threshold": "confirmado",
+      "hardLimiter.enabled": "confirmado",
+      "hardLimiter.boost": "confirmado",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "21/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "ui_input_gain_0_100": 80,
+      "ui_master_output_level_0_100": 100,
+      "nota_input_gain": "stock local usa inputGain=1 (escala interna provável 0–1); não confirmado -> settings.inputGain=null"
+    },
+    "notas": [
+      "Noise reduction estava DESMARCADO (6 dB no slider, desativado). Valor do slider NR (0–40 dB) mapeado para noiseReduction.sensitivity por analogia com o stock (sensitivity 5..25).",
+      "Ganhos do EQ: medidos por pixel; escala ±12 com extremos do slider não visíveis -> incerteza ±1.5 dB.",
+      "Attack/hold/release, ratio, Q, bias, frequência do de-esser/de-popper (menu '...') não aparecem -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)"
+  },
+  {
+    "nome": "LTColSmash — Blue Yeti (Signal Cleanup)",
+    "autor": "LTColSmash (canal YouTube), 2022-09-27",
+    "fonte": "https://www.youtube.com/watch?v=I05i82TbTV8",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "Blue Yeti — G HUB, UI v2 do Blue VO!CE",
+    "confianca_mapeamento": "alta (mesma UI v2 da fonte acima)",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 70
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 20,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -37,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -29,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -40,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -25,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 10,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 11,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 400,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6200,
+          "gain": 8,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "noiseReduction.enabled": "estimado",
+      "noiseReduction.sensitivity": "mapeado",
+      "gatingCompressor.noiseGateEnabled": "estimado",
+      "gatingCompressor.noiseGateThreshold": "confirmado",
+      "gatingCompressor.compressorEnabled": "estimado",
+      "gatingCompressor.compressorThreshold": "confirmado",
+      "deEsser.enabled": "estimado",
+      "deEsser.threshold": "confirmado",
+      "dePopper.enabled": "estimado",
+      "dePopper.threshold": "confirmado",
+      "hardLimiter.enabled": "estimado",
+      "hardLimiter.boost": "confirmado",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "highPassFilter.enabled": "base_stock_local",
+      "highPassFilter.frequency": "base_stock_local",
+      "multiBandEq.enabled": "base_stock_local",
+      "multiBandEq.lowBandFilter.frequency": "base_stock_local",
+      "multiBandEq.lowBandFilter.gain": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.frequency": "base_stock_local",
+      "multiBandEq.midBandFilter.gain": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "multiBandEq.highBandFilter.frequency": "base_stock_local",
+      "multiBandEq.highBandFilter.gain": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "12/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "transcricao": "'noise reduction to about 20 decibels, gate at -37 ... compressor -29, de-esser -40, de-popper -25, limiter 10 decibels'",
+      "nota": "os 'enabled' são estimados (ele cita todos como ajustados, mas não diz se estão marcados)"
+    },
+    "notas": [
+      "EQ: o autor só diz 'set the EQ to your liking' -> sem valores.",
+      "High-pass não citado -> null."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)"
+  },
+  {
+    "nome": "TRiiGGuH — Broadcaster 1 + Signal Cleanup próprio (Yeti)",
+    "autor": "TRiiGGuH (canal YouTube), 2021-08-01",
+    "fonte": "https://www.youtube.com/watch?v=R3uy5ZEJxmY",
+    "fontes_adicionais": [
+      "https://www.youtube.com/watch?v=D0qAsXxXliY (mesmo autor: diz que os demais defaults ficam como estão; limiter 'default 10', compressor ratio 3:1)"
+    ],
+    "confirmado": true,
+    "dispositivo": "Blue Yeti — G HUB 2021.8, UI v2",
+    "confianca_mapeamento": "alta p/ os 3 valores ditos; os demais campos vêm do preset stock 'Broadcaster 1' LOCAL (2026) e podem diferir do stock de 2021",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 70
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -33,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 10,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 11,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 400,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6200,
+          "gain": 8,
+          "q": 5
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "deEsser.attack": "base_stock_local",
+      "deEsser.enabled": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorEnabled": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "gatingCompressor.compressorThreshold": "confirmado",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateEnabled": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateThreshold": "confirmado",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.boost": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "highPassFilter.enabled": "base_stock_local",
+      "highPassFilter.frequency": "base_stock_local",
+      "inputGain": "base_stock_local",
+      "multiBandEq.enabled": "base_stock_local",
+      "multiBandEq.highBandFilter.frequency": "base_stock_local",
+      "multiBandEq.highBandFilter.gain": "base_stock_local",
+      "multiBandEq.highBandFilter.q": "base_stock_local",
+      "multiBandEq.lowBandFilter.frequency": "base_stock_local",
+      "multiBandEq.lowBandFilter.gain": "base_stock_local",
+      "multiBandEq.lowBandFilter.q": "base_stock_local",
+      "multiBandEq.midBandFilter.frequency": "base_stock_local",
+      "multiBandEq.midBandFilter.gain": "base_stock_local",
+      "multiBandEq.midBandFilter.q": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.enabled": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "noiseReduction.sensitivity": "mapeado",
+      "dePopper.attack": "base_stock_local"
+    },
+    "cobertura": "3/48 vindos da fonte (NR sensitivity=5, gate=-33, compressor=-20) + 45 herdados do Broadcaster 1 stock local (proveniencia 'base_stock_local')",
+    "legado": {
+      "transcricao": "'preferred broadcaster one ... noise reduction set to five decibels, gate set to negative 33 decibels, compressor set to negative 20'",
+      "extra_D0qAsXxXliY": "compressor ratio '3 to 1' (recomendação geral dele, não confirma que o preset use 3:1)"
+    },
+    "notas": [
+      "Só 3 valores (NR=5, gate=-33, compressor=-20) vêm da fonte; o resto é o Broadcaster 1 stock (proveniência 'base_stock_local').",
+      "EQ/limiter/de-esser/de-popper herdados do Broadcaster 1; o autor não os alterou segundo o vídeo."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)"
+  },
+  {
+    "nome": "renenGE — G PRO X Microphone EQ settings",
+    "autor": "u/renenGE (r/LogitechG, 2022-11-22)",
+    "fonte": "https://www.reddit.com/r/LogitechG/comments/z1obcy/my_logitech_g_pro_x_microphone_eq_settings/",
+    "fontes_adicionais": [],
+    "confirmado": true,
+    "dispositivo": "G PRO X (League of Legends edition) — UI legada (EQ ±15)",
+    "confianca_mapeamento": "alta p/ EQ (freq/ganho/Q citados em texto pelo autor)",
+    "settings": {
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 70
+      },
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateAttack": 5,
+        "noiseGateHoldTime": 50,
+        "noiseGateRelease": 200,
+        "noiseGateMaxAttenuation": -20,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "threshold": -17,
+        "width": 4,
+        "attack": 5,
+        "release": 250,
+        "maxAttenuation": -20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "threshold": -15,
+        "width": 1.5,
+        "release": 120,
+        "maxAttenuation": -20,
+        "attack": 0
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "boost": 10,
+        "attack": 5,
+        "release": 250
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 250,
+          "gain": 15,
+          "q": 2
+        },
+        "midBandFilter": {
+          "frequency": 2000,
+          "gain": -7,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 8000,
+          "gain": -15,
+          "q": 1
+        }
+      },
+      "inputGain": 1
+    },
+    "proveniencia": {
+      "multiBandEq.enabled": "confirmado",
+      "multiBandEq.lowBandFilter.frequency": "confirmado",
+      "multiBandEq.lowBandFilter.gain": "confirmado",
+      "multiBandEq.lowBandFilter.q": "confirmado",
+      "multiBandEq.midBandFilter.frequency": "confirmado",
+      "multiBandEq.midBandFilter.gain": "confirmado",
+      "multiBandEq.midBandFilter.q": "confirmado",
+      "multiBandEq.highBandFilter.frequency": "confirmado",
+      "multiBandEq.highBandFilter.gain": "confirmado",
+      "multiBandEq.highBandFilter.q": "confirmado",
+      "noiseReduction.enabled": "base_stock_local",
+      "noiseReduction.sensitivity": "base_stock_local",
+      "noiseReduction.bias": "base_stock_local",
+      "noiseReduction.maxAttenuation": "base_stock_local",
+      "noiseReduction.release": "base_stock_local",
+      "gatingCompressor.noiseGateEnabled": "base_stock_local",
+      "gatingCompressor.noiseGateThreshold": "base_stock_local",
+      "gatingCompressor.noiseGateMaxAttenuation": "base_stock_local",
+      "gatingCompressor.noiseGateAttack": "base_stock_local",
+      "gatingCompressor.noiseGateRelease": "base_stock_local",
+      "gatingCompressor.noiseGateHoldTime": "base_stock_local",
+      "gatingCompressor.compressorEnabled": "base_stock_local",
+      "gatingCompressor.compressorThreshold": "base_stock_local",
+      "gatingCompressor.compressorRatio": "base_stock_local",
+      "gatingCompressor.compressorPreGain": "base_stock_local",
+      "gatingCompressor.compressorPostGain": "base_stock_local",
+      "gatingCompressor.compressorAttack": "base_stock_local",
+      "gatingCompressor.compressorRelease": "base_stock_local",
+      "highPassFilter.enabled": "base_stock_local",
+      "highPassFilter.frequency": "base_stock_local",
+      "dePopper.enabled": "base_stock_local",
+      "dePopper.frequency": "base_stock_local",
+      "dePopper.width": "base_stock_local",
+      "dePopper.maxAttenuation": "base_stock_local",
+      "dePopper.attack": "base_stock_local",
+      "dePopper.release": "base_stock_local",
+      "dePopper.threshold": "base_stock_local",
+      "deEsser.enabled": "base_stock_local",
+      "deEsser.frequency": "base_stock_local",
+      "deEsser.width": "base_stock_local",
+      "deEsser.maxAttenuation": "base_stock_local",
+      "deEsser.attack": "base_stock_local",
+      "deEsser.release": "base_stock_local",
+      "deEsser.threshold": "base_stock_local",
+      "hardLimiter.enabled": "base_stock_local",
+      "hardLimiter.attack": "base_stock_local",
+      "hardLimiter.release": "base_stock_local",
+      "hardLimiter.boost": "base_stock_local",
+      "inputGain": "base_stock_local"
+    },
+    "cobertura": "10/48 campos G HUB v2 preenchidos",
+    "legado": {
+      "nivel_microfone_0_100": 50,
+      "nivel_saida_master_0_100": 100,
+      "controles_avancados": "DESATIVADOS (signal cleanup não aplicado — não é preset completo)",
+      "texto_original": "LOW: +15, Freq 250Hz, Width 2Q | MID: -7, Freq 2000Hz, Width 1Q | HIGH: -15, Freq 8000Hz, Width 1Q"
+    },
+    "notas": [
+      "Só EQ de voz; sem high-pass/NR/gate/compressor/limiter (advanced controls desativado). Ganhos ±15 (escala legada) — na UI v2 o limite é ±12."
+    ],
+    "origem": "comunidade (valores parciais, resto do Broadcaster 1)"
+  }
+]

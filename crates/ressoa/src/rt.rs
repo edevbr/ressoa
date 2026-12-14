@@ -3,12 +3,15 @@
 //! writes. Mic (T2): wakes on the "Sonar - Microphone" render event and relays the physical mic into it.
 //! Nothing here allocates, frees or locks after setup; retired EQ chains go back to the control thread.
 use crate::fifo::Fifo;
+use ressoa_config::Spatial;
 use ressoa_dsp::chain::Chain;
 use ressoa_dsp::drift::Drift;
 use ressoa_dsp::limiter::{barrier, Limiter};
 use ressoa_dsp::mix::Downmix;
 use ressoa_dsp::resample::Resampler;
+use ressoa_dsp::voice::VoiceChain;
 use ressoa_dsp::xfade::{Crossfade, Ramp};
+use ressoa_dsp::Spatializer;
 use ressoa_win::status::{bump, Status};
 use ressoa_win::stream::{Capture, Packet, Render, AUDCLNT_E_DEVICE_INVALIDATED};
 use rtrb::{Consumer, Producer};
@@ -74,6 +77,8 @@ pub enum ToRt {
     Chain(usize, Box<Chain>),
     Gain(usize, f32),
     Master(f32),
+    /// Som espacial da faixa (índice, efeitos ligados), vindo de `output.spatial`.
+    Spatial(usize, Spatial),
 }
 
 /// Flags shared between the control thread and one output graph.
@@ -188,13 +193,19 @@ impl Reader {
 
 /// Loopback of a virtual channel, downmixed to stereo when the endpoint has another layout (the Gaming
 /// endpoint is 7.1): Windows' own downmix normalizes and would make stereo game audio 13.5 dB quieter.
+/// With `output.spatial.surround` the multichannel Gaming loopback is virtualized (HRTF) instead of
+/// downmixed; the downmix keeps running underneath as the dry signal of the fade.
 pub struct Source {
     cap: Capture,
     down: Option<(Downmix, Vec<f32>)>,
+    /// 7.1 virtual, só nas faixas com mais de dois canais que pedem (Jogo); pronto e sem custo enquanto desligado.
+    virt: Option<Spatializer>,
+    /// Pacotes com sinal inválido que o 7.1 virtual zerou desde a última contagem.
+    faults: u32,
 }
 
 impl Source {
-    pub fn new(cap: Capture) -> Source {
+    pub fn new(cap: Capture, virtualize: bool) -> Source {
         let ch = cap.format.channels as usize;
         let down = (ch != 2).then(|| {
             (
@@ -202,7 +213,26 @@ impl Source {
                 vec![0.0; PACKET_MAX * ch],
             )
         });
-        Source { cap, down }
+        let virt = (virtualize && ch > 2)
+            .then(|| Spatializer::surround(ch, cap.format.mask, FS))
+            .flatten();
+        Source {
+            cap,
+            down,
+            virt,
+            faults: 0,
+        }
+    }
+
+    /// Whether this source has a multichannel layout the virtual 7.1 can take over.
+    fn virtualizes(&self) -> bool {
+        self.virt.is_some()
+    }
+
+    fn set_virtual(&mut self, on: bool) {
+        if let Some(v) = self.virt.as_mut() {
+            v.set(on);
+        }
     }
 
     /// Next packet as stereo frames in `dst` (room for `PACKET_MAX` frames).
@@ -213,7 +243,11 @@ impl Source {
         let Some(mut p) = self.cap.read(buf)? else {
             return Ok(None);
         };
-        p.frames = mix.process(&buf[..p.frames as usize * mix.channels()], dst) as u32;
+        let input = &buf[..p.frames as usize * mix.channels()];
+        p.frames = mix.process(input, dst) as u32;
+        if let Some(v) = self.virt.as_mut().filter(|v| v.active()) {
+            self.faults += v.run(input, &mut dst[..p.frames as usize * 2], p.silent);
+        }
         Ok(Some(p))
     }
 }
@@ -225,18 +259,33 @@ pub struct Lane {
     xf: Crossfade,
     gain: Ramp,
     scratch: Vec<f32>,
+    /// Super Stereo, depois do downmix e antes do EQ; pronto desde o início e sem custo enquanto desligado.
+    stereo: Option<Spatializer>,
 }
 
 impl Lane {
-    pub fn new(src: Source, chain: Box<Chain>, gain: f32, target: usize) -> Lane {
+    pub fn new(src: Source, chain: Box<Chain>, gain: f32, target: usize, spatial: Spatial) -> Lane {
         let mut ramp = Ramp::new(FS, 10.0);
         ramp.set(gain);
-        Lane {
+        let mut lane = Lane {
             src,
             reader: Reader::new(2, target),
             xf: Crossfade::new(chain, FS),
             gain: ramp,
             scratch: vec![0.0; MAX_FRAMES * 2],
+            stereo: Spatializer::stereo(FS),
+        };
+        lane.set_spatial(spatial);
+        lane
+    }
+
+    /// Liga ou desliga o som espacial da faixa. O 7.1 virtual (só em fonte multicanal) já entrega estéreo
+    /// binaural, então o Super Stereo fica de fora quando ele está em uso.
+    pub fn set_spatial(&mut self, fx: Spatial) {
+        let virt = fx.surround && self.src.virtualizes();
+        self.src.set_virtual(virt);
+        if let Some(s) = self.stereo.as_mut() {
+            s.set(fx.super_stereo && !virt);
         }
     }
 
@@ -249,6 +298,9 @@ impl Lane {
         let buf = &mut self.scratch[..frames * 2];
         let p = self.reader.pull(buf, frames);
         bump(&st.underrun, p.underrun as u32);
+        if let Some(s) = self.stereo.as_mut().filter(|s| s.active()) {
+            bump(&st.nonfinite, s.run_inplace(buf));
+        }
         bump(&st.nonfinite, self.xf.process(buf));
         self.gain.apply(buf, 2);
         for (m, s) in mix.iter_mut().zip(buf.iter()) {
@@ -305,6 +357,11 @@ impl Output {
                     m.set(g);
                 }
             }
+            ToRt::Spatial(i, fx) => {
+                if let Some(l) = self.lanes.get_mut(i) {
+                    l.set_spatial(fx);
+                }
+            }
         }
     }
 
@@ -317,6 +374,7 @@ impl Output {
             got |= packets > 0;
             bump(&st.overrun, over);
             bump(&st.discontinuity, disc);
+            bump(&st.nonfinite, std::mem::take(&mut lane.src.faults));
         }
         let frames = (self.render.writable()? as usize).min(MAX_FRAMES);
         if frames == 0 {
@@ -450,24 +508,26 @@ impl MicShared {
     }
 }
 
-/// Mic relay: physical capture (mono) into the "Sonar - Microphone" render endpoint, with the boost gain
-/// and a limiter so a boosted voice does not clip.
+/// Mic relay: physical capture (mono) into the "Sonar - Microphone" render endpoint, through the optional
+/// voice chain, then the boost gain and a limiter so a boosted voice does not clip.
 pub struct Mic {
     pub cap: Capture,
     pub render: Render,
     reader: Reader,
+    voice: Option<VoiceChain>,
     gain: Ramp,
     target: f32,
     limiter: Limiter,
 }
 
 impl Mic {
-    pub fn new(cap: Capture, render: Render) -> Mic {
+    pub fn new(cap: Capture, render: Render, voice: Option<VoiceChain>) -> Mic {
         let target = fifo_target(480, render.buffer_frames as usize);
         Mic {
             cap,
             render,
             reader: Reader::new(1, target),
+            voice,
             gain: Ramp::new(FS, 10.0),
             target: f32::NAN,
             limiter: Limiter::new(FS, 1),
@@ -495,6 +555,9 @@ impl Mic {
         if gain != self.target {
             self.target = gain;
             self.gain.set(gain);
+        }
+        if let Some(voice) = &mut self.voice {
+            voice.process(m);
         }
         self.gain.apply(m, 1);
         self.limiter.process(m);

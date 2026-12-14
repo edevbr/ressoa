@@ -1,0 +1,1033 @@
+[
+  {
+    "nome": "AM",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 25,
+        "bias": 1.25,
+        "maxAttenuation": -30,
+        "release": 130
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -55,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -15,
+        "compressorRatio": 20,
+        "compressorPreGain": 5,
+        "compressorPostGain": 8,
+        "compressorAttack": 0,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 100
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 275,
+          "gain": -5,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 1300,
+          "gain": 6,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 3500,
+          "gain": -12,
+          "q": 1.5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 350,
+        "width": 1.5,
+        "maxAttenuation": -60,
+        "attack": 0,
+        "release": 120,
+        "threshold": -50
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 4150,
+        "width": 4,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -24
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 2.5,
+        "release": 200,
+        "boost": 14
+      },
+      "inputGain": 1,
+      "inputGainCardId": "2bb67b85-854a-4f71-a687-e0bb1920f2c9"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Bass Boost",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -15,
+        "compressorRatio": 8,
+        "compressorPreGain": 4,
+        "compressorPostGain": 4,
+        "compressorAttack": 90,
+        "compressorRelease": 150
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 60
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 100,
+          "gain": 11,
+          "q": 1
+        },
+        "midBandFilter": {
+          "frequency": 500,
+          "gain": -12,
+          "q": 1.5
+        },
+        "highBandFilter": {
+          "frequency": 5650,
+          "gain": 10,
+          "q": 3.5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 270,
+        "width": 1.5,
+        "maxAttenuation": -25,
+        "attack": 0,
+        "release": 120,
+        "threshold": -20
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 4,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -17
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 0,
+        "release": 200,
+        "boost": 10
+      },
+      "inputGain": 1,
+      "inputGainCardId": "b5d9aa14-0b63-4c33-b634-1bccd3cc75da"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Broadcaster 1",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2,
+        "compressorAttack": 100,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 70
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 11,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 400,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6200,
+          "gain": 8,
+          "q": 5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "width": 1.5,
+        "maxAttenuation": -20,
+        "attack": 0,
+        "release": 120,
+        "threshold": -15
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 4,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -17
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 10
+      },
+      "inputGain": 1,
+      "inputGainCardId": "7d286d47-1ef2-4420-8be8-dcc29fe928f0"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Broadcaster 2",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2,
+        "compressorAttack": 100,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 70
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 125,
+          "gain": 12,
+          "q": 1
+        },
+        "midBandFilter": {
+          "frequency": 700,
+          "gain": -12,
+          "q": 1.5
+        },
+        "highBandFilter": {
+          "frequency": 7500,
+          "gain": 4,
+          "q": 2.5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "width": 1.5,
+        "maxAttenuation": -20,
+        "attack": 0,
+        "release": 120,
+        "threshold": -15
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 4,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -17
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 10
+      },
+      "inputGain": 1,
+      "inputGainCardId": "649cf9aa-148d-4698-92c1-302c698778f5"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Classic Radio",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -25,
+        "compressorRatio": 12,
+        "compressorPreGain": 10,
+        "compressorPostGain": 5,
+        "compressorAttack": 55,
+        "compressorRelease": 250
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 75
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 125,
+          "gain": 12,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 800,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 6000,
+          "gain": 5,
+          "q": 4
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 130,
+        "width": 3.25,
+        "maxAttenuation": -29,
+        "attack": 0,
+        "release": 120,
+        "threshold": -27
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 4750,
+        "width": 3,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -29
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 2,
+        "release": 250,
+        "boost": 10
+      },
+      "inputGain": 1,
+      "inputGainCardId": "377b9d9e-4624-4be8-97ad-6cd0e36efa86"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Crisp and Warm",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -14,
+        "compressorRatio": 3,
+        "compressorPreGain": 3,
+        "compressorPostGain": 5,
+        "compressorAttack": 150,
+        "compressorRelease": 250
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 70
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 12,
+          "q": 2
+        },
+        "midBandFilter": {
+          "frequency": 750,
+          "gain": -11,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 5500,
+          "gain": 2,
+          "q": 1
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "width": 2.25,
+        "maxAttenuation": -27,
+        "attack": 0,
+        "release": 120,
+        "threshold": -25
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 4,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -17
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 4.9,
+        "release": 200,
+        "boost": 14
+      },
+      "inputGain": 1,
+      "inputGainCardId": "bc1529dd-4a3a-48bd-a4de-22c8de6e09f4"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "FM",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -14,
+        "compressorRatio": 12,
+        "compressorPreGain": 8,
+        "compressorPostGain": 2,
+        "compressorAttack": 5,
+        "compressorRelease": 250
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 80
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 8,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 500,
+          "gain": -12,
+          "q": 0.5
+        },
+        "highBandFilter": {
+          "frequency": 5850,
+          "gain": 12,
+          "q": 3
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 180,
+        "width": 1,
+        "maxAttenuation": -42,
+        "attack": 0,
+        "release": 120,
+        "threshold": -25
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 4,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -17
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 3.5,
+        "release": 200,
+        "boost": 13
+      },
+      "inputGain": 1,
+      "innputGainCardId": "16f1afea-05d8-495c-a593-bf9e536eaf47"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "High Voice - Loud",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorPreGain": 3,
+        "compressorPostGain": 6,
+        "compressorAttack": 100,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 85
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 6,
+          "q": 1
+        },
+        "midBandFilter": {
+          "frequency": 600,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 7900,
+          "gain": 5,
+          "q": 1
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "width": 1.5,
+        "maxAttenuation": -20,
+        "attack": 0,
+        "release": 120,
+        "threshold": -15
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 3.25,
+        "maxAttenuation": -16,
+        "attack": 5,
+        "release": 250,
+        "threshold": -26
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 12
+      },
+      "inputGain": 1,
+      "inputGainCardId": "1b434ec1-e006-47e3-879a-e296420f5832"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "High Voice - Soft",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 3,
+        "compressorPreGain": 6,
+        "compressorPostGain": 6,
+        "compressorAttack": 100,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 85
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 150,
+          "gain": 6,
+          "q": 1
+        },
+        "midBandFilter": {
+          "frequency": 600,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 7900,
+          "gain": 5,
+          "q": 1
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 140,
+        "width": 1.5,
+        "maxAttenuation": -20,
+        "attack": 0,
+        "release": 120,
+        "threshold": -22
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 3.25,
+        "maxAttenuation": -16,
+        "attack": 5,
+        "release": 250,
+        "threshold": -26
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 15
+      },
+      "inputGain": 1,
+      "inputGainCardId": "03892034-0bf8-4c39-9ef6-e3bce4e2605c"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Low Voice - Loud",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 4,
+        "compressorPreGain": 2,
+        "compressorPostGain": 5,
+        "compressorAttack": 100,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 75
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 125,
+          "gain": 7,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 500,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 3000,
+          "gain": 3,
+          "q": 3.5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "width": 1.5,
+        "maxAttenuation": -20,
+        "attack": 0,
+        "release": 120,
+        "threshold": -15
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 3.25,
+        "maxAttenuation": -16,
+        "attack": 5,
+        "release": 250,
+        "threshold": -26
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 12
+      },
+      "inputGain": 1,
+      "inputGainCardId": "b9e9d27f-43d4-44a8-9a44-cab8869f3440"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Low Voice - Soft",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -20,
+        "compressorRatio": 3,
+        "compressorPreGain": 5,
+        "compressorPostGain": 4,
+        "compressorAttack": 100,
+        "compressorRelease": 290
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 75
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 125,
+          "gain": 7,
+          "q": 0.5
+        },
+        "midBandFilter": {
+          "frequency": 500,
+          "gain": -12,
+          "q": 1
+        },
+        "highBandFilter": {
+          "frequency": 3000,
+          "gain": 3,
+          "q": 3.5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 200,
+        "width": 1.75,
+        "maxAttenuation": -25,
+        "attack": 0,
+        "release": 120,
+        "threshold": -35
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 5500,
+        "width": 3.25,
+        "maxAttenuation": -16,
+        "attack": 5,
+        "release": 250,
+        "threshold": -26
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 14
+      },
+      "inputGain": 1,
+      "inputGainCardId": "a6accf79-a766-4bb3-8e13-6fa713fc030a"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Warm and Vintage",
+    "autor": "Logitech G HUB (preset de fábrica)",
+    "fonte": "G HUB instalado: depots/894860/.../pro_x2_wireless_headset_defaults_override.json",
+    "confirmado": true,
+    "settings": {
+      "volume": 0,
+      "noiseReduction": {
+        "enabled": true,
+        "sensitivity": 5,
+        "bias": 2,
+        "maxAttenuation": -10,
+        "release": 270
+      },
+      "gatingCompressor": {
+        "noiseGateEnabled": true,
+        "noiseGateThreshold": -50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateAttack": 5,
+        "noiseGateRelease": 200,
+        "noiseGateHoldTime": 50,
+        "compressorEnabled": true,
+        "compressorThreshold": -15,
+        "compressorRatio": 8,
+        "compressorPreGain": 12,
+        "compressorPostGain": 1,
+        "compressorAttack": 5,
+        "compressorRelease": 130
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 60
+      },
+      "multiBandEq": {
+        "enabled": true,
+        "lowBandFilter": {
+          "frequency": 125,
+          "gain": 7,
+          "q": 1
+        },
+        "midBandFilter": {
+          "frequency": 850,
+          "gain": -6,
+          "q": 1.5
+        },
+        "highBandFilter": {
+          "frequency": 3500,
+          "gain": -2,
+          "q": 0.5
+        }
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 60,
+        "width": 1.5,
+        "maxAttenuation": -10,
+        "attack": 0,
+        "release": 120,
+        "threshold": -15
+      },
+      "deEsser": {
+        "enabled": true,
+        "frequency": 3700,
+        "width": 3,
+        "maxAttenuation": -20,
+        "attack": 5,
+        "release": 250,
+        "threshold": -20
+      },
+      "hardLimiter": {
+        "enabled": true,
+        "attack": 5,
+        "release": 250,
+        "boost": 13
+      },
+      "inputGain": 1,
+      "inputGainCardId": "baade6b3-68e9-4812-b23e-46fa06f30353"
+    },
+    "origem": "G HUB de fábrica"
+  },
+  {
+    "nome": "Natural - Clear Voice + Minimalistic",
+    "autor": "G HUB (preset salvo no perfil do usuário)",
+    "fonte": "G HUB instalado: %LOCALAPPDATA%/LGHUB/settings.db",
+    "confirmado": true,
+    "settings": {
+      "deEsser": {
+        "attack": 5,
+        "enabled": true,
+        "frequency": 5500,
+        "maxAttenuation": -20,
+        "release": 250,
+        "threshold": -10,
+        "width": 20
+      },
+      "dePopper": {
+        "enabled": true,
+        "frequency": 170,
+        "maxAttenuation": -20,
+        "release": 120,
+        "width": 1.5
+      },
+      "gatingCompressor": {
+        "compressorEnabled": true,
+        "compressorRatio": 3,
+        "compressorRelease": 250,
+        "compressorThreshold": -34,
+        "noiseGateAttack": 5,
+        "noiseGateEnabled": true,
+        "noiseGateHoldTime": 50,
+        "noiseGateMaxAttenuation": -20,
+        "noiseGateRelease": 250,
+        "noiseGateThreshold": -36
+      },
+      "hardLimiter": {
+        "boost": 4,
+        "enabled": true,
+        "release": 250
+      },
+      "highPassFilter": {
+        "enabled": true,
+        "frequency": 41
+      },
+      "inputGain": 1,
+      "multiBandEq": {
+        "enabled": true,
+        "highBandFilter": {
+          "frequency": 8000,
+          "gain": 4,
+          "q": 0.5
+        },
+        "lowBandFilter": {
+          "frequency": 250,
+          "gain": 8,
+          "q": 1.5
+        },
+        "midBandFilter": {
+          "frequency": 1000,
+          "q": 4
+        }
+      },
+      "noiseReduction": {
+        "bias": 2,
+        "enabled": true,
+        "maxAttenuation": -10,
+        "release": 270,
+        "sensitivity": 20
+      }
+    },
+    "origem": "G HUB local (perfil do usuário; campos ausentes: padrão do Ressoa)"
+  }
+]
