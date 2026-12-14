@@ -48,6 +48,7 @@ O microfone de passagem tem a cadeia de voz do Blue VO!CE do G HUB, com os mesmo
 Desligada não custa nada. Ligada com todas as etapas custa em torno de 0,24 % de um núcleo e soma 2,67 ms de atraso, só da redução de ruído (`ressoa-bench dspbench`). Mudar a cadeia reabre o relé do microfone (um corte curto).
 
 ## Desenvolvimento
+- Todo desenvolvimento termina no `main`, e o que está no `main` é o que fica instalado: depois de juntar, `powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1` gera o release e instala em segundo plano (regras completas em `AGENTS.md`).
 - `cargo build --release` (a pasta de build fica em `C:\Users\Evandro\omplice-build\target-ressoa`, ver `.cargo/config.toml`).
 - `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
 - Complexidade ciclomática no máximo 10 por função: `cargo run -p cyclomatic -- --max 10 crates`.
