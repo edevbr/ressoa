@@ -1,0 +1,3 @@
+[build]
+target-dir = "C:/Users/Evandro/omplice-build/target-ressoa"
+jobs = 8

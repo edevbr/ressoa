@@ -1,0 +1,12 @@
+[package]
+name = "ressoa-bench"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+ressoa-dsp.workspace = true
+ressoa-win.workspace = true
+windows.workspace = true
+windows-core.workspace = true
