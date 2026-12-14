@@ -11,7 +11,7 @@ Ao compartilhar a tela inteira, o Discord captura o áudio de todos os processos
 | Executável | Papel |
 |---|---|
 | `ressoa.exe` | sem argumentos: supervisor que mantém o motor rodando e devolve o som aos dispositivos físicos se ele cair; `ressoa engine`: o motor; demais comandos: linha de comando (`ressoa ajuda`) |
-| `ressoa-ui.exe` | interface: Mixer, Equalizador, Presets (com a arte de cada jogo), Dispositivos e Estado. Só existe enquanto a janela está aberta |
+| `ressoa-ui.exe` | interface em uma tela só, o caminho do som (Origem, Tratamento, Mistura e Destino) com a gaveta de detalhe embaixo: Equalizador, Presets (com a arte de cada jogo), Cadeia de voz do microfone e Fones. Só existe enquanto a janela está aberta |
 | `ressoa-bench.exe` | medições (latência, continuidade, compartilhamento de tela, sondagem da plataforma). Fora do produto |
 
 Configuração: `%LOCALAPPDATA%\Ressoa\config.toml` (o motor relê ao salvar). Presets do usuário: `%LOCALAPPDATA%\Ressoa\presets.toml`. Log: `%LOCALAPPDATA%\Ressoa\engine.log`.

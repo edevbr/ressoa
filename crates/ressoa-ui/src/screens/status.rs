@@ -1,17 +1,21 @@
-//! Barra de estado de 30 px (motor, saída, atraso, falhas e botão de ligar) e o aviso discreto de confirmação.
+//! Barra de estado de 30 px: motor, fone em uso, atraso, "Latência alvo" (abre o ajuste), falhas (abre a tabela de
+//! contadores) e o botão de ligar ou desligar o motor; mais o aviso discreto de confirmação.
 
 use crate::app::{App, ToastKind};
+use crate::audio::pick;
 use crate::engine::{Counters, EngineView, STATE_DEGRADED, STATE_RUNNING};
-use crate::theme::{self, alpha, INK, INK_DIM, INK_OFF, LIVE, MUTE, RULE, RULE_SOFT, WARN};
-use crate::{fmt, widgets};
+use crate::fmt;
+use crate::hslider::{self, HSlider};
+use crate::theme::{self, alpha, DESK_HI, INK, INK_DIM, LIVE, MUTE, RULE, RULE_SOFT, WARN};
+use crate::widgets::{self, Tone};
 use egui::{
-    vec2, Align2, Area, Color32, Context, Frame, Id, Margin, Order, Popup, PopupCloseBehavior,
-    RichText, Sides, Stroke, Ui,
+    vec2, Align, Align2, Area, Color32, Context, DragValue, Frame, Id, Layout, Margin, Order,
+    Popup, PopupCloseBehavior, RectAlign, RichText, Stroke, Ui, UiBuilder,
 };
 use egui_phosphor::regular as ph;
 
-const BAR_HEIGHT: f32 = 30.0;
-const PAD: f32 = 16.0;
+pub const BAR_HEIGHT: f32 = 30.0;
+const PAD: f32 = 14.0;
 
 pub fn show(app: &mut App, ui: &mut Ui) {
     let bar = ui.max_rect();
@@ -19,17 +23,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         .hline(bar.x_range(), bar.top() + 0.5, Stroke::new(1.0, RULE_SOFT));
     let inner = bar.shrink2(vec2(PAD, 0.0));
     let mut toggle = false;
-    ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
-        Sides::new()
-            .height(BAR_HEIGHT)
-            .shrink_left()
-            .truncate()
-            .show(
-                ui,
-                |ui| left(app.engine.as_ref(), ui),
-                |ui| toggle = right(app, ui),
-            );
-    });
+    ui.scope_builder(
+        UiBuilder::new()
+            .max_rect(inner)
+            .layout(Layout::right_to_left(Align::Center)),
+        |ui| toggle = right(app, ui),
+    );
+    ui.scope_builder(
+        UiBuilder::new()
+            .max_rect(inner)
+            .layout(Layout::left_to_right(Align::Center)),
+        |ui| left(app, ui),
+    );
     if toggle {
         match &app.engine {
             Some(_) => app.stop_engine(),
@@ -38,18 +43,19 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
 }
 
-/// Itens da direita: botão de ligar e, só com falhas, o selo de falhas. Retorna `true` se o botão foi clicado.
+/// Itens da direita: o botão de ligar ou desligar e, só com falhas, o selo de falhas. Retorna `true` se o botão foi clicado.
 fn right(app: &App, ui: &mut Ui) -> bool {
-    let busy = app.engine.as_ref().is_some_and(EngineView::in_transition);
-    let tip = if app.engine.is_some() {
-        "Desligar motor"
-    } else {
-        "Ligar motor"
-    };
-    let clicked = ui
-        .add_enabled_ui(!busy, |ui| widgets::icon_button(ui, ph::POWER, tip, 24.0))
+    let busy = app.engine_busy();
+    let running = app.engine.is_some();
+    let clicked = if running {
+        ui.add_enabled_ui(!busy, |ui| {
+            widgets::icon_button(ui, ph::POWER, "Desligar motor", 24.0)
+        })
         .inner
-        .clicked();
+        .clicked()
+    } else {
+        widgets::button_small(ui, Tone::Primary, Some(ph::POWER), "Ligar o motor").clicked()
+    };
     if let Some(view) = app.engine.as_ref().filter(|v| v.counters.total() > 0) {
         counters_chip(ui, &view.counters);
     }
@@ -58,7 +64,7 @@ fn right(app: &App, ui: &mut Ui) -> bool {
 
 fn state_color(view: Option<&EngineView>) -> Color32 {
     match view.map(|v| v.state) {
-        None => INK_OFF,
+        None => MUTE,
         Some(STATE_DEGRADED) => WARN,
         Some(_) => LIVE,
     }
@@ -76,32 +82,107 @@ fn status_text(text: &str, color: Color32) -> RichText {
     RichText::new(text).font(theme::f_status()).color(color)
 }
 
-fn left(view: Option<&EngineView>, ui: &mut Ui) {
-    ui.spacing_mut().item_spacing.x = 8.0;
-    widgets::status_dot(ui, state_color(view));
-    let running = view.is_some_and(|v| v.state == STATE_RUNNING || v.state == STATE_DEGRADED);
-    let ink = if running || view.is_none() {
-        INK
-    } else {
-        INK_DIM
-    };
-    ui.label(status_text(state_text(view), ink));
-    let Some(view) = view else { return };
-    ui.add_space(8.0);
-    if !view.output.is_empty() {
-        ui.label(status_text(&view.output, INK_DIM));
-        ui.add_space(8.0);
+fn left(app: &mut App, ui: &mut Ui) {
+    ui.spacing_mut().item_spacing.x = 20.0;
+    let view = app.engine.as_ref();
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 7.0;
+        widgets::status_dot(ui, state_color(view));
+        let running = view.is_some_and(|v| v.state == STATE_RUNNING || v.state == STATE_DEGRADED);
+        let ink = if running || view.is_none() {
+            INK
+        } else {
+            INK_DIM
+        };
+        ui.label(
+            RichText::new(state_text(view))
+                .font(theme::f_button())
+                .color(ink),
+        );
+    });
+    let output = output_name(app);
+    if !output.is_empty() {
+        ui.label(status_text(&output, INK_DIM));
     }
-    if view.latency_ms > 0.0 {
+    if let Some(view) = app.engine.as_ref().filter(|v| v.latency_ms > 0.0) {
         let text = format!(
-            "Atraso interno de {} ms",
+            "Atraso interno agora: {} ms",
             fmt::dec(f64::from(view.latency_ms), 1)
         );
-        ui.label(status_text(&text, INK_OFF));
+        ui.label(status_text(&text, INK_DIM));
     }
-    if !view.message.is_empty() {
-        ui.add_space(8.0);
+    latency_button(app, ui);
+    if let Some(view) = app.engine.as_ref().filter(|v| !v.message.is_empty()) {
         ui.label(status_text(&view.message, WARN));
+    }
+}
+
+/// Fone em uso: o que o motor informa; com o motor parado, o primeiro ativo da lista.
+fn output_name(app: &App) -> String {
+    if let Some(view) = app.engine.as_ref().filter(|v| !v.output.is_empty()) {
+        return view.output.clone();
+    }
+    let outputs = &app.audio.state.devices.outputs;
+    pick(outputs, &app.cfg.output.priority).map_or_else(String::new, |e| e.name.clone())
+}
+
+/// Botão "Latência alvo: N ms": abre o painel com o ajuste.
+fn latency_button(app: &mut App, ui: &mut Ui) {
+    let text = format!(
+        "Latência alvo: {} ms",
+        app.cfg.output.latency_ms.round() as i32
+    );
+    let response = widgets::chip_button(
+        ui,
+        (ph::SLIDERS_HORIZONTAL, &text),
+        INK_DIM,
+        alpha(DESK_HI, 0.8),
+        22.0,
+    );
+    Popup::from_toggle_button_response(&response)
+        .align(RectAlign::TOP_START)
+        .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+        .show(|ui| latency_panel(app, ui));
+}
+
+fn latency_panel(app: &mut App, ui: &mut Ui) {
+    ui.set_width(300.0);
+    ui.label(theme::title("Latência alvo"));
+    ui.label(theme::dim(
+        "Menor latência responde mais rápido. Aumente se ouvir estalos.",
+    ));
+    ui.add_space(4.0);
+    let mut value = app.cfg.output.latency_ms;
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        let width = (ui.available_width() - 72.0 - 8.0).max(120.0);
+        let spec = HSlider {
+            range: 3.0..=40.0,
+            step: 1.0,
+            default: 10.0,
+            origin: 3.0,
+            color: INK_DIM,
+            label: "Latência alvo",
+        };
+        changed |= hslider::show(ui, &mut value, &spec, width).changed();
+        hslider::field_style(ui);
+        let field = DragValue::new(&mut value)
+            .range(3.0..=40.0)
+            .speed(0.2)
+            .custom_formatter(|v, _| format!("{} ms", v.round() as i32))
+            .custom_parser(fmt::parse_q);
+        changed |= ui.add_sized([72.0, 28.0], field).changed();
+    });
+    if changed {
+        app.cfg.output.latency_ms = value.round();
+        app.touch();
+    }
+    if let Some(view) = app.engine.as_ref().filter(|v| v.latency_ms > 0.0) {
+        ui.label(theme::caption(format!(
+            "Atraso interno agora: {} ms",
+            fmt::dec(f64::from(view.latency_ms), 1)
+        )));
     }
 }
 
@@ -113,6 +194,7 @@ fn counters_chip(ui: &mut Ui, counters: &Counters) {
     let response = widgets::chip_button(ui, (ph::WARNING, &text), WARN, alpha(WARN, 0.14), 22.0);
     let response = response.on_hover_text("Contadores de falhas do motor");
     Popup::from_toggle_button_response(&response)
+        .align(RectAlign::TOP_END)
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
             ui.set_min_width(320.0);

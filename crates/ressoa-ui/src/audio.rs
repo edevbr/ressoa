@@ -4,6 +4,7 @@
 use egui::Context;
 use ressoa_config::ChannelId;
 use ressoa_win::devices::{self, Endpoint, Flow, ROLE_MIC};
+use ressoa_win::sessions;
 use ressoa_win::volume::{self, Meter};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
@@ -14,6 +15,7 @@ use std::time::{Duration, Instant};
 const METER_PERIOD: Duration = Duration::from_millis(33);
 const VOLUME_PERIOD: Duration = Duration::from_millis(250);
 const SCAN_PERIOD: Duration = Duration::from_secs(3);
+const APPS_PERIOD: Duration = Duration::from_secs(2);
 /// Depois de gravar um volume, ignora a leitura de volta por este tempo (evita o slider pular durante o arraste).
 const WRITE_GRACE: Duration = Duration::from_millis(600);
 
@@ -72,6 +74,8 @@ pub struct SlotState {
     pub name: String,
     pub volume: f32,
     pub muted: bool,
+    /// Apps tocando no canal (no microfone: gravando dele); vazio no fone.
+    pub apps: Vec<String>,
 }
 
 /// Dispositivos físicos ativos.
@@ -211,6 +215,7 @@ struct Worker {
     meters: [Option<Meter>; SLOTS],
     grace: [Option<Instant>; SLOTS],
     peaks: [f32; SLOTS],
+    last_apps: Instant,
 }
 
 /// Primeiro dispositivo físico da lista de prioridade que esteja ativo; senão o primeiro físico.
@@ -234,6 +239,10 @@ impl Worker {
             meters: Default::default(),
             grace: Default::default(),
             peaks: [0.0; SLOTS],
+            // Já vencido: a primeira volta com o mixer visível lê os apps.
+            last_apps: Instant::now()
+                .checked_sub(APPS_PERIOD)
+                .unwrap_or_else(Instant::now),
         }
     }
 
@@ -357,6 +366,12 @@ impl Worker {
                 self.publish();
             }
         }
+        if self.watch.mixer && now.duration_since(self.last_apps) >= APPS_PERIOD {
+            self.last_apps = now;
+            if self.read_apps() {
+                self.publish();
+            }
+        }
     }
 
     fn read_peaks(&mut self) {
@@ -388,6 +403,23 @@ impl Worker {
             if (s.volume - v).abs() > 0.0005 || s.muted != muted {
                 s.volume = v;
                 s.muted = muted;
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Lê os apps de cada canal e do microfone (o fone fica vazio). Retorna `true` se alguma lista mudou.
+    fn read_apps(&mut self) -> bool {
+        let mut changed = false;
+        for slot in Slot::ALL.into_iter().filter(|&s| s != Slot::Master) {
+            let i = slot.index();
+            let Some(id) = &self.ids[i] else { continue };
+            let Ok(apps) = sessions::active_apps(id) else {
+                continue;
+            };
+            if self.state.slots[i].apps != apps {
+                self.state.slots[i].apps = apps;
                 changed = true;
             }
         }
@@ -437,6 +469,7 @@ impl Worker {
                     name: ep.name,
                     volume: v,
                     muted,
+                    apps: std::mem::take(&mut state.apps),
                 };
             }
             _ => *state = SlotState::default(),

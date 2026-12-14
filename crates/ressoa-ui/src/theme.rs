@@ -18,9 +18,6 @@ pub const DESK_HOVER: Color32 = Color32::from_rgb(0x3A, 0x40, 0x47);
 pub const SLOT: Color32 = Color32::from_rgb(0x14, 0x16, 0x19);
 pub const RULE: Color32 = Color32::from_rgb(0x3B, 0x40, 0x47);
 pub const RULE_SOFT: Color32 = Color32::from_rgb(0x30, 0x34, 0x3A);
-/// Fundo da seção mestre: um tom entre DESK e SLOT.
-pub const MASTER_BED: Color32 = Color32::from_rgb(0x1C, 0x1F, 0x22);
-
 // Tinta.
 pub const INK: Color32 = Color32::from_rgb(0xEC, 0xE8, 0xE0);
 pub const INK_DIM: Color32 = Color32::from_rgb(0xA5, 0xA8, 0xAD);
@@ -37,6 +34,10 @@ pub const MIC: Color32 = Color32::from_rgb(0xE6, 0x9C, 0xC2);
 pub const MUTE: Color32 = Color32::from_rgb(0xE5, 0x48, 0x4D);
 pub const LIVE: Color32 = Color32::from_rgb(0x4F, 0xBF, 0x85);
 pub const WARN: Color32 = Color32::from_rgb(0xF0, 0xA0, 0x4B);
+/// Cabo sem sinal (motor parado ou canal desligado).
+pub const CABLE_OFF: Color32 = Color32::from_rgb(0x34, 0x39, 0x40);
+/// Cor de alerta do cabo da transmissão de tela e do aviso de proteção.
+pub const ALERT: Color32 = Color32::from_rgb(0xFF, 0x8A, 0x6B);
 
 // Raios: mesa e painel, controles, tampa do fader.
 pub const R_DESK: u8 = 10;
@@ -227,14 +228,6 @@ pub fn install(ctx: &Context) {
 
 // Fontes por papel, no formato `FontId` (para pintar direto) e `RichText` (para widgets).
 
-pub fn f_brand() -> FontId {
-    FontId::new(20.0, family(SEMIBOLD))
-}
-
-pub fn f_tab() -> FontId {
-    FontId::new(15.0, family(MEDIUM))
-}
-
 pub fn f_title() -> FontId {
     FontId::new(16.0, family(SEMIBOLD))
 }
@@ -251,23 +244,9 @@ pub fn f_small() -> FontId {
     FontId::proportional(12.0)
 }
 
-/// Nome do canal na faixa.
-pub fn f_lane_name() -> FontId {
-    FontId::new(15.0, family(COND_SEMIBOLD))
-}
-
 /// Nome de preset ou de dispositivo na faixa.
 pub fn f_lane_item() -> FontId {
     FontId::new(13.0, family(COND_MEDIUM))
-}
-
-/// Número grande da leitura do fader.
-pub fn f_reading() -> FontId {
-    FontId::new(22.0, family(COND_SEMIBOLD))
-}
-
-pub fn f_reading_unit() -> FontId {
-    FontId::new(14.0, family(COND_SEMIBOLD))
 }
 
 /// Escala do fader.
@@ -291,6 +270,41 @@ pub fn f_card_name() -> FontId {
 
 pub fn f_card_initials() -> FontId {
     FontId::new(40.0, family(SEMIBOLD))
+}
+
+/// Nome de canal ou de bloco no diagrama.
+pub fn f_node() -> FontId {
+    FontId::new(14.5, family(SEMIBOLD))
+}
+
+/// Leitura do volume de um canal no diagrama.
+pub fn f_value() -> FontId {
+    FontId::new(18.0, family(SEMIBOLD))
+}
+
+/// Leitura grande do volume do Fone.
+pub fn f_big() -> FontId {
+    FontId::new(26.0, family(SEMIBOLD))
+}
+
+/// Linhas de apoio dos blocos (dispositivo, apps, texto de ajuda).
+pub fn f_note() -> FontId {
+    FontId::new(12.0, family(COND_MEDIUM))
+}
+
+/// Etiquetas minúsculas: selos, escalas, plaquinhas da cadeia de voz.
+pub fn f_micro() -> FontId {
+    FontId::new(10.5, family(COND_MEDIUM))
+}
+
+/// Palavra de destaque minúscula (o "ChatMix" da pílula).
+pub fn f_tag() -> FontId {
+    FontId::new(11.0, family(COND_SEMIBOLD))
+}
+
+/// Título pequeno dentro de um bloco do diagrama (13 px, seminegrito).
+pub fn f_label() -> FontId {
+    FontId::new(13.0, family(SEMIBOLD))
 }
 
 fn rich(text: impl Into<String>, font: FontId, color: Color32) -> RichText {

@@ -130,16 +130,18 @@ fn paint_button(
     tone: Tone,
     enabled: bool,
     label: (Option<&str>, &str),
-    width: Option<f32>,
+    size: (Option<f32>, f32),
 ) -> Response {
+    let (width, height) = size;
     let measure = Label::new(ui, label.0, label.1, INK);
-    let w = width.unwrap_or(measure.width() + 24.0).max(BUTTON_HEIGHT);
+    let padding = if height < BUTTON_HEIGHT { 16.0 } else { 24.0 };
+    let w = width.unwrap_or(measure.width() + padding).max(height);
     let sense = if enabled {
         Sense::click()
     } else {
         Sense::hover()
     };
-    let (rect, response) = ui.allocate_exact_size(vec2(w, BUTTON_HEIGHT), sense);
+    let (rect, response) = ui.allocate_exact_size(vec2(w, height), sense);
     let (fill, ink) = button_colors(
         tone,
         enabled,
@@ -163,7 +165,12 @@ fn paint_button(
 
 /// Botão com ícone opcional e texto, na largura do conteúdo.
 pub fn button(ui: &mut Ui, tone: Tone, enabled: bool, glyph: Option<&str>, text: &str) -> Response {
-    paint_button(ui, tone, enabled, (glyph, text), None)
+    paint_button(ui, tone, enabled, (glyph, text), (None, BUTTON_HEIGHT))
+}
+
+/// Botão baixo (26 px) para as listas dos blocos do diagrama.
+pub fn button_small(ui: &mut Ui, tone: Tone, glyph: Option<&str>, text: &str) -> Response {
+    paint_button(ui, tone, true, (glyph, text), (None, 26.0))
 }
 
 /// Botão com largura fixa (ocupa a largura inteira de uma coluna, por exemplo).
@@ -174,7 +181,7 @@ pub fn button_wide(
     label: (Option<&str>, &str),
     width: f32,
 ) -> Response {
-    paint_button(ui, tone, enabled, label, Some(width))
+    paint_button(ui, tone, enabled, label, (Some(width), BUTTON_HEIGHT))
 }
 
 /// Botão quadrado discreto só com ícone, com dica.
@@ -206,26 +213,6 @@ pub fn icon_button_tone(ui: &mut Ui, glyph: &str, tip: &str, size: f32, tone: To
     response
         .on_hover_text(tip)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-}
-
-/// Altura dos selos informativos.
-const CHIP_HEIGHT: f32 = 22.0;
-
-/// Selo compacto de uma linha (22 px de altura), com contorno opcional, centrado na vertical da linha onde está.
-pub fn chip(ui: &mut Ui, text: &str, ink: Color32, fill: Color32, outline: Option<Color32>) {
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text.to_owned(), theme::f_small(), ink);
-    let size = vec2(galley.size().x + 20.0, CHIP_HEIGHT);
-    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let round = CornerRadius::same((CHIP_HEIGHT / 2.0) as u8);
-    ui.painter().rect_filled(rect, round, fill);
-    if let Some(edge) = outline {
-        ui.painter()
-            .rect_stroke(rect, round, Stroke::new(1.0, edge), StrokeKind::Inside);
-    }
-    ui.painter()
-        .galley(rect.center() - galley.size() / 2.0, galley, ink);
 }
 
 /// Selo clicável totalmente arredondado, com ícone e texto, de altura `height`.
@@ -278,7 +265,22 @@ pub fn status_dot(ui: &mut Ui, color: Color32) {
 
 /// Interruptor liga/desliga de 36x20 na cor dada quando ligado.
 pub fn switch(ui: &mut Ui, on: &mut bool, color: Color32, label: &str) -> Response {
-    let (rect, mut response) = ui.allocate_exact_size(vec2(36.0, 20.0), Sense::click());
+    switch_sized(ui, vec2(36.0, 20.0), on, color, label)
+}
+
+/// Interruptor pequeno (26x15) dos blocos do diagrama.
+pub fn mini_switch(ui: &mut Ui, on: &mut bool, color: Color32, label: &str) -> Response {
+    switch_sized(ui, vec2(26.0, 15.0), on, color, label)
+}
+
+fn switch_sized(
+    ui: &mut Ui,
+    size: egui::Vec2,
+    on: &mut bool,
+    color: Color32,
+    label: &str,
+) -> Response {
+    let (rect, mut response) = ui.allocate_exact_size(size, Sense::click());
     if response.clicked() {
         *on = !*on;
         response.mark_changed();
@@ -294,7 +296,7 @@ pub fn switch(ui: &mut Ui, on: &mut bool, color: Color32, label: &str) -> Respon
     let x = egui::lerp((rect.left() + radius)..=(rect.right() - radius), t);
     let knob = if value { BASE } else { INK_DIM };
     ui.painter()
-        .circle_filled(pos2(x, rect.center().y), radius - 4.0, knob);
+        .circle_filled(pos2(x, rect.center().y), radius - 3.0, knob);
     if response.has_focus() {
         focus_ring(ui, rect, radius as u8);
     }
@@ -331,49 +333,69 @@ pub fn check(ui: &mut Ui, on: &mut bool, color: Color32, label: &str) -> Respons
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// Abas de canal só com texto: a ativa em INK com sublinhado de 2 px na cor do canal. Retorna a aba clicada.
-pub fn channel_tabs(ui: &mut Ui, current: ChannelId) -> Option<ChannelId> {
+/// Abas de canal em pílulas dentro de um trilho escuro: bolinha na cor do canal, nome e, se houver, a contagem.
+/// Retorna o canal clicado.
+pub fn channel_pills(
+    ui: &mut Ui,
+    current: ChannelId,
+    counts: Option<[usize; 4]>,
+) -> Option<ChannelId> {
     let mut picked = None;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
-        for ch in ChannelId::ALL {
-            if channel_tab(ui, ch, ch == current).clicked() {
-                picked = Some(ch);
-            }
-        }
-    });
+    Frame::new()
+        .fill(SLOT)
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::same(2))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                for ch in ChannelId::ALL {
+                    let count = counts.map(|c| c[ch as usize]);
+                    if channel_pill(ui, ch, ch == current, count).clicked() {
+                        picked = Some(ch);
+                    }
+                }
+            });
+        });
     picked
 }
 
-fn channel_tab(ui: &mut Ui, ch: ChannelId, selected: bool) -> Response {
-    let galley = ui
+fn channel_pill(ui: &mut Ui, ch: ChannelId, selected: bool, count: Option<usize>) -> Response {
+    let ink = if selected { INK } else { INK_DIM };
+    let name = ui
         .painter()
-        .layout_no_wrap(ch.label().to_owned(), theme::f_tab(), INK);
-    let (rect, response) =
-        ui.allocate_exact_size(vec2(galley.size().x + 24.0, 36.0), Sense::click());
-    let ink = if selected || response.hovered() {
-        INK
-    } else {
-        INK_DIM
-    };
-    let pos = pos2(
-        rect.left() + 12.0,
-        rect.center().y - galley.size().y / 2.0 - 1.0,
-    );
-    ui.painter().galley(pos, galley, ink);
-    if selected {
-        let line = Rect::from_min_max(
-            pos2(rect.left() + 4.0, rect.bottom() - 2.0),
-            pos2(rect.right() - 4.0, rect.bottom()),
-        );
+        .layout_no_wrap(ch.label().to_owned(), theme::f_button(), ink);
+    let number = count.map(|n| {
         ui.painter()
-            .rect_filled(line, CornerRadius::same(1), theme::color_of_channel(ch));
+            .layout_no_wrap(n.to_string(), theme::f_small(), INK_OFF)
+    });
+    let tail = number.as_ref().map_or(0.0, |n| 6.0 + n.size().x);
+    let width = 11.0 + 8.0 + 6.0 + name.size().x + tail + 11.0;
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
+    if selected {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(R_CONTROL), DESK_HOVER);
+    } else if response.hovered() {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(R_CONTROL), alpha(INK, 0.06));
+    }
+    let cy = rect.center().y;
+    let dot = pos2(rect.left() + 15.0, cy);
+    ui.painter()
+        .circle_filled(dot, 4.0, theme::color_of_channel(ch));
+    let mut x = rect.left() + 29.0;
+    let name_width = name.size().x;
+    ui.painter()
+        .galley(pos2(x, cy - name.size().y / 2.0), name, ink);
+    x += name_width + 6.0;
+    if let Some(n) = number {
+        ui.painter()
+            .galley(pos2(x, cy - n.size().y / 2.0), n, INK_OFF);
     }
     if response.has_focus() {
-        focus_ring(ui, rect.shrink(2.0), R_CONTROL);
+        focus_ring(ui, rect, R_CONTROL);
     }
-    let name = ch.label().to_owned();
-    response.widget_info(|| WidgetInfo::selected(egui::Role::Tab, true, selected, &name));
+    let label = ch.label().to_owned();
+    response.widget_info(|| WidgetInfo::selected(egui::Role::Tab, true, selected, &label));
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
@@ -416,15 +438,6 @@ pub fn search_field(ui: &mut Ui, text: &mut String, hint: &str, width: f32) -> b
         );
     }
     response.changed()
-}
-
-/// Quadro de uma mesa ou painel: DESK, raio 10, contorno fino, sem sombra.
-pub fn desk_frame(margin: i8) -> Frame {
-    Frame::new()
-        .fill(theme::DESK)
-        .stroke(Stroke::new(1.0, theme::RULE_SOFT))
-        .corner_radius(CornerRadius::same(theme::R_DESK))
-        .inner_margin(Margin::same(margin))
 }
 
 /// Linha divisória fina na altura `y`, de `x0` a `x1`.

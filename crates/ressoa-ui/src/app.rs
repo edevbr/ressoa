@@ -1,15 +1,16 @@
-//! Estado da aplicação, ciclo de cada quadro (leituras, gravação da configuração, repintura) e moldura das telas.
+//! Estado da aplicação, ciclo de cada quadro (leituras, gravação da configuração, repintura) e moldura da tela única.
 
 use crate::audio::{Audio, Slot, Watch, SLOTS};
 use crate::cli::Args;
 use crate::engine::{self, EngineView};
 use crate::fader;
 use crate::meter::Ballistic;
-use crate::screens::{eq::EqState, presets::PresetsState, status, topbar};
+use crate::screens::{eq::EqState, flow, presets::PresetsState, status, voice::VoiceState};
 use crate::sync::ConfigSync;
 use crate::theme;
-use egui::{Frame, Margin, TextureHandle};
+use egui::{Frame, TextureHandle};
 use ressoa_config::{paths, presets, store, ChannelId, Config, Preset};
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 const ENGINE_POLL: Duration = Duration::from_millis(1000);
@@ -17,26 +18,17 @@ const ENGINE_POLL_FAST: Duration = Duration::from_millis(150);
 const FAST_POLL_WINDOW: Duration = Duration::from_secs(8);
 const FRAME_ANIMATION: Duration = Duration::from_millis(33);
 const TOAST_TIME: Duration = Duration::from_millis(3200);
+/// Pico a partir do qual a thread de áudio pede um quadro a cada leitura (o mesmo limite dela).
+const WORKER_ACTIVE: f32 = 0.0005;
 
+/// Modo da gaveta de detalhe, embaixo do diagrama.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Tab {
-    Mixer,
+pub enum Drawer {
     Equalizer,
     Presets,
-    Devices,
-}
-
-impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::Mixer, Tab::Equalizer, Tab::Presets, Tab::Devices];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Tab::Mixer => "Mixer",
-            Tab::Equalizer => "Equalizador",
-            Tab::Presets => "Presets",
-            Tab::Devices => "Dispositivos",
-        }
-    }
+    Voice,
+    /// Lista de fones de saída (na janela estreita ela não cabe no Destino).
+    Phones,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -61,14 +53,18 @@ pub struct App {
     fast_poll_until: Option<Instant>,
     pub balls: [Ballistic; SLOTS],
     last_frame: Instant,
-    pub tab: Tab,
-    pub brand: TextureHandle,
+    pub drawer: Option<Drawer>,
     pub dragging: Option<Slot>,
     pub toast: Option<Toast>,
     pub eq: EqState,
     pub presets: PresetsState,
+    pub voice: VoiceState,
     /// Preset de base de cada canal: o que "Restaurar" reaplica depois de edições.
     pub base_preset: [String; 4],
+    /// Último nome visto de cada dispositivo nesta sessão, para mostrar o de um fone que acabou de desconectar.
+    pub known: HashMap<String, String>,
+    /// Textura de 16 px do fundo pontilhado do diagrama.
+    pub dots: TextureHandle,
 }
 
 impl App {
@@ -90,13 +86,15 @@ impl App {
             fast_poll_until: None,
             balls: [Ballistic::default(); SLOTS],
             last_frame: Instant::now(),
-            tab: args.tab.unwrap_or(Tab::Mixer),
-            brand: topbar::brand_texture(&cc.egui_ctx),
+            drawer: args.drawer,
             dragging: None,
             toast: None,
             eq: EqState::default(),
             presets: PresetsState::default(),
+            voice: VoiceState::default(),
             base_preset,
+            known: HashMap::new(),
+            dots: flow::dots_texture(&cc.egui_ctx),
         };
         if let Some(warning) = loaded.warning {
             app.toast_error(warning);
@@ -120,8 +118,12 @@ impl App {
         });
     }
 
-    pub fn go(&mut self, tab: Tab) {
-        self.tab = tab;
+    pub fn open(&mut self, drawer: Drawer) {
+        self.drawer = Some(drawer);
+    }
+
+    pub fn close_drawer(&mut self) {
+        self.drawer = None;
     }
 
     /// Reforço gravado na configuração para a coluna (1,0 quando não há reforço, como no Fone).
@@ -147,13 +149,13 @@ impl App {
         }
     }
 
-    /// Valor mostrado no fader: volume do endpoint vezes o reforço.
+    /// Valor mostrado no volume: volume do endpoint vezes o reforço.
     pub fn level_of(&self, slot: Slot) -> f32 {
         let endpoint = self.audio.state.slots[slot.index()].volume;
         fader::combine(endpoint, self.boost_of(slot))
     }
 
-    /// Aplica o valor do fader: até 100% muda só o volume do endpoint do Windows; acima, deixa o endpoint em 1,0
+    /// Aplica o valor do volume: até 100% muda só o volume do endpoint do Windows; acima, deixa o endpoint em 1,0
     /// e grava o reforço na configuração. O Fone não tem reforço.
     pub fn set_level(&mut self, slot: Slot, value: f32) {
         let now = (
@@ -175,6 +177,11 @@ impl App {
         self.engine.as_ref().is_some_and(EngineView::in_transition)
     }
 
+    /// O motor está ligado e tratando o som (cabos acesos, medidores vivos).
+    pub fn engine_running(&self) -> bool {
+        self.engine.as_ref().is_some_and(EngineView::is_running)
+    }
+
     pub fn set_channel_enabled(&mut self, ch: ChannelId, on: bool) {
         self.cfg.channels.get_mut(ch).enabled = on;
         self.dirty = true;
@@ -193,6 +200,13 @@ impl App {
     /// Marca a configuração como alterada; é gravada ao fim do quadro.
     pub fn touch(&mut self) {
         self.dirty = true;
+    }
+
+    /// A ordem dos fones ou dos microfones mudou: grava e avisa a thread de áudio.
+    pub fn priority_changed(&mut self) {
+        self.dirty = true;
+        self.audio
+            .set_priority(&self.cfg.output.priority, &self.cfg.input.priority);
     }
 
     /// Edição manual do som de um canal: deixa de ser o preset aplicado.
@@ -219,7 +233,7 @@ impl App {
         self.apply_preset_value(&preset);
         let off = !self.cfg.channels.get(preset.channel).enabled;
         let hint = if off {
-            ". O canal está desativado: ative no Mixer para ouvir."
+            ". O canal está desativado: ligue-o na coluna Mistura para ouvir."
         } else {
             ""
         };
@@ -253,6 +267,17 @@ impl App {
                 .set_priority(&self.cfg.output.priority, &self.cfg.input.priority);
         }
         self.audio.sync(self.dragging);
+        self.remember_names();
+    }
+
+    /// Guarda o nome de cada dispositivo ativo que ainda não foi visto.
+    fn remember_names(&mut self) {
+        let devices = &self.audio.state.devices;
+        for e in devices.outputs.iter().chain(&devices.inputs) {
+            if !self.known.contains_key(&e.id) {
+                self.known.insert(e.id.clone(), e.name.clone());
+            }
+        }
     }
 
     fn poll_engine(&mut self) {
@@ -288,18 +313,21 @@ impl App {
         let now = Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32().min(0.1);
         self.last_frame = now;
-        if self.tab != Tab::Mixer {
+        if !self.engine_running() {
             self.balls.iter_mut().for_each(Ballistic::clear);
             return false;
         }
         let mut moving = false;
+        let mut driven = false;
         let mix_peak = self.channels_peak();
         for slot in Slot::ALL {
             let state = &self.audio.state.slots[slot.index()];
+            let raw = self.audio.peak(slot);
+            driven |= raw > WORKER_ACTIVE;
             let mut peak = if state.muted || !state.available {
                 0.0
             } else {
-                self.audio.peak(slot)
+                raw
             };
             if slot == Slot::Master && !state.muted {
                 // Com a saída exclusiva o Windows pode não medir o fone: usa também a soma dos canais.
@@ -307,7 +335,9 @@ impl App {
             }
             moving |= self.balls[slot.index()].update(peak, dt);
         }
-        moving
+        // Com som, a thread de áudio já pede um quadro a cada 33 ms: o relógio daqui só cobre a queda dos medidores
+        // depois do silêncio. Os dois juntos repintavam a até 60 quadros por segundo.
+        moving && !driven
     }
 
     /// Maior pico entre os canais de saída ativos e fora do mudo.
@@ -322,24 +352,14 @@ impl App {
             .fold(0.0, f32::max)
     }
 
-    fn begin_frame(&mut self, ctx: &egui::Context) {
+    fn begin_frame(&mut self) {
         self.pump_background();
         self.poll_engine();
-        self.shortcuts(ctx);
+        // Janela visível: medidores e nomes dos apps sempre acompanhados.
         self.audio.set_watch(Watch {
-            mixer: self.tab == Tab::Mixer,
-            devices: self.tab == Tab::Devices,
+            mixer: true,
+            devices: false,
         });
-    }
-
-    fn shortcuts(&mut self, ctx: &egui::Context) {
-        use egui::{Key, Modifiers};
-        let keys = [Key::Num1, Key::Num2, Key::Num3, Key::Num4];
-        for (tab, key) in Tab::ALL.into_iter().zip(keys) {
-            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, key)) {
-                self.tab = tab;
-            }
-        }
     }
 
     /// Envia a configuração alterada para a thread que grava (com debounce).
@@ -353,7 +373,7 @@ impl App {
     fn end_frame(&mut self, ctx: &egui::Context) {
         self.flush_config();
         let moving = self.update_meters();
-        if self.tab != Tab::Presets && self.presets.has_images() {
+        if self.drawer != Some(Drawer::Presets) && self.presets.has_images() {
             self.presets.release_images(ctx);
         }
         self.schedule_repaints(ctx, moving);
@@ -391,22 +411,14 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        self.begin_frame(&ctx);
-        egui::Panel::top("topbar")
-            .exact_size(52.0)
-            .frame(Frame::new().fill(theme::BASE))
-            .show(ui, |ui| topbar::show(self, ui));
+        self.begin_frame();
         egui::Panel::bottom("status")
-            .exact_size(30.0)
+            .exact_size(status::BAR_HEIGHT)
             .frame(Frame::new().fill(theme::BASE))
             .show(ui, |ui| status::show(self, ui));
         egui::CentralPanel::no_frame()
-            .frame(
-                Frame::new()
-                    .fill(theme::BASE)
-                    .inner_margin(Margin::same(16)),
-            )
-            .show(ui, |ui| crate::screens::show_tab(self, ui));
+            .frame(Frame::new().fill(theme::BASE))
+            .show(ui, |ui| flow::show(self, ui));
         status::toast(self, &ctx);
         self.end_frame(&ctx);
     }

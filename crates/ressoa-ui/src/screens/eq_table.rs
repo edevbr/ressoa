@@ -10,10 +10,10 @@ use egui::{
 use egui_phosphor::regular as ph;
 use ressoa_config::{EqBand, Sound};
 
-pub const ROW_H: f32 = 32.0;
-const ROW_GAP: f32 = 2.0;
+pub const ROW_H: f32 = 25.0;
+const ROW_GAP: f32 = 0.0;
 /// Altura das caixas (campos numéricos e seletor de tipo).
-const CELL_H: f32 = 26.0;
+const CELL_H: f32 = 23.0;
 const INSET: f32 = 6.0;
 const INDEX_W: f32 = 20.0;
 const CHECK_W: f32 = 18.0;
@@ -91,6 +91,7 @@ pub fn show(ui: &mut Ui, sound: &mut Sound, selected: &mut usize, color: Color32
     let mut changed = false;
     let eq_on = sound.eq_enabled;
     ScrollArea::vertical()
+        .id_salt("eq-bands")
         .auto_shrink([false, false])
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = ROW_GAP;

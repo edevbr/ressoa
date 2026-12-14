@@ -1,14 +1,14 @@
 //! Presets: grade virtualizada de cartões com imagem do jogo, busca, filtro por canal e destaque do preset aplicado.
+//! A gaveta Presets desenha o cabeçalho (abas de canal com as contagens e a busca) e chama `show_body`.
 
 use crate::app::App;
 use crate::cards;
 use crate::theme::{self, alpha, color_of_channel, BASE, DESK, INK, INK_OFF, RULE, R_CONTROL};
-use crate::widgets;
 use egui::load::TexturePoll;
 use egui::text::LayoutJob;
 use egui::{
-    pos2, vec2, Align2, Color32, Context, CornerRadius, FontId, Margin, Rect, Response, ScrollArea,
-    Sense, Sides, SizeHint, Stroke, StrokeKind, TextureOptions, Ui,
+    pos2, vec2, Align2, Color32, Context, CornerRadius, FontId, Rect, Response, ScrollArea, Sense,
+    SizeHint, Stroke, StrokeKind, TextureOptions, Ui,
 };
 use egui_phosphor::regular as ph;
 use ressoa_config::presets::Library;
@@ -16,9 +16,10 @@ use ressoa_config::{paths, ChannelId, Preset};
 use std::collections::HashMap;
 use std::path::Path;
 
-const MIN_CARD_WIDTH: f32 = 200.0;
-const TEXT_AREA_HEIGHT: f32 = 56.0;
-const SEARCH_WIDTH: f32 = 260.0;
+const MIN_CARD_WIDTH: f32 = 168.0;
+const TEXT_AREA_HEIGHT: f32 = 28.0;
+/// Altura da imagem em relação à largura do cartão (78 em 168 px).
+const IMAGE_RATIO: f32 = 0.46;
 /// Imagens mantidas na memória além das visíveis; as mais antigas são descartadas.
 const MAX_LOADED_IMAGES: usize = 48;
 
@@ -37,9 +38,13 @@ pub struct PresetsState {
     pub cards: Vec<CardInfo>,
     pub channel: ChannelId,
     pub query: String,
+    /// Quantos presets cada canal tem na biblioteca.
+    pub counts: [usize; 4],
     filtered: Vec<usize>,
     filter_key: Option<(ChannelId, String)>,
     shown: HashMap<String, u64>,
+    /// Capa do preset aplicado em cada canal: o nome procurado e o endereço da imagem, se houver.
+    covers: [Option<(String, Option<String>)>; 4],
     frame: u64,
 }
 
@@ -50,9 +55,11 @@ impl Default for PresetsState {
             cards: Vec::new(),
             channel: ChannelId::Game,
             query: String::new(),
+            counts: [0; 4],
             filtered: Vec::new(),
             filter_key: None,
             shown: HashMap::new(),
+            covers: Default::default(),
             frame: 0,
         }
     }
@@ -102,8 +109,27 @@ impl PresetsState {
             .iter()
             .map(|p| card_info(&assets, p))
             .collect();
+        self.counts =
+            ChannelId::ALL.map(|ch| library.presets.iter().filter(|p| p.channel == ch).count());
         self.library = Some(library);
         self.filter_key = None;
+        self.covers = Default::default();
+    }
+
+    /// Endereço da capa do preset `name` do canal, se a biblioteca tem imagem para ele.
+    pub fn cover(&mut self, ch: ChannelId, name: &str) -> Option<&str> {
+        let slot = &mut self.covers[ch as usize];
+        if slot.as_ref().map(|(n, _)| n.as_str()) != Some(name) {
+            let uri = self.library.as_ref().and_then(|l| {
+                let index = l
+                    .presets
+                    .iter()
+                    .position(|p| p.channel == ch && p.name == name)?;
+                self.cards[index].uri.clone()
+            });
+            *slot = Some((name.to_owned(), uri));
+        }
+        slot.as_ref().and_then(|(_, uri)| uri.as_deref())
     }
 
     fn refilter(&mut self) {
@@ -138,11 +164,10 @@ impl PresetsState {
     }
 }
 
-pub fn show(app: &mut App, ui: &mut Ui) {
+/// Corpo da gaveta: a grade dos presets do canal escolhido, ou o aviso de que não há nenhum.
+pub fn show_body(app: &mut App, ui: &mut Ui) {
     app.ensure_library();
-    toolbar(app, ui);
     app.presets.refilter();
-    ui.add_space(12.0);
     if app.presets.filtered.is_empty() {
         empty_state(app, ui);
         return;
@@ -150,35 +175,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     grid(app, ui);
 }
 
-fn toolbar(app: &mut App, ui: &mut Ui) {
-    let current = app.presets.channel;
-    let total = app.presets.filtered.len();
-    let mut pick = None;
-    let PresetsState { query, .. } = &mut app.presets;
-    widgets::desk_frame(12)
-        .inner_margin(Margin::symmetric(12, 8))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            Sides::new().height(36.0).show(
-                ui,
-                |ui| pick = widgets::channel_tabs(ui, current),
-                |ui| {
-                    widgets::search_field(ui, query, "Buscar preset", SEARCH_WIDTH);
-                    let word = if total == 1 { "preset" } else { "presets" };
-                    ui.label(theme::caption(format!("{total} {word}")));
-                },
-            );
-        });
-    if let Some(channel) = pick {
-        app.presets.channel = channel;
-    }
-}
-
 fn empty_state(app: &App, ui: &mut Ui) {
     let searching = !app.presets.query.trim().is_empty();
-    ui.add_space(64.0);
+    ui.add_space(24.0);
     ui.vertical_centered(|ui| {
-        ui.label(theme::icon(ph::MAGNIFYING_GLASS, 32.0, INK_OFF));
+        ui.label(theme::icon(ph::MAGNIFYING_GLASS, 28.0, INK_OFF));
         if searching {
             ui.label(theme::strong(format!(
                 "Nenhum preset encontrado para \"{}\"",
@@ -198,11 +199,11 @@ fn empty_state(app: &App, ui: &mut Ui) {
 }
 
 fn grid(app: &mut App, ui: &mut Ui) {
-    let gap = 12.0;
+    let gap = 10.0;
     let width = ui.available_width() - ui.spacing().scroll.allocated_width();
     let cols = (((width + gap) / (MIN_CARD_WIDTH + gap)).floor() as usize).max(1);
     let card_w = ((width - gap * (cols - 1) as f32) / cols as f32).floor();
-    let img_h = (card_w * 9.0 / 16.0).floor();
+    let img_h = (card_w * IMAGE_RATIO).floor();
     let size = vec2(card_w, img_h + TEXT_AREA_HEIGHT);
     let channel = app.presets.channel;
     let applied = app.cfg.channels.get(channel).preset.clone();
@@ -233,7 +234,7 @@ fn grid(app: &mut App, ui: &mut Ui) {
                             applied: info.name == applied,
                             channel,
                         };
-                        let response = paint_card(ui, &ctx, &view, shown, current);
+                        let response = paint_card(ui, &view, shown, current);
                         if response.clicked() {
                             clicked = Some(index);
                         }
@@ -281,9 +282,31 @@ pub fn cover_uv(image: egui::Vec2, target: egui::Vec2) -> Rect {
     )
 }
 
+/// Pinta a imagem em `rect`, cortando o excesso, com os cantos dados. Devolve `false` quando a imagem não existe
+/// (o chamador pinta outra coisa); enquanto carrega, pinta um fundo discreto.
+pub fn paint_cover(ui: &Ui, uri: &str, rect: Rect, corners: CornerRadius) -> bool {
+    match ui
+        .ctx()
+        .try_load_texture(uri, TextureOptions::LINEAR, SizeHint::default())
+    {
+        Ok(TexturePoll::Ready { texture }) => {
+            let uv = cover_uv(texture.size, rect.size());
+            egui::Image::from_texture(texture)
+                .uv(uv)
+                .corner_radius(corners)
+                .paint_at(ui, rect);
+            true
+        }
+        Ok(TexturePoll::Pending { .. }) => {
+            ui.painter().rect_filled(rect, corners, alpha(INK, 0.06));
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 fn paint_image(
     ui: &Ui,
-    ctx: &Context,
     info: &CardInfo,
     rect: Rect,
     shown: &mut HashMap<String, u64>,
@@ -293,22 +316,7 @@ fn paint_image(
         return false;
     };
     shown.insert(uri.to_owned(), frame);
-    match ctx.try_load_texture(uri, TextureOptions::LINEAR, SizeHint::default()) {
-        Ok(TexturePoll::Ready { texture }) => {
-            let uv = cover_uv(texture.size, rect.size());
-            egui::Image::from_texture(texture)
-                .uv(uv)
-                .corner_radius(top_corners())
-                .paint_at(ui, rect);
-            true
-        }
-        Ok(TexturePoll::Pending { .. }) => {
-            ui.painter()
-                .rect_filled(rect, top_corners(), alpha(INK, 0.06));
-            true
-        }
-        Err(_) => false,
-    }
+    paint_cover(ui, uri, rect, top_corners())
 }
 
 fn paint_placeholder(ui: &Ui, info: &CardInfo, rect: Rect) {
@@ -327,19 +335,30 @@ fn paint_placeholder(ui: &Ui, info: &CardInfo, rect: Rect) {
     );
 }
 
+/// Marca de "aplicado": quadradinho com o visto, no canto de cima à direita da imagem.
 fn paint_in_use_chip(ui: &Ui, rect: Rect, color: Color32) {
-    let text = format!("{}  Em uso", ph::CHECK);
-    let galley = ui.painter().layout_no_wrap(text, theme::f_chip(), BASE);
-    let chip = Rect::from_min_size(rect.min + vec2(8.0, 8.0), galley.size() + vec2(20.0, 6.0));
-    ui.painter()
-        .rect_filled(chip, CornerRadius::same(11), color);
-    ui.painter()
-        .galley(chip.min + vec2(10.0, 3.0), galley, BASE);
+    let mark = Rect::from_min_size(
+        pos2(rect.right() - 23.0, rect.top() + 5.0),
+        vec2(18.0, 18.0),
+    );
+    ui.painter().rect_filled(mark, CornerRadius::same(4), color);
+    ui.painter().text(
+        mark.center(),
+        Align2::CENTER_CENTER,
+        ph::CHECK,
+        FontId::proportional(13.0),
+        BASE,
+    );
 }
 
 fn paint_name(ui: &Ui, text: &str, rect: Rect) {
-    let mut job = LayoutJob::simple(text.to_owned(), theme::f_card_name(), INK, rect.width());
-    job.wrap.max_rows = 2;
+    let font = FontId {
+        size: 12.5,
+        ..theme::f_card_name()
+    };
+    let mut job = LayoutJob::simple_singleline(text.to_owned(), font, INK);
+    job.wrap.max_width = rect.width();
+    job.wrap.max_rows = 1;
     let galley = ui.painter().layout_job(job);
     let y = rect.center().y - galley.size().y / 2.0;
     ui.painter().galley(pos2(rect.left(), y), galley, INK);
@@ -347,7 +366,6 @@ fn paint_name(ui: &Ui, text: &str, rect: Rect) {
 
 fn paint_card(
     ui: &mut Ui,
-    ctx: &Context,
     view: &CardView<'_>,
     shown: &mut HashMap<String, u64>,
     frame: u64,
@@ -366,15 +384,15 @@ fn paint_card(
     };
     ui.painter().rect_filled(rect, radius, DESK);
     let image_rect = Rect::from_min_size(rect.min, vec2(rect.width(), view.img_h));
-    if !paint_image(ui, ctx, view.info, image_rect, shown, frame) {
+    if !paint_image(ui, view.info, image_rect, shown, frame) {
         paint_placeholder(ui, view.info, image_rect);
     }
     if view.applied {
         paint_in_use_chip(ui, image_rect, color);
     }
     let text_rect = Rect::from_min_max(
-        pos2(rect.left() + 12.0, image_rect.bottom() + 4.0),
-        pos2(rect.right() - 12.0, rect.bottom() - 4.0),
+        pos2(rect.left() + 8.0, image_rect.bottom()),
+        pos2(rect.right() - 8.0, rect.bottom()),
     );
     paint_name(ui, &view.info.name, text_rect);
     ui.painter()

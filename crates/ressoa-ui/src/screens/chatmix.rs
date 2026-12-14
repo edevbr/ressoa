@@ -1,23 +1,28 @@
-//! ChatMix: o crossfader entre Jogo e Chat, no rodapé da mesa de reprodução, com a largura exata das duas faixas.
+//! ChatMix: o crossfader entre Jogo e Chat, numa pílula no vão entre as linhas Jogo e Chat da coluna Mistura.
 
 use crate::app::App;
 use crate::fader;
-use crate::theme::{self, alpha, BASE, CHAT, GAME, INK, INK_DIM, INK_OFF, RULE_SOFT, R_CAP, SLOT};
+use crate::theme::{self, BASE, CHAT, GAME, INK, INK_OFF, RULE, R_CAP, SLOT};
 use egui::{
     pos2, vec2, Align2, CornerRadius, Key, Modifiers, Rect, Response, Sense, Stroke, StrokeKind,
     Ui, WidgetInfo,
 };
+use egui_phosphor::regular as ph;
 
-const PAD: f32 = 12.0;
-/// Largura reservada para "Jogo 100%" e "Chat 100%" nas pontas.
-const END_W: f32 = 76.0;
-const CAP: egui::Vec2 = egui::Vec2::new(18.0, 28.0);
-const TRACK_H: f32 = 6.0;
+const PAD: f32 = 8.0;
+const ICON_W: f32 = 11.0;
+const GAP: f32 = 5.0;
+/// Largura reservada para a palavra "ChatMix".
+const TITLE_W: f32 = 40.0;
+/// Largura reservada para "Jogo 100%" e "Chat 100%".
+const LABEL_W: f32 = 42.0;
+const CAP: egui::Vec2 = egui::Vec2::new(9.0, 15.0);
+const TRACK_H: f32 = 4.0;
 /// Distância ao centro (em balanço, de -1 a 1) dentro da qual o arraste gruda no meio.
 const MAGNET: f32 = 0.03;
 const KEY_STEP: f64 = 0.01;
 
-/// Trilho e curso da tampa dentro do rodapé.
+/// Trilho e curso da tampa dentro da pílula.
 #[derive(Clone, Copy, Debug)]
 pub struct Rail {
     pub track: Rect,
@@ -26,10 +31,10 @@ pub struct Rail {
 }
 
 impl Rail {
-    pub fn new(footer: Rect) -> Rail {
-        let y = footer.bottom() - PAD - CAP.y / 2.0;
-        let x0 = footer.left() + PAD + END_W + 8.0;
-        let x1 = footer.right() - PAD - END_W - 8.0;
+    pub fn new(pill: Rect) -> Rail {
+        let y = pill.center().y;
+        let x0 = pill.left() + PAD + ICON_W + GAP + TITLE_W + GAP + LABEL_W + GAP;
+        let x1 = pill.right() - PAD - LABEL_W - GAP;
         let track = Rect::from_min_max(pos2(x0, y - TRACK_H / 2.0), pos2(x1, y + TRACK_H / 2.0));
         Rail {
             track,
@@ -57,7 +62,7 @@ impl Rail {
     fn hit(&self) -> Rect {
         Rect::from_center_size(
             self.track.center(),
-            vec2(self.track.width() + CAP.x, CAP.y + 4.0),
+            vec2(self.track.width() + CAP.x, CAP.y + 6.0),
         )
     }
 
@@ -69,31 +74,9 @@ impl Rail {
 fn paint_track(ui: &Ui, rail: &Rail, balance: f64) {
     let painter = ui.painter();
     let track = rail.track;
-    let round = CornerRadius::same(3);
+    let round = CornerRadius::same(2);
     painter.rect_filled(track, round, SLOT);
     let mid = track.center().x;
-    let half_left = Rect::from_min_max(track.min, pos2(mid, track.bottom()));
-    let half_right = Rect::from_min_max(pos2(mid, track.top()), track.max);
-    painter.rect_filled(
-        half_left,
-        CornerRadius {
-            nw: 3,
-            sw: 3,
-            ne: 0,
-            se: 0,
-        },
-        alpha(GAME, 0.18),
-    );
-    painter.rect_filled(
-        half_right,
-        CornerRadius {
-            nw: 0,
-            sw: 0,
-            ne: 3,
-            se: 3,
-        },
-        alpha(CHAT, 0.18),
-    );
     let x = rail.x_of(balance);
     let (fill, color) = if balance < 0.0 {
         (
@@ -109,7 +92,7 @@ fn paint_track(ui: &Ui, rail: &Rail, balance: f64) {
     painter.rect_filled(fill, CornerRadius::ZERO, color);
     painter.vline(
         mid,
-        track.top() - 5.0..=track.top() - 1.0,
+        track.top() - 3.0..=track.top() - 1.0,
         Stroke::new(1.0, INK_OFF),
     );
 }
@@ -124,7 +107,7 @@ fn paint_cap(ui: &Ui, rail: &Rail, balance: f64, response: &Response) {
     ui.painter()
         .rect_filled(cap, CornerRadius::same(R_CAP), fill);
     ui.painter().hline(
-        cap.left() + 4.0..=cap.right() - 4.0,
+        cap.left() + 2.0..=cap.right() - 2.0,
         cap.center().y.round(),
         Stroke::new(1.0, SLOT),
     );
@@ -138,34 +121,41 @@ fn paint_cap(ui: &Ui, rail: &Rail, balance: f64, response: &Response) {
     }
 }
 
-fn paint_labels(ui: &Ui, footer: Rect, rail: &Rail, balance: f64) {
+fn paint_labels(ui: &Ui, pill: Rect, balance: f64) {
     let (game, chat) = ressoa_dsp::mix::chatmix_gains(balance);
-    let y = rail.track.center().y;
-    let font = theme::f_lane_item();
+    let y = pill.center().y;
+    let font = theme::f_micro();
     let painter = ui.painter();
+    painter.text(
+        pos2(pill.left() + PAD, y),
+        Align2::LEFT_CENTER,
+        ph::LINK_SIMPLE,
+        egui::FontId::proportional(ICON_W),
+        INK,
+    );
+    painter.text(
+        pos2(pill.left() + PAD + ICON_W + GAP, y),
+        Align2::LEFT_CENTER,
+        "ChatMix",
+        theme::f_tag(),
+        INK,
+    );
     let left = format!("Jogo {}%", fader::percent(game as f32));
     let right = format!("Chat {}%", fader::percent(chat as f32));
+    let game_x = pill.left() + PAD + ICON_W + GAP + TITLE_W + GAP;
     painter.text(
-        pos2(footer.left() + PAD, y),
+        pos2(game_x, y),
         Align2::LEFT_CENTER,
         left,
         font.clone(),
-        INK_DIM,
+        GAME,
     );
     painter.text(
-        pos2(footer.right() - PAD, y),
+        pos2(pill.right() - PAD, y),
         Align2::RIGHT_CENTER,
         right,
         font,
-        INK_DIM,
-    );
-    let title_y = footer.top() + 18.0;
-    painter.text(
-        pos2(rail.track.center().x, title_y),
-        Align2::CENTER_CENTER,
-        "ChatMix",
-        theme::f_small(),
-        INK_OFF,
+        CHAT,
     );
 }
 
@@ -205,14 +195,12 @@ fn interact(ui: &Ui, response: &Response, rail: &Rail, balance: f64) -> f64 {
     balance
 }
 
-pub fn show(app: &mut App, ui: &mut Ui, footer: Rect) {
-    let rail = Rail::new(footer);
-    let line_y = footer.top() + 0.5;
-    ui.painter().hline(
-        footer.left() + PAD..=footer.right() - PAD,
-        line_y,
-        Stroke::new(1.0, RULE_SOFT),
-    );
+pub fn show(app: &mut App, ui: &mut Ui, pill: Rect) {
+    let round = CornerRadius::same((pill.height() / 2.0) as u8);
+    ui.painter().rect_filled(pill, round, SLOT);
+    ui.painter()
+        .rect_stroke(pill, round, Stroke::new(1.0, RULE), StrokeKind::Inside);
+    let rail = Rail::new(pill);
     let id = ui.scope_id().with("chatmix");
     let response = ui.interact(rail.hit(), id, Sense::click_and_drag());
     let current = app.cfg.chatmix.balance;
@@ -223,7 +211,7 @@ pub fn show(app: &mut App, ui: &mut Ui, footer: Rect) {
     }
     paint_track(ui, &rail, balance);
     paint_cap(ui, &rail, balance, &response);
-    paint_labels(ui, footer, &rail, balance);
+    paint_labels(ui, pill, balance);
     response.widget_info(|| WidgetInfo::slider(true, balance, "ChatMix"));
     response.on_hover_text("Equilibra o volume entre Jogo e Chat. Duplo clique centraliza.");
 }
@@ -233,10 +221,8 @@ mod tests {
     use super::*;
 
     fn rail() -> Rail {
-        Rail::new(Rect::from_min_size(pos2(16.0, 500.0), vec2(500.0, FOOTER)))
+        Rail::new(Rect::from_min_size(pos2(570.0, 161.0), vec2(222.0, 26.0)))
     }
-
-    const FOOTER: f32 = 72.0;
 
     #[test]
     fn center_maps_to_zero_and_edges_to_extremes() {
@@ -261,16 +247,16 @@ mod tests {
     fn position_round_trips() {
         let r = rail();
         for b in [-1.0, -0.5, -0.25, 0.25, 0.5, 1.0] {
-            assert!((r.balance_of(r.x_of(b)) - b).abs() < 0.011, "{b}");
+            assert!((r.balance_of(r.x_of(b)) - b).abs() < 0.03, "{b}");
         }
     }
 
     #[test]
-    fn rail_leaves_room_for_both_end_labels() {
-        let footer = Rect::from_min_size(pos2(16.0, 500.0), vec2(400.0, FOOTER));
-        let r = Rail::new(footer);
-        assert!(r.track.left() >= footer.left() + PAD + END_W);
-        assert!(r.track.right() <= footer.right() - PAD - END_W);
-        assert!(r.track.bottom() < footer.bottom());
+    fn the_track_is_wide_enough_to_drag_and_leaves_room_for_both_labels() {
+        let pill = Rect::from_min_size(pos2(570.0, 161.0), vec2(222.0, 26.0));
+        let r = Rail::new(pill);
+        assert!(r.track.width() >= 40.0, "trilho curto: {}", r.track.width());
+        assert!(r.track.left() >= pill.left() + PAD + ICON_W + TITLE_W + LABEL_W);
+        assert!(r.track.right() <= pill.right() - PAD - LABEL_W);
     }
 }

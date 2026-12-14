@@ -11,7 +11,7 @@ Resultado em 2026-12-14 com a saída exclusiva no PRO X 2: vozes -124,1 dBFS, jo
 Controle: com `output.exclusive = false` o mesmo teste falha (vozes -12,0 dBFS), que é o defeito do Sonar reproduzido.
 
 ## Teste ao vivo (com uma pessoa na chamada)
-1. Confirme no Ressoa, aba Dispositivos, que "Proteção para compartilhamento de tela" está ativa (ou `ressoa status` mostra "Saída exclusiva: sim").
+1. Confirme no Ressoa, na coluna Destino, que "Compartilhamento protegido" está ligado (ou `ressoa status` mostra "Saída exclusiva: sim").
 2. Entre numa chamada com outra pessoa e compartilhe a tela inteira com som.
 3. Peça à pessoa para falar. Ela não deve ouvir a própria voz voltando pelo seu compartilhamento.
 4. Abra um jogo ou um vídeo no navegador. A pessoa deve ouvir esse som uma vez só, sem eco.
