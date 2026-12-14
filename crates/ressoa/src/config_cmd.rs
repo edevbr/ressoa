@@ -82,7 +82,7 @@ fn describe_mic_presets(library: &[MicPreset], current: Option<&str>) -> String 
         } else {
             ' '
         };
-        format!("{mark} {} — {} [{}]", p.name, p.author, p.origin)
+        format!("{mark} {}: {} [{}]", p.name, p.author, p.origin)
     });
     let head = format!("Presets de microfone: {} (* = em uso)", library.len());
     std::iter::once(head)
@@ -415,7 +415,7 @@ mod tests {
         let text = describe_mic_presets(&library, Some("Bass Boost"));
         assert!(text.starts_with(&format!("Presets de microfone: {}", library.len())));
         assert!(
-            text.contains("* Bass Boost — Logitech G HUB (preset de fábrica) [G HUB de fábrica]")
+            text.contains("* Bass Boost: Logitech G HUB (preset de fábrica) [G HUB de fábrica]")
         );
         assert_eq!(text.lines().filter(|l| l.starts_with('*')).count(), 1);
         assert_eq!(text.lines().count(), library.len() + 1);
