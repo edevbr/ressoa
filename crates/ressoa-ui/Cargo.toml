@@ -4,5 +4,25 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+description = "Ressoa: interface nativa (egui, backend glow)"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "ressoa-ui"
+path = "src/main.rs"
 
 [dependencies]
+ressoa-dsp.workspace = true
+ressoa-config.workspace = true
+ressoa-win.workspace = true
+egui = { version = "0.38", default-features = false }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+egui_extras = { version = "0.38", default-features = false, features = ["image", "file"] }
+egui-phosphor = { version = "0.15", default-features = false, features = ["regular"] }
+# Só liga os decodificadores JPEG e PNG que o carregador de imagens do egui_extras usa.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+
+[build-dependencies]
+embed-resource = "3"

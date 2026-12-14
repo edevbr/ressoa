@@ -116,13 +116,13 @@ impl Coefs { pub fn design(b: &Band, fs: f64) -> Option<Coefs> }          // Non
 pub fn band_response_db(b: &Band, fs: f64, f: f64) -> f64;                 // resposta de uma banda (curva da UI)
 pub fn boosts(bass_db: f64, voice_db: f64, treble_db: f64) -> [Band; 3];
 pub struct Chain;      // new(channels, fs, bands: &[Band], gain_db) ; process(&mut self, buf: &mut [f32]) -> u32
-pub struct Crossfade;  // new(cur: Box<Chain>, fs); start(&mut self, next: Box<Chain>) -> Option<Box<Chain>>; take_retired(&mut self) -> Option<Box<Chain>>; process(&mut self, buf)
+pub struct Crossfade;  // new(cur: Box<Chain>, fs); start(&mut self, next: Box<Chain>) -> Option<Box<Chain>>; take_retired(&mut self) -> Option<Box<Chain>>; process(&mut self, buf) -> u32 (contador da guarda numérica)
 pub struct Ramp;       // new(fs, ms); set(&mut self, target: f32); apply(&mut self, buf: &mut [f32], channels: usize)
 pub struct Limiter;    // new(fs, channels); process(&mut self, buf: &mut [f32])
-pub struct Resampler;  // new(channels); process(&mut self, input: &[f32], ratio: f64, out: &mut [f32]) -> (usize, usize)
-pub struct Drift;      // new(target_frames: f64, max_ppm: f64); update(&mut self, level_frames: f64, dt_s: f64) -> f64; freeze(&mut self)
+pub struct Resampler;  // new(channels); process(&mut self, input: &[f32], ratio: f64, out: &mut [f32]) -> (consumidos, produzidos); ratio = quadros de entrada por quadro de saída
+pub struct Drift;      // new(target_frames: f64, max_ppm: f64); update(&mut self, level_frames: f64, dt_s: f64) -> f64 (ratio > 1 com o FIFO acima do alvo); freeze(&mut self)
 pub fn barrier(buf: &mut [f32]) -> u32;
-pub fn downmix_to_stereo(input: &[f32], in_channels: usize, mask: u32, out: &mut [f32]); // ITU-R BS.775
 pub fn chatmix_gains(balance: f64) -> (f64, f64); // (game, chat): s = 2b/(1+|b|); game = clamp(1-s), chat = clamp(1+s)
 ```
 Buffers intercalados (frames × canais), f32. Nada aloca depois de `new`.
+O loopback abre com `AUTOCONVERTPCM`: o Windows entrega cada endpoint virtual já em 48 kHz estéreo (medido no "Sonar - Gaming", que é 96 kHz e 8 canais), então o DSP não faz downmix nem conversão de taxa; o `Resampler` só corrige a deriva de relógio.

@@ -4,7 +4,9 @@ pub mod com;
 pub mod devices;
 pub mod policy;
 pub mod security;
+pub mod sessions;
 pub mod status;
+pub mod stream;
 pub mod volume;
 
 pub use devices::{Endpoint, Flow};

@@ -7,11 +7,32 @@ fn endpoint_volume(id: &str) -> crate::Result<IAudioEndpointVolume> {
     unsafe { crate::devices::device(id)?.Activate(CLSCTX_ALL, None) }
 }
 
+/// Endpoint volume interface kept open for polling (one COM activation instead of one per read).
+pub struct Volume(IAudioEndpointVolume);
+
+// SAFETY: MTA object, used from one thread at a time.
+unsafe impl Send for Volume {}
+
+impl Volume {
+    pub fn open(id: &str) -> crate::Result<Volume> {
+        Ok(Volume(endpoint_volume(id)?))
+    }
+
+    /// (scalar 0..1, muted)
+    pub fn get(&self) -> crate::Result<(f32, bool)> {
+        // SAFETY: documented getters.
+        unsafe {
+            Ok((
+                self.0.GetMasterVolumeLevelScalar()?,
+                self.0.GetMute()?.as_bool(),
+            ))
+        }
+    }
+}
+
 /// (scalar 0..1, muted)
 pub fn get(id: &str) -> crate::Result<(f32, bool)> {
-    let v = endpoint_volume(id)?;
-    // SAFETY: documented getters.
-    unsafe { Ok((v.GetMasterVolumeLevelScalar()?, v.GetMute()?.as_bool())) }
+    Volume::open(id)?.get()
 }
 
 pub fn set(id: &str, scalar: f32) -> crate::Result<()> {
@@ -39,7 +60,11 @@ pub struct Meter(IAudioMeterInformation);
 impl Meter {
     pub fn open(id: &str) -> crate::Result<Meter> {
         // SAFETY: activation of a documented interface on a live device.
-        unsafe { Ok(Meter(crate::devices::device(id)?.Activate(CLSCTX_ALL, None)?)) }
+        unsafe {
+            Ok(Meter(
+                crate::devices::device(id)?.Activate(CLSCTX_ALL, None)?,
+            ))
+        }
     }
 
     pub fn peak(&self) -> f32 {

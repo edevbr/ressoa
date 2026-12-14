@@ -5,8 +5,13 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 
+[lints]
+workspace = true
+
 [dependencies]
 ressoa-dsp.workspace = true
 ressoa-win.workspace = true
 windows.workspace = true
 windows-core.workspace = true
+# Só no bench (fora do produto): captura por processo (ActivateAudioInterfaceAsync), igual à do Discord.
+wasapi = "=0.28.0"

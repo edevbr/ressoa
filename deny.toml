@@ -1,0 +1,40 @@
+# cargo deny check: dependências do Ressoa. O motor e a interface não usam rede (spec §5.12): crates de rede
+# ficam proibidas em todo o grafo; só licenças abertas conhecidas; só o crates.io como origem.
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+version = 2
+
+[licenses]
+version = 2
+allow = [
+    "LicenseRef-Proprietary",
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
+
+[bans]
+multiple-versions = "allow"
+deny = [
+    { name = "reqwest" },
+    { name = "hyper" },
+    { name = "ureq" },
+    { name = "tokio" },
+    { name = "curl" },
+    { name = "native-tls" },
+    { name = "openssl" },
+    { name = "rustls" },
+    { name = "tungstenite" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

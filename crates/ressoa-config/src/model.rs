@@ -50,7 +50,12 @@ pub enum ChannelId {
 }
 
 impl ChannelId {
-    pub const ALL: [ChannelId; 4] = [ChannelId::Game, ChannelId::Chat, ChannelId::Media, ChannelId::Aux];
+    pub const ALL: [ChannelId; 4] = [
+        ChannelId::Game,
+        ChannelId::Chat,
+        ChannelId::Media,
+        ChannelId::Aux,
+    ];
 
     /// Value of `PKEY_SS_VAD_ROLE` on the SteelSeries virtual endpoint for this channel.
     pub fn vad_role(self) -> u32 {
@@ -167,7 +172,9 @@ pub struct PresetLibrary {
 impl Sound {
     /// Flat EQ: Sonar's default 10-band layout (low shelf 31 Hz, peaking octaves 62 Hz..8 kHz, high shelf 16 kHz), all at 0 dB.
     pub fn flat() -> Sound {
-        const F: [f64; EQ_BANDS] = [31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0];
+        const F: [f64; EQ_BANDS] = [
+            31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0,
+        ];
         let eq = F
             .iter()
             .enumerate()
@@ -180,10 +187,19 @@ impl Sound {
                 },
                 freq_hz: f,
                 gain_db: 0.0,
+                // Valor padrão do Sonar, 0.7071 exato; FRAC_1_SQRT_2 mudaria a comparação com os presets importados.
+                #[allow(clippy::approx_constant)]
                 q: 0.7071,
             })
             .collect();
-        Sound { gain_db: 0.0, bass_db: 0.0, voice_db: 0.0, treble_db: 0.0, eq_enabled: true, eq }
+        Sound {
+            gain_db: 0.0,
+            bass_db: 0.0,
+            voice_db: 0.0,
+            treble_db: 0.0,
+            eq_enabled: true,
+            eq,
+        }
     }
 }
 
@@ -197,8 +213,17 @@ impl Default for Config {
         };
         Config {
             version: CONFIG_VERSION,
-            output: Output { priority: Vec::new(), exclusive: true, raw: true, latency_ms: 10.0 },
-            input: Input { enabled: true, priority: Vec::new(), exclusive: true },
+            output: Output {
+                priority: Vec::new(),
+                exclusive: true,
+                raw: true,
+                latency_ms: 10.0,
+            },
+            input: Input {
+                enabled: true,
+                priority: Vec::new(),
+                exclusive: true,
+            },
             chatmix: ChatMix { balance: 0.0 },
             channels: Channels {
                 game: ch(ChannelId::Game, true),

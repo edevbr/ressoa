@@ -5,8 +5,8 @@ use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
 use windows::Win32::Security::{
-    GetTokenInformation, TokenElevation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_ELEVATION,
-    TOKEN_QUERY, TOKEN_USER,
+    GetTokenInformation, TokenElevation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
+    TOKEN_ELEVATION, TOKEN_QUERY, TOKEN_USER,
 };
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -24,7 +24,13 @@ pub fn user_sid() -> crate::Result<String> {
     let mut len = 0u32;
     // SAFETY: buffer is large enough for TOKEN_USER + SID (checked by the API through `len`).
     let res = unsafe {
-        GetTokenInformation(tok, TokenUser, Some(buf.as_mut_ptr().cast()), buf.len() as u32, &mut len)
+        GetTokenInformation(
+            tok,
+            TokenUser,
+            Some(buf.as_mut_ptr().cast()),
+            buf.len() as u32,
+            &mut len,
+        )
     };
     // SAFETY: closing our own handle.
     unsafe { CloseHandle(tok)? };
@@ -72,7 +78,14 @@ impl UserOnly {
         let sddl = HSTRING::from(format!("D:P(A;;GA;;;{})", user_sid()?));
         let mut sd = PSECURITY_DESCRIPTOR::default();
         // SAFETY: SDDL string is valid; descriptor is freed in Drop.
-        unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, SDDL_REVISION_1, &mut sd, None)? };
+        unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                &sddl,
+                SDDL_REVISION_1,
+                &mut sd,
+                None,
+            )?
+        };
         let attrs = SECURITY_ATTRIBUTES {
             nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
             lpSecurityDescriptor: sd.0,

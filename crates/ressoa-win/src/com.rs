@@ -1,6 +1,6 @@
 //! COM apartment helpers.
-use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
 use windows::core::PWSTR;
+use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
 
 /// Join the multithreaded apartment on the calling thread (idempotent; `S_FALSE` is fine).
 pub fn init_mta() -> crate::Result<()> {

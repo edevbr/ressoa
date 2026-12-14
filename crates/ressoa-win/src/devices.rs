@@ -4,8 +4,9 @@ use windows::core::{GUID, HSTRING};
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::Media::Audio::{
-    eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice, IMMDeviceEnumerator,
-    MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice,
+    IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE, DEVICE_STATE_ACTIVE,
+    DEVICE_STATE_DISABLED,
 };
 use windows::Win32::System::Com::StructuredStorage::{
     PropVariantClear, PropVariantToStringAlloc, PropVariantToUInt32, PROPVARIANT,
@@ -84,20 +85,26 @@ fn read_endpoint(dev: &IMMDevice, flow: Flow) -> crate::Result<Endpoint> {
         let id = take_pwstr(dev.GetId()?);
         let store = dev.OpenPropertyStore(STGM_READ)?;
         let mut name: PROPVARIANT = store.GetValue(&PKEY_Device_FriendlyName)?;
-        let text = PropVariantToStringAlloc(&name).map(take_pwstr).unwrap_or_default();
+        let text = PropVariantToStringAlloc(&name)
+            .map(take_pwstr)
+            .unwrap_or_default();
         let _ = PropVariantClear(&mut name);
         let mut role: PROPVARIANT = store.GetValue(&PKEY_SS_VAD_ROLE)?;
         let vad_role = PropVariantToUInt32(&role).ok().filter(|r| *r != 0);
         let _ = PropVariantClear(&mut role);
-        Ok(Endpoint { id, name: text, flow, vad_role })
+        Ok(Endpoint {
+            id,
+            name: text,
+            flow,
+            vad_role,
+        })
     }
 }
 
-/// Active endpoints of one flow, in system order.
-pub fn list(flow: Flow) -> crate::Result<Vec<Endpoint>> {
+fn list_state(flow: Flow, state: DEVICE_STATE) -> crate::Result<Vec<Endpoint>> {
     // SAFETY: COM enumeration; each item is read through `read_endpoint`.
     unsafe {
-        let coll = enumerator()?.EnumAudioEndpoints(flow.raw(), DEVICE_STATE_ACTIVE)?;
+        let coll = enumerator()?.EnumAudioEndpoints(flow.raw(), state)?;
         let mut out = Vec::new();
         for i in 0..coll.GetCount()? {
             if let Ok(ep) = read_endpoint(&coll.Item(i)?, flow) {
@@ -108,6 +115,16 @@ pub fn list(flow: Flow) -> crate::Result<Vec<Endpoint>> {
     }
 }
 
+/// Active endpoints of one flow, in system order.
+pub fn list(flow: Flow) -> crate::Result<Vec<Endpoint>> {
+    list_state(flow, DEVICE_STATE_ACTIVE)
+}
+
+/// Disabled endpoints of one flow (Sonar disables its virtual endpoints when it shuts down cleanly).
+pub fn list_disabled(flow: Flow) -> crate::Result<Vec<Endpoint>> {
+    list_state(flow, DEVICE_STATE_DISABLED)
+}
+
 /// Active SteelSeries virtual endpoint with the given role.
 pub fn find_virtual(flow: Flow, role: u32) -> crate::Result<Option<Endpoint>> {
     Ok(list(flow)?.into_iter().find(|e| e.vad_role == Some(role)))
@@ -115,13 +132,24 @@ pub fn find_virtual(flow: Flow, role: u32) -> crate::Result<Option<Endpoint>> {
 
 /// First active physical endpoint from `priority`; falls back to the first active physical endpoint.
 pub fn pick_physical(flow: Flow, priority: &[String]) -> crate::Result<Option<Endpoint>> {
-    let all: Vec<Endpoint> = list(flow)?.into_iter().filter(|e| !e.is_virtual()).collect();
-    let preferred = priority.iter().find_map(|id| all.iter().find(|e| &e.id == id).cloned());
+    let all: Vec<Endpoint> = list(flow)?
+        .into_iter()
+        .filter(|e| !e.is_virtual())
+        .collect();
+    let preferred = priority
+        .iter()
+        .find_map(|id| all.iter().find(|e| &e.id == id).cloned());
     Ok(preferred.or_else(|| all.into_iter().next()))
 }
 
 /// Id of the current default endpoint for `flow`/`role`.
 pub fn default_id(flow: Flow, role: Role) -> crate::Result<String> {
     // SAFETY: COM call; string freed by `take_pwstr`.
-    unsafe { Ok(take_pwstr(enumerator()?.GetDefaultAudioEndpoint(flow.raw(), role.raw())?.GetId()?)) }
+    unsafe {
+        Ok(take_pwstr(
+            enumerator()?
+                .GetDefaultAudioEndpoint(flow.raw(), role.raw())?
+                .GetId()?,
+        ))
+    }
 }

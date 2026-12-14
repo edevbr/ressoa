@@ -7,13 +7,18 @@ members = [
     "crates/ressoa",
     "crates/ressoa-ui",
     "crates/ressoa-bench",
+    "tools/cyclomatic",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 authors = ["Evandro"]
-license = "Proprietary"
+license = "LicenseRef-Proprietary"
+publish = false
+
+# Exigido pela ferramenta tools/cyclomatic (cópia sem edição do discord-screenshare-relay).
+[workspace.lints.rust]
 
 [workspace.dependencies]
 ressoa-dsp = { path = "crates/ressoa-dsp" }
@@ -44,8 +49,10 @@ windows = { version = "0.62", features = [
     "Win32_System_Console",
     "Win32_System_Power",
     "Win32_UI_Shell",
+    "Win32_Graphics_Gdi",
     "Win32_System_SystemInformation",
     "Win32_System_IO",
+    "Win32_System_JobObjects",
 ] }
 windows-core = "0.62"
 rtrb = "0.3"

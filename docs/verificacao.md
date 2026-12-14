@@ -1,0 +1,23 @@
+# Verificação do Ressoa (2026-12-14)
+
+Máquina do Evandro: Windows 11, fone Logitech PRO X 2 LIGHTSPEED (exclusivo só em 48 kHz, 8 canais, 16 bits), driver virtual da SteelSeries. Medições com `ressoa-bench` (pasta `crates/ressoa-bench`) e `scripts/medir-recursos.ps1`; saídas brutas em `C:\Users\Evandro\sonar-re\runtime\`.
+
+| CA | Resultado | Como |
+|---|---|---|
+| CA15 compartilhamento de tela | **Passou** (várias rodadas, inclusive com o mic de passagem ativo e exclusivo e na cópia instalada): vozes -124 a -138 dBFS na captura "tela inteira", jogo presente, tudo que o Ressoa toca em -240 dBFS (silêncio digital). Controle com `output.exclusive = false`: vozes a -12 dBFS (o defeito do Sonar reproduzido) | `ressoa-bench share-test`; roteiro `docs/roteiros/compartilhamento.md` |
+| CA1 CPU (por ciclos) | **Parcial.** Motor 1,72% de um núcleo parado e 2,04% com Jogo e Chat tocando; supervisor 0%. `audiodg` 0,93%. Antes: Sonar + GG ~14% sem contar o `audiodg`. Cerca de 1,5% é o custo do modo exclusivo neste driver (com saída compartilhada o motor fica em ~0,4%); por isso as metas de 1% e 0,2% não fecham com a proteção ligada. A terceira cláusula (motor + `audiodg` abaixo do Sonar) passa com folga | `scripts/medir-recursos.ps1`, `ressoa-bench dspbench` |
+| CA2 RAM | **Passou** no instante: working set do motor 14,0 MB (meta 15), privado 3,4 MB; supervisor 8,2 MB. A inclinação em 8 h não foi medida | `scripts/medir-recursos.ps1` |
+| CA3 latência | **Estimada, não medida de ponta a ponta.** Sonar (loopback do canal até loopback do fone, p99): Gaming 45,6 ms, Chat 104,6 ms. Ressoa em modo de verificação compartilhado no HDMI: 61 ms p99, dos quais 34 ms internos; no exclusivo os termos internos são 22,5 ms e o engine compartilhado do HDMI sai da conta, o que dá 32 a 40 ms (meta da P6: até 49 ms). Stream exclusivo não aparece em loopback, então não dá para medir direto | `ressoa-bench latency` |
+| CA4 continuidade | **Passou em janelas curtas:** 0 falhas em 3 min e em 1,5 min (origem e destino conferidos juntos), contadores do motor zerados. A janela de 1 h com carga não foi feita | `ressoa-bench continuity` |
+| CA5 e CA6 DSP | **Passou** nos testes do `ressoa-dsp` (73+): EQ igual às fórmulas do APO (erro 3e-8 dB, 373 presets), troca de EQ no pior caso -91,9 dBc, THD+N do limitador -149 dB, reamostrador SINAD 102,9 a 125,9 dB. A comparação com gravações do Sonar real (CA5b) não foi feita | `cargo test -p ressoa-dsp` |
+| CA7 fallback | **Não testado** (exige desligar o fone). O código remonta o grafo quando o fone some (inclusive no exclusivo, por 1 s sem eventos) e volta ao preferido em até 5 s | |
+| CA8 falha segura | **Passou:** matar o motor, som de volta em 0,72 s; com o APO religado, motor e supervisor saem em ~5 s e restauram os padrões; Sonar aberto, o motor recusa (código 3) | teste manual com `Stop-Process` e chave do APO |
+| CA9 tempo real | **Passou ao vivo:** motor do perfil `rt-check` (`assert_no_alloc` em cada ciclo de áudio) atravessou troca de presets, ChatMix, EQ, mudo, tom e silêncio, mic abrindo e fechando, sem nenhuma alocação. A versão com E/S simulada não foi feita | `cargo build -p ressoa --profile rt-check --features rt-check` |
+| CA10 segurança | **Passou:** `cargo deny` (sem crates de rede, licenças e origens ok), `cargo audit` sem vulnerabilidades em 285 dependências, testes de entradas hostis do `ressoa-config`, DACL só do usuário nos objetos nomeados | `cargo deny check bans licenses sources`, `cargo audit` |
+| CA11 cópia única | **Indireto:** redireção do APO zerada nas 8 chaves e vigiada (sai com código 6 se voltar, testado) | `ressoa status` |
+| CA12 mic | **Passou em parte:** o mic de passagem abre quando alguém grava do "Sonar - Microphone" e fecha depois de 5 s sem ninguém; sinal da webcam chegou a -32 dBFS no mic virtual. O mic do PRO X 2 estava em mudo de hardware (zeros digitais), então o teste com Discord fica para você | `ressoa-bench share-test`, `ressoa-bench inlevel` |
+| CA13 instalação | **Passou:** `install` e `uninstall` reais, sem UAC; o `uninstall` restaurou os padrões, removeu chave Run, atalhos e pasta, e o auxiliar temporário se apagou | `ressoa install`, `ressoa uninstall` |
+| CA14 binário | **Passou:** `ressoa.exe` 1,05 MB (meta 6 MB); `ressoa-ui.exe` 6,9 MB | |
+| CA16 presets | **Passou:** 395 presets de canal, 331 de 338 jogos reais com arte (7 com cartão de iniciais), aplicar preset grava o nome e troca com crossfade | `cargo test -p ressoa-config`; revisão visual |
+
+Complexidade ciclomática: todas as funções ≤ 10 (`cargo run -p cyclomatic -- --max 10 crates tools`). Clippy `-D warnings`, `cargo fmt --check` e testes do workspace verdes.

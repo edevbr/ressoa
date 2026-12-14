@@ -1,14 +1,18 @@
 //! Engine status shared memory (`Local\Ressoa-<SID>-status`) and stop event (`Local\Ressoa-<SID>-stop`).
 //! The engine creates both with a user-only DACL; the UI and the CLI open them read-only / signal-only.
 use crate::security::{user_sid, UserOnly};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU32, Ordering};
 use windows::core::HSTRING;
-use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, INVALID_HANDLE_VALUE};
-use windows::Win32::System::Memory::{
-    CreateFileMappingW, MapViewOfFile, OpenFileMappingW, UnmapViewOfFile, FILE_MAP_READ, FILE_MAP_WRITE,
-    MEMORY_MAPPED_VIEW_ADDRESS, PAGE_READWRITE,
+use windows::Win32::Foundation::{
+    CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
 };
-use windows::Win32::System::Threading::{CreateEventW, OpenEventW, SetEvent, EVENT_MODIFY_STATE};
+use windows::Win32::System::Memory::{
+    CreateFileMappingW, MapViewOfFile, OpenFileMappingW, UnmapViewOfFile, FILE_MAP_READ,
+    FILE_MAP_WRITE, MEMORY_MAPPED_VIEW_ADDRESS, PAGE_READWRITE,
+};
+use windows::Win32::System::Threading::{
+    CreateEventW, OpenEventW, SetEvent, WaitForSingleObject, EVENT_MODIFY_STATE,
+};
 
 pub const MAGIC: u32 = 0x5253_534F;
 pub const VERSION: u32 = 1;
@@ -29,10 +33,10 @@ pub mod flags {
     pub const OUTPUT_EXCLUSIVE: u32 = 1;
     pub const MIC_ACTIVE: u32 = 2;
     pub const MIC_EXCLUSIVE: u32 = 4;
-    pub const SONAR_DETECTED: u32 = 8;
 }
 
-/// Shared layout. Counters only grow; text fields are UTF-16, NUL-terminated.
+/// Shared layout. Counters only grow; text fields are UTF-16, NUL-terminated, stored as atomics so the
+/// control thread can rewrite them while audio threads and readers hold `&Status`.
 #[repr(C)]
 pub struct Status {
     pub magic: u32,
@@ -49,19 +53,36 @@ pub struct Status {
     pub mic_overrun: AtomicU32,
     pub mic_late: AtomicU32,
     pub latency_us: AtomicU32,
-    pub output_name: [u16; 128],
-    pub message: [u16; 256],
+    pub output_name: [AtomicU16; 128],
+    pub message: [AtomicU16; 256],
 }
 
 const _: () = assert!(std::mem::size_of::<Status>() <= SIZE);
 
 fn name(kind: &str) -> crate::Result<HSTRING> {
-    Ok(HSTRING::from(format!("Local\\Ressoa-{}-{kind}", user_sid()?)))
+    Ok(HSTRING::from(format!(
+        "Local\\Ressoa-{}-{kind}",
+        user_sid()?
+    )))
 }
 
-pub fn read_text(field: &[u16]) -> String {
-    let end = field.iter().position(|&c| c == 0).unwrap_or(field.len());
-    String::from_utf16_lossy(&field[..end])
+/// Text of a status field (a torn read while the engine rewrites it is harmless: it is redrawn next poll).
+pub fn read_text(field: &[AtomicU16]) -> String {
+    let units: Vec<u16> = field
+        .iter()
+        .map(|c| c.load(Ordering::Relaxed))
+        .take_while(|&c| c != 0)
+        .collect();
+    String::from_utf16_lossy(&units)
+}
+
+fn write_text(field: &[AtomicU16], text: &str) {
+    let mut i = 0;
+    for c in text.encode_utf16().take(field.len() - 1) {
+        field[i].store(c, Ordering::Relaxed);
+        i += 1;
+    }
+    field[i].store(0, Ordering::Relaxed);
 }
 
 /// Engine side: owns the mapping and the stop event.
@@ -71,7 +92,7 @@ pub struct StatusWriter {
     pub stop_event: HANDLE,
 }
 
-// SAFETY: the view is shared memory accessed through atomics or by the single owner thread for text fields.
+// SAFETY: after `create`, the shared view is accessed only through atomics.
 unsafe impl Send for StatusWriter {}
 unsafe impl Sync for StatusWriter {}
 
@@ -86,7 +107,14 @@ impl StatusWriter {
         let sa = UserOnly::new()?;
         // SAFETY: anonymous (pagefile-backed) named mapping with a user-only DACL.
         let map = unsafe {
-            CreateFileMappingW(INVALID_HANDLE_VALUE, Some(&sa.attrs), PAGE_READWRITE, 0, SIZE as u32, &name("status")?)?
+            CreateFileMappingW(
+                INVALID_HANDLE_VALUE,
+                Some(&sa.attrs),
+                PAGE_READWRITE,
+                0,
+                SIZE as u32,
+                &name("status")?,
+            )?
         };
         // SAFETY: GetLastError right after the create call.
         if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
@@ -96,13 +124,26 @@ impl StatusWriter {
         }
         // SAFETY: mapping the whole object read-write.
         let view = unsafe { MapViewOfFile(map, FILE_MAP_WRITE | FILE_MAP_READ, 0, 0, SIZE) };
+        if view.Value.is_null() {
+            let e = windows::core::Error::from_thread();
+            // SAFETY: closing our handle to the mapping we just created.
+            unsafe { CloseHandle(map)? };
+            return Err(e);
+        }
         // SAFETY: event with the same DACL; manual reset so every waiter sees it.
         let stop_event = unsafe { CreateEventW(Some(&sa.attrs), true, false, &name("stop")?)? };
-        let w = StatusWriter { map, view, stop_event };
-        let s = w.status_mut();
-        s.magic = MAGIC;
-        s.version = VERSION;
-        s.pid = std::process::id();
+        let w = StatusWriter {
+            map,
+            view,
+            stop_event,
+        };
+        let p = w.raw();
+        // SAFETY: nobody else has the view yet (we just created the mapping).
+        unsafe {
+            (*p).magic = MAGIC;
+            (*p).version = VERSION;
+            (*p).pid = std::process::id();
+        }
         Ok(Created::Ok(w))
     }
 
@@ -111,9 +152,8 @@ impl StatusWriter {
         unsafe { &*(self.view.Value as *const Status) }
     }
 
-    fn status_mut(&self) -> &mut Status {
-        // SAFETY: only the owner thread writes the non-atomic text fields; readers tolerate torn text.
-        unsafe { &mut *(self.view.Value as *mut Status) }
+    fn raw(&self) -> *mut Status {
+        self.view.Value as *mut Status
     }
 
     pub fn set_state(&self, s: State) {
@@ -129,22 +169,25 @@ impl StatusWriter {
         }
     }
 
-    fn write_text(field: &mut [u16], text: &str) {
-        let n = field.len() - 1;
-        let mut i = 0;
-        for c in text.encode_utf16().take(n) {
-            field[i] = c;
-            i += 1;
-        }
-        field[i] = 0;
-    }
-
     pub fn set_output_name(&self, text: &str) {
-        Self::write_text(&mut self.status_mut().output_name, text);
+        write_text(&self.status().output_name, text);
     }
 
     pub fn set_message(&self, text: &str) {
-        Self::write_text(&mut self.status_mut().message, text);
+        write_text(&self.status().message, text);
+    }
+
+    /// Wait up to `ms` for the stop event; true when a stop was requested.
+    pub fn wait_stop(&self, ms: u32) -> bool {
+        // SAFETY: our own event handle, valid for the writer's lifetime.
+        unsafe { WaitForSingleObject(self.stop_event, ms) == WAIT_OBJECT_0 }
+    }
+}
+
+/// Add `n` to a status counter (relaxed; readers only display it).
+pub fn bump(counter: &AtomicU32, n: u32) {
+    if n > 0 {
+        counter.fetch_add(n, Ordering::Relaxed);
     }
 }
 
@@ -175,7 +218,9 @@ impl StatusReader {
         let view = unsafe { MapViewOfFile(map, FILE_MAP_READ, 0, 0, SIZE) };
         if view.Value.is_null() {
             // SAFETY: closing our handle.
-            unsafe { let _ = CloseHandle(map); }
+            unsafe {
+                let _ = CloseHandle(map);
+            }
             return None;
         }
         let r = StatusReader { map, view };

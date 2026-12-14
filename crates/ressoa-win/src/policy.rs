@@ -1,6 +1,6 @@
-//! Default audio endpoints through the undocumented `IPolicyConfig` (stable since Windows 7; same interface
-//! the SteelSeries Sonar backend uses). Only `SetDefaultEndpoint` is called; read-back goes through the
-//! documented `IMMDeviceEnumerator::GetDefaultAudioEndpoint`.
+//! Default audio endpoints and endpoint visibility through the undocumented `IPolicyConfig` (stable since
+//! Windows 7; same interface the SteelSeries Sonar backend uses). Only `SetDefaultEndpoint` and
+//! `SetEndpointVisibility` are called; read-back goes through the documented `IMMDeviceEnumerator`.
 use crate::devices::{default_id, Flow, Role};
 use windows::core::{interface, IUnknown, IUnknown_Vtbl, GUID, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
@@ -13,28 +13,84 @@ unsafe trait IPolicyConfig: IUnknown {
     fn get_device_format(&self, id: PCWSTR, default: i32, fmt: *mut *mut u8) -> HRESULT;
     fn reset_device_format(&self, id: PCWSTR) -> HRESULT;
     fn set_device_format(&self, id: PCWSTR, endpoint: *const u8, mix: *const u8) -> HRESULT;
-    fn get_processing_period(&self, id: PCWSTR, default: i32, def: *mut i64, min: *mut i64) -> HRESULT;
+    fn get_processing_period(
+        &self,
+        id: PCWSTR,
+        default: i32,
+        def: *mut i64,
+        min: *mut i64,
+    ) -> HRESULT;
     fn set_processing_period(&self, id: PCWSTR, period: *const i64) -> HRESULT;
     fn get_share_mode(&self, id: PCWSTR, mode: *mut u8) -> HRESULT;
     fn set_share_mode(&self, id: PCWSTR, mode: *const u8) -> HRESULT;
-    fn get_property_value(&self, id: PCWSTR, fx_store: i32, key: *const u8, value: *mut u8) -> HRESULT;
-    fn set_property_value(&self, id: PCWSTR, fx_store: i32, key: *const u8, value: *const u8) -> HRESULT;
+    fn get_property_value(
+        &self,
+        id: PCWSTR,
+        fx_store: i32,
+        key: *const u8,
+        value: *mut u8,
+    ) -> HRESULT;
+    fn set_property_value(
+        &self,
+        id: PCWSTR,
+        fx_store: i32,
+        key: *const u8,
+        value: *const u8,
+    ) -> HRESULT;
     fn set_default_endpoint(&self, id: PCWSTR, role: i32) -> HRESULT;
+    fn set_endpoint_visibility(&self, id: PCWSTR, visible: i32) -> HRESULT;
+}
+
+fn policy() -> crate::Result<IPolicyConfig> {
+    // SAFETY: standard COM activation of the policy client.
+    unsafe { CoCreateInstance(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL) }
+}
+
+/// Show (`visible`) the disabled, or hide the active, SteelSeries virtual endpoints whose role is in `roles`
+/// (render and capture). Returns how many changed. Sonar hides them all on a clean exit and hides the
+/// Media and Aux endpoints while those channels are off.
+pub fn set_virtual_visible(roles: &[u32], visible: bool) -> crate::Result<usize> {
+    let list = if visible {
+        crate::devices::list_disabled
+    } else {
+        crate::devices::list
+    };
+    let mut eps = list(Flow::Render)?;
+    eps.extend(list(Flow::Capture)?);
+    let pc = policy()?;
+    let mut n = 0;
+    for ep in eps
+        .iter()
+        .filter(|e| e.vad_role.is_some_and(|r| roles.contains(&r)))
+    {
+        let wid = HSTRING::from(ep.id.as_str());
+        // SAFETY: same interface as below; `SetEndpointVisibility` follows `SetDefaultEndpoint` in the vtable.
+        unsafe {
+            pc.set_endpoint_visibility(PCWSTR(wid.as_ptr()), visible as i32)
+                .ok()?
+        };
+        n += 1;
+    }
+    Ok(n)
 }
 
 /// Make `id` the default endpoint for `role`, then read it back.
 pub fn set_default(id: &str, flow: Flow, role: Role) -> crate::Result<()> {
     // SAFETY: undocumented but stable COM interface; vtable layout matches Windows 7..11 (Sonar and
-    // EarTrumpet use the same). Only `set_default_endpoint` is invoked.
+    // EarTrumpet use the same). Only `set_default_endpoint` and `set_endpoint_visibility` are invoked.
     unsafe {
-        let pc: IPolicyConfig = CoCreateInstance(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL)?;
+        let pc = policy()?;
         let wid = HSTRING::from(id);
-        pc.set_default_endpoint(PCWSTR(wid.as_ptr()), role.raw().0).ok()?;
+        pc.set_default_endpoint(PCWSTR(wid.as_ptr()), role.raw().0)
+            .ok()?;
     }
     if default_id(flow, role)? == id {
         Ok(())
     } else {
-        Err(windows::core::Error::new(HRESULT(0x8000_4005u32 as i32), "default endpoint read-back mismatch"))
+        Err(windows::core::Error::new(
+            HRESULT(0x8000_4005u32 as i32),
+            "default endpoint read-back mismatch",
+        ))
     }
 }
 
@@ -56,14 +112,4 @@ pub fn read_defaults() -> crate::Result<Defaults> {
         capture_console: default_id(Flow::Capture, Role::Console)?,
         capture_communications: default_id(Flow::Capture, Role::Communications)?,
     })
-}
-
-/// Apply a full snapshot (used to restore the physical defaults on exit or crash).
-pub fn apply_defaults(d: &Defaults) -> crate::Result<()> {
-    set_default(&d.render_console, Flow::Render, Role::Console)?;
-    set_default(&d.render_multimedia, Flow::Render, Role::Multimedia)?;
-    set_default(&d.render_communications, Flow::Render, Role::Communications)?;
-    set_default(&d.capture_console, Flow::Capture, Role::Console)?;
-    set_default(&d.capture_communications, Flow::Capture, Role::Communications)?;
-    Ok(())
 }
