@@ -30,6 +30,9 @@ Comandos:
   status                      mostra o estado do motor
   set <caminho> <valor>       altera a configuração (ex.: channels.game.sound.bass_db 3)
   preset <canal> <nome>       aplica um preset ao canal (game, chat, media ou aux)
+  mic-preset                  lista os presets de microfone (cadeia de voz do G HUB)
+  mic-preset <nome>           aplica um preset de microfone
+  mic-preset importar-ghub    traz os presets de microfone do G HUB instalado
   output <id ou nome>         escolhe o dispositivo de saída (fone) preferido
   import <configs.json>       importa os presets do Sonar
   restore-defaults            devolve os padrões de áudio do Windows aos dispositivos físicos

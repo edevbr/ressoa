@@ -1,10 +1,13 @@
 //! Nada aloca depois de `new`: `process` de Chain, Crossfade, Ramp, Limiter, Resampler (e barrier, Drift,
-//! ChatMix) rodam sob um alocador global que conta alocações da thread do teste. Arquivo próprio porque o
+//! ChatMix, a cadeia de voz) rodam sob um alocador global que conta alocações da thread do teste. Arquivo próprio porque o
 //! `#[global_allocator]` vale para o binário inteiro.
 
 mod common;
 
 use common::{sine, FS};
+use ressoa_dsp::voice::{
+    Compressor, Ducker, Gate, HardLimiter, NoiseReduction, Params, VoiceChain,
+};
 use ressoa_dsp::{
     barrier, chatmix_gains, Band, Chain, Crossfade, Drift, Kind, Limiter, Ramp, Resampler,
 };
@@ -156,4 +159,75 @@ fn process_never_allocates() {
     // a segunda troca ficou pendente atrás da primeira (ou foi recolhida): nada foi perdido nem vazou
     assert!(!retired.is_empty());
     assert!(discarded.len() + retired.len() <= 2);
+}
+
+#[test]
+fn voice_chain_never_allocates() {
+    let duck = |frequency_hz| Ducker {
+        frequency_hz,
+        width_q: 2.0,
+        threshold_db: -30.0,
+        max_attenuation_db: -20.0,
+        attack_ms: 2.0,
+        release_ms: 100.0,
+    };
+    let eq = |f0, gain_db| Band {
+        kind: Kind::Peaking,
+        f0,
+        gain_db,
+        q: 1.0,
+    };
+    let params = Params {
+        input_gain: 1.2,
+        high_pass_hz: Some(80.0),
+        de_popper: Some(duck(150.0)),
+        noise_reduction: Some(NoiseReduction {
+            sensitivity_db: 15.0,
+            bias: 1.5,
+            max_attenuation_db: -20.0,
+            release_ms: 200.0,
+        }),
+        gate: Some(Gate {
+            threshold_db: -50.0,
+            max_attenuation_db: -20.0,
+            attack_ms: 5.0,
+            hold_ms: 50.0,
+            release_ms: 200.0,
+        }),
+        compressor: Some(Compressor {
+            threshold_db: -20.0,
+            ratio: 4.0,
+            pre_gain_db: 3.0,
+            post_gain_db: 3.0,
+            attack_ms: 5.0,
+            release_ms: 100.0,
+        }),
+        eq: Some([eq(200.0, 3.0), eq(1000.0, -3.0), eq(5000.0, 3.0)]),
+        de_esser: Some(duck(5000.0)),
+        limiter: Some(HardLimiter {
+            boost_db: 6.0,
+            attack_ms: 2.5,
+            release_ms: 200.0,
+        }),
+    };
+    let mut voice = VoiceChain::new(FS, &params).expect("cadeia completa");
+    let loud = sine(150.0, 0.6, FS, 480);
+    let quiet = sine(5000.0, 0.001, FS, 480);
+    let mut work = vec![0.0f32; 480];
+    // aquecimento: primeiro bloco fora da contagem
+    work.copy_from_slice(&loud);
+    voice.process(&mut work);
+    let before = allocations();
+    for k in 0..400 {
+        work.copy_from_slice(if k % 20 < 5 { &loud } else { &quiet });
+        voice.process(&mut work);
+        std::hint::black_box(&work);
+    }
+    let after = allocations();
+    assert_eq!(
+        after - before,
+        0,
+        "a cadeia de voz alocou {} vez(es)",
+        after - before
+    );
 }

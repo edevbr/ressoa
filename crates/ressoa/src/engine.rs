@@ -1,13 +1,14 @@
 //! Engine control thread (T0): preflight, graph build, config hot reload, channel mute, mic gating,
 //! Windows defaults, coexistence watch and rebuild on device failure. The audio itself runs in `rt`.
 use crate::rt::{self, Lane, Mic, MicShared, Output, Shared, Source, ToRt, FS, MAX_FRAMES};
-use crate::{checks, defaults, log};
-use ressoa_config::{paths, store, ChannelId, Config, FilterKind, Input, Sound};
+use crate::{checks, defaults, guard, log, names, voice};
+use ressoa_config::{paths, store, ChannelId, Config, FilterKind, Input, Sound, Spatial};
 use ressoa_dsp::chain::Chain;
 use ressoa_dsp::limiter::Limiter;
 use ressoa_dsp::xfade::Ramp;
 use ressoa_dsp::{boosts, mix::chatmix_gains, Band, Kind};
 use ressoa_win::devices::{find_virtual, pick_physical, Flow, ROLE_MIC};
+use ressoa_win::notify::DefaultWatcher;
 use ressoa_win::sessions;
 use ressoa_win::status::{flags, Created, State, StatusWriter};
 use ressoa_win::stream::{self, Capture, KeepAlive, Mode, Render};
@@ -51,6 +52,33 @@ pub fn chain(s: &Sound) -> Box<Chain> {
             .filter(|b| b.gain_db != 0.0),
     );
     Box::new(Chain::new(2, FS, &bands, s.gain_db))
+}
+
+/// Som espacial de uma faixa: o 7.1 virtual vale só no Jogo (único canal 7.1); o Super Stereo, em todas.
+pub fn lane_spatial(id: ChannelId, cfg: &Config) -> Spatial {
+    Spatial {
+        surround: cfg.output.spatial.surround && id == ChannelId::Game,
+        super_stereo: cfg.output.spatial.super_stereo,
+    }
+}
+
+/// Registra a mudança de `output.spatial` com a causa (a configuração salva).
+fn log_spatial(old: &Spatial, new: &Spatial) {
+    let state = |on: bool| if on { "ligado" } else { "desligado" };
+    if old.surround != new.surround {
+        let msg = format!(
+            "configuração salva: 7.1 virtual {} (output.spatial.surround)",
+            state(new.surround)
+        );
+        log::warn(&msg);
+    }
+    if old.super_stereo != new.super_stereo {
+        let msg = format!(
+            "configuração salva: Super Stereo {} (output.spatial.super_stereo)",
+            state(new.super_stereo)
+        );
+        log::warn(&msg);
+    }
 }
 
 /// Linear gain of a channel: mute, the ChatMix balance (Game and Chat only) and the channel boost.
@@ -117,8 +145,9 @@ fn open_lane(
         .map_err(|e| format!("{}: {e}", id.label()))?;
     let volume = Volume::open(&ep.id).map_err(|e| format!("{}: {e}", id.label()))?;
     let muted = volume.get().map(|v| v.1).unwrap_or(false);
-    let src = Source::new(cap);
-    let lane = Lane::new(src, chain(&ch.sound), lane_gain(id, muted, cfg), target);
+    let src = Source::new(cap, id == ChannelId::Game);
+    let fx = lane_spatial(id, cfg);
+    let lane = Lane::new(src, chain(&ch.sound), lane_gain(id, muted, cfg), target, fx);
     Ok(Some((
         lane,
         LaneInfo {
@@ -207,6 +236,10 @@ struct Control<'w> {
     mic_idle: u32,
     /// Mic ticks to wait before trying the mic relay again after it failed or could not open.
     mic_hold: u32,
+    /// Told by Windows when a default device changes (`None`: not available, polled instead).
+    watch: Option<DefaultWatcher>,
+    /// Headset and microphone (friendly names) the virtual endpoint names were last set for in this graph.
+    named: Option<(String, Option<String>)>,
 }
 
 fn mtime() -> Option<SystemTime> {
@@ -215,10 +248,26 @@ fn mtime() -> Option<SystemTime> {
         .ok()
 }
 
+/// The default-device watcher; without it (registration failed) the defaults are checked every 5 s.
+fn watcher() -> Option<DefaultWatcher> {
+    DefaultWatcher::start()
+        .inspect_err(|e| {
+            log::warn(&format!(
+                "aviso de troca do padrão do Windows indisponível ({e}); verificando a cada 5 s"
+            ));
+        })
+        .ok()
+}
+
 /// Same devices and channel set (a change here needs a rebuild; anything else is hot).
 fn same_graph(a: &Config, b: &Config) -> bool {
     let enabled = |c: &Config| ChannelId::ALL.map(|id| c.channels.get(id).enabled);
-    a.output == b.output && enabled(a) == enabled(b)
+    // `output.spatial` é aplicado a quente (`ToRt::Spatial`), o resto da saída exige reconstruir.
+    let cold = |c: &Config| ressoa_config::Output {
+        spatial: Spatial::default(),
+        ..c.output.clone()
+    };
+    cold(a) == cold(b) && enabled(a) == enabled(b)
 }
 
 fn open_mic(cfg: &Config) -> Result<Option<Mic>, String> {
@@ -238,7 +287,13 @@ fn open_mic(cfg: &Config) -> Result<Option<Mic>, String> {
     .map_err(|e| e.to_string())?;
     let cap = Capture::open_input(&phys.id, r.format.rate, 1, MIC_BUFFER_HNS, true)
         .map_err(|e| e.to_string())?;
-    Ok(Some(Mic::new(cap, r)))
+    let rate = f64::from(r.format.rate);
+    let chain = voice::chain(&cfg.input.voice, rate);
+    if let Some(c) = &chain {
+        let preset = cfg.input.voice_preset.as_deref();
+        log::warn(&voice::started_line(preset, c, rate));
+    }
+    Ok(Some(Mic::new(cap, r, chain)))
 }
 
 /// Someone records from "Sonar - Microphone" (capture id looked up once per graph).
@@ -257,6 +312,8 @@ impl<'w> Control<'w> {
             tick: 0,
             mic_idle: 0,
             mic_hold: 0,
+            watch: watcher(),
+            named: None,
         };
         c.load();
         c
@@ -291,6 +348,7 @@ impl<'w> Control<'w> {
     fn reload(&mut self, lanes: &[LaneInfo], tx: &mut rtrb::Producer<ToRt>) -> bool {
         let old = self.cfg.clone();
         self.load();
+        log_spatial(&old.output.spatial, &self.cfg.output.spatial);
         if !same_graph(&old, &self.cfg) {
             return false;
         }
@@ -303,6 +361,10 @@ impl<'w> Control<'w> {
                 let _ = tx.push(ToRt::Chain(i, chain(b)));
             }
             let _ = tx.push(ToRt::Gain(i, lane_gain(l.id, l.muted, &self.cfg)));
+            let (fa, fb) = (lane_spatial(l.id, &old), lane_spatial(l.id, &self.cfg));
+            if fa != fb {
+                let _ = tx.push(ToRt::Spatial(i, fb));
+            }
         }
         true
     }
@@ -357,16 +419,80 @@ impl<'w> Control<'w> {
             Ok(()) => self.pointed = true,
             Err(e) => log::warn(&format!("padrões do Windows: {e}")),
         }
+        // The defaults just moved (or did not): check them against what this graph holds.
+        if let Some(watch) = &self.watch {
+            watch.raise();
+        }
         if first {
             let _ = store::backup(&paths::config_file());
         }
         self.w.set_state(State::Running);
+    }
+
+    /// A default device changed, or the defaults were just pointed for a new graph. Without the notification the
+    /// defaults are checked every 5 s.
+    fn defaults_changed(&self) -> bool {
+        self.watch
+            .as_ref()
+            .map_or_else(|| self.tick.is_multiple_of(20), DefaultWatcher::take)
+    }
+
+    /// Send a default that Windows pointed at a device the engine holds back to the virtual endpoint (CA1).
+    /// Only once the defaults are pointed: the first pass saves the physical ones.
+    fn guard_defaults(&self, g: &GraphInfo) {
+        if !self.pointed || !self.defaults_changed() {
+            return;
+        }
+        let held = g.output_exclusive.then_some(g.output_id.as_str());
+        if let Err(e) = guard::enforce(&self.cfg, held) {
+            log::warn(&format!("padrões do Windows: {e}"));
+        }
+    }
+
+    /// Name the virtual endpoints after the headset and the microphone in use (CA2): on the first tick of each
+    /// graph, then whenever either changes (checked every 5 s).
+    fn sync_names(&mut self, g: &GraphInfo) {
+        if !self.pointed || (self.named.is_some() && !self.tick.is_multiple_of(20)) {
+            return;
+        }
+        let mic = self
+            .cfg
+            .input
+            .enabled
+            .then(|| pick_physical(Flow::Capture, &self.cfg.input.priority).ok())
+            .flatten()
+            .flatten()
+            .map(|e| e.name);
+        let first = self.named.is_none();
+        let now = (g.output_name.clone(), mic);
+        if self.named.as_ref() == Some(&now) {
+            return;
+        }
+        match names::sync(&now.0, now.1.as_deref()) {
+            Ok(0) => {}
+            Ok(n) => log::warn(&format!(
+                "{n} endpoints virtuais renomeados para o fone \"{}\" e o microfone \"{}\" ({})",
+                names::short_name(&now.0),
+                now.1.as_deref().map_or("", names::short_name),
+                if first {
+                    "início do grafo de áudio"
+                } else {
+                    "o fone ou o microfone ativo mudou"
+                }
+            )),
+            Err(e) => log::warn(&format!("nomes dos endpoints virtuais: {e}")),
+        }
+        self.named = Some(now);
     }
 }
 
 /// What the control loop keeps about the running graph.
 struct GraphInfo {
     output_id: String,
+    /// Friendly name of the output, the base of the virtual endpoint names.
+    output_name: String,
+    /// The output is open in exclusive mode: Windows must not keep it as a default device.
+    output_exclusive: bool,
     master: Option<Volume>,
     /// "Sonar - Microphone" capture endpoint, whose sessions gate the mic relay.
     mic_capture: Option<String>,
@@ -503,6 +629,8 @@ impl<'w> Control<'w> {
         if self.better_output(&run.info) {
             return Some(Exit::Rebuild);
         }
+        self.guard_defaults(&run.info);
+        self.sync_names(&run.info);
         self.poll_mutes(&mut run.lanes, &mut run.tx);
         self.poll_master(&run.info, &mut run.tx);
         if self.tick.is_multiple_of(4) {
@@ -515,14 +643,12 @@ impl<'w> Control<'w> {
         let Graph {
             output,
             output_id,
+            output_name,
             lanes,
             master,
-            ..
         } = g;
-        self.w.set_flag(
-            flags::OUTPUT_EXCLUSIVE,
-            output.render.mode == Mode::Exclusive,
-        );
+        let output_exclusive = output.render.mode == Mode::Exclusive;
+        self.w.set_flag(flags::OUTPUT_EXCLUSIVE, output_exclusive);
         let (tx, mut rx) = RingBuffer::<ToRt>::new(64);
         let (mut rtx, retired) = RingBuffer::<Box<Chain>>::new(64);
         let shared = Shared::default();
@@ -537,6 +663,8 @@ impl<'w> Control<'w> {
                 .map(|e| e.id);
             let info = GraphInfo {
                 output_id,
+                output_name,
+                output_exclusive,
                 master,
                 mic_capture,
             };
@@ -624,6 +752,7 @@ fn control(w: &StatusWriter) -> i32 {
     let mut backoff = 0usize;
     loop {
         w.set_state(State::Starting);
+        c.named = None;
         sync_virtual_endpoints(&c.cfg);
         match Graph::build(&c.cfg) {
             Ok(g) => {
@@ -713,5 +842,29 @@ mod tests {
         let mut c = a.clone();
         c.channels.media.enabled = !a.channels.media.enabled;
         assert!(!same_graph(&a, &c));
+    }
+
+    #[test]
+    fn spatial_is_applied_hot_and_the_surround_only_reaches_the_game_lane() {
+        let a = Config::default();
+        assert_eq!(lane_spatial(ChannelId::Game, &a), Spatial::default());
+        let mut b = a.clone();
+        b.output.spatial.surround = true;
+        b.output.spatial.super_stereo = true;
+        assert!(
+            same_graph(&a, &b),
+            "ligar o som espacial não reconstrói o grafo"
+        );
+        let game = lane_spatial(ChannelId::Game, &b);
+        assert!(game.surround && game.super_stereo);
+        for id in [ChannelId::Chat, ChannelId::Media, ChannelId::Aux] {
+            let fx = lane_spatial(id, &b);
+            assert!(!fx.surround && fx.super_stereo, "{id:?}");
+        }
+        b.output.latency_ms += 1.0;
+        assert!(
+            !same_graph(&a, &b),
+            "mas o resto da saída continua exigindo"
+        );
     }
 }

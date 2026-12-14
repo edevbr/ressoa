@@ -6,7 +6,7 @@ use crate::model::{Channel, ChannelId, Config, EqBand, Sound, EQ_BANDS};
 pub const MAX_ENDPOINT_ID_CHARS: usize = 256;
 pub const MAX_ENDPOINT_IDS: usize = 16;
 
-type Range = (f64, f64);
+pub(crate) type Range = (f64, f64);
 
 const GAIN_DB: Range = (0.0, 12.0);
 const BOOST_DB: Range = (-12.0, 12.0);
@@ -31,9 +31,17 @@ pub fn validate(c: &Config) -> Result<(), Vec<String>> {
     check_ids(&mut errs, "input.priority", &c.input.priority);
     check_range(&mut errs, "chatmix.balance", c.chatmix.balance, BALANCE);
     check_range(&mut errs, "input.boost", c.input.boost, VOLUME_BOOST);
+    crate::voice::validate(&mut errs, "input.voice", &c.input.voice);
     for id in ChannelId::ALL {
         check_channel(&mut errs, id, c.channels.get(id));
     }
+    finish(errs)
+}
+
+/// Checks the numbers of a voice chain (a preset's, before it is applied). Paths start at `voice`.
+pub fn validate_voice(v: &crate::voice::VoiceSettings) -> Result<(), Vec<String>> {
+    let mut errs = Vec::new();
+    crate::voice::validate(&mut errs, "voice", v);
     finish(errs)
 }
 
@@ -72,7 +80,7 @@ fn num(v: f64) -> String {
     v.to_string().replace('.', ",")
 }
 
-fn check_range(errs: &mut Vec<String>, path: &str, v: f64, (lo, hi): Range) {
+pub(crate) fn check_range(errs: &mut Vec<String>, path: &str, v: f64, (lo, hi): Range) {
     if !v.is_finite() {
         errs.push(format!("{path}: {v} não é um número finito"));
     } else if v < lo || v > hi {

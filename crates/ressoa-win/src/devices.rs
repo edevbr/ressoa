@@ -1,7 +1,9 @@
 //! Audio endpoint enumeration and lookup (by id, by SteelSeries virtual-device role, defaults).
 use crate::com::take_pwstr;
 use windows::core::{GUID, HSTRING};
-use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
+use windows::Win32::Devices::FunctionDiscovery::{
+    PKEY_Device_DeviceDesc, PKEY_Device_FriendlyName,
+};
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::Media::Audio::{
     eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice,
@@ -77,6 +79,19 @@ pub fn enumerator() -> crate::Result<IMMDeviceEnumerator> {
 pub fn device(id: &str) -> crate::Result<IMMDevice> {
     // SAFETY: COM call with a valid HSTRING.
     unsafe { enumerator()?.GetDevice(&HSTRING::from(id)) }
+}
+
+/// `PKEY_Device_DeviceDesc` of an endpoint: its own name, the part of the friendly name before the adapter name
+/// ("Speakers" in "Speakers (PRO X 2 LIGHTSPEED)"). Works for hidden endpoints too.
+pub fn device_desc(id: &str) -> crate::Result<String> {
+    // SAFETY: COM calls on a live IMMDevice; the PROPVARIANT is cleared when it drops, the string freed here.
+    unsafe {
+        let store = device(id)?.OpenPropertyStore(STGM_READ)?;
+        let desc: PROPVARIANT = store.GetValue(&PKEY_Device_DeviceDesc)?;
+        Ok(PropVariantToStringAlloc(&desc)
+            .map(take_pwstr)
+            .unwrap_or_default())
+    }
 }
 
 fn read_endpoint(dev: &IMMDevice, flow: Flow) -> crate::Result<Endpoint> {

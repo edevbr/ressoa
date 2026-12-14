@@ -1,19 +1,21 @@
 //! Windows default endpoints: point them at the Sonar virtual endpoints and restore the user's physical
-//! defaults (state kept in `%LOCALAPPDATA%\Ressoa\state.toml`). Owner: supervisor/CLI task.
+//! defaults (state kept in `%LOCALAPPDATA%\Ressoa\state.toml`, together with the original names of the virtual
+//! endpoints, see `names`). Owner: supervisor/CLI task.
 //!
 //! The five default slots are handled as arrays in [`SLOTS`] order. `running` is an empty marker file that exists
 //! from the moment the defaults are pointed until they are restored; only the supervisor reads it.
 
+use crate::names;
 use ressoa_config::{paths, store, ChannelId, Config};
 use ressoa_win::devices::{self, Flow, Role};
 use ressoa_win::{com, policy};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
 
 /// Windows slots in the order of `policy::Defaults`.
-const SLOTS: [(Flow, Role); 5] = [
+pub const SLOTS: [(Flow, Role); 5] = [
     (Flow::Render, Role::Console),
     (Flow::Render, Role::Multimedia),
     (Flow::Render, Role::Communications),
@@ -27,14 +29,25 @@ const STATE_KEYS: [&str; 5] = [
     "capture_console",
     "capture_communications",
 ];
-/// The state file only holds a few ids; anything bigger is not ours.
-const MAX_STATE_BYTES: u64 = 4096;
+/// Table of `state.toml` with the original name of each renamed endpoint, by endpoint id.
+const NAMES_KEY: &str = "names";
+/// The state file only holds a few ids and names; anything bigger is not ours.
+const MAX_STATE_BYTES: u64 = 16 * 1024;
 
 type Slots = [String; 5];
 /// Per slot: the virtual endpoint to point at, `None` = the slot belongs to the physical device.
 type Wanted = [Option<String>; 5];
 /// Slots to change, each with its new id (`None` = nothing physical is available).
 type Steps = Vec<(usize, Option<String>)>;
+
+/// Content of `state.toml`.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct State {
+    /// Physical defaults remembered for `restore`, in `SLOTS` order ("" = none).
+    pub slots: Slots,
+    /// Endpoint id to its `PKEY_Device_DeviceDesc` before Ressoa renamed it.
+    pub names: BTreeMap<String, String>,
+}
 
 /// What the planner knows about this machine.
 struct World {
@@ -71,22 +84,34 @@ pub fn point_to_virtual(cfg: &Config) -> Result<(), String> {
     let want = virtual_targets(cfg)?;
     let mut world = read_world(cfg)?;
     world.saved = remember(&world.saved, &world.current, &world.virtuals);
-    fs::write(state_file(), format_state(&world.saved))
-        .map_err(|e| format!("falha ao gravar o estado dos padrões: {e}"))?;
+    save_state(&State {
+        slots: world.saved.clone(),
+        names: load_state().names,
+    })?;
     fs::write(marker_file(), "")
         .map_err(|e| format!("falha ao gravar a marca de execução: {e}"))?;
     apply(plan(&world, &want)).map_err(|e| format!("falha ao apontar os padrões do Windows: {e}"))
 }
 
-/// Re-apply the saved physical defaults and delete the `running` marker. Works with the engine dead.
+/// Re-apply the saved physical defaults, give the virtual endpoints their original names back and delete the
+/// `running` marker. Works with the engine dead.
 /// Only slots that currently point at a virtual endpoint change, so a device the user picked meanwhile is kept.
 /// The saved id wins when that device is active; otherwise `output.priority` / `input.priority` decide.
 pub fn restore() -> Result<(), String> {
     let _ = com::init_mta();
     let cfg = store::load(&paths::config_file()).config;
+    let names_left = names::restore(&load_state().names);
     apply(plan(&read_world(&cfg)?, &Wanted::default()))
         .map_err(|e| format!("falha ao restaurar os padrões do Windows: {e}"))?;
-    let _ = fs::remove_file(state_file());
+    // A name that could not be put back keeps its original in the state, for the next restore.
+    if names_left.is_empty() {
+        let _ = fs::remove_file(state_file());
+    } else {
+        let _ = save_state(&State {
+            names: names_left,
+            ..State::default()
+        });
+    }
     let _ = fs::remove_file(marker_file());
     Ok(())
 }
@@ -103,22 +128,28 @@ fn marker_file() -> PathBuf {
     paths::data_dir().join("running")
 }
 
-fn read_world(cfg: &Config) -> Result<World, String> {
+/// Where the five slots point now, in `SLOTS` order.
+pub fn current_slots() -> Result<Slots, String> {
     let d = policy::read_defaults().map_err(err)?;
+    Ok([
+        d.render_console,
+        d.render_multimedia,
+        d.render_communications,
+        d.capture_console,
+        d.capture_communications,
+    ])
+}
+
+fn read_world(cfg: &Config) -> Result<World, String> {
+    let current = current_slots()?;
     let (virtuals, usable) = endpoint_ids()?;
     let fallback = [
         devices::pick_physical(Flow::Render, &cfg.output.priority).map_err(err)?,
         devices::pick_physical(Flow::Capture, &cfg.input.priority).map_err(err)?,
     ];
     Ok(World {
-        current: [
-            d.render_console,
-            d.render_multimedia,
-            d.render_communications,
-            d.capture_console,
-            d.capture_communications,
-        ],
-        saved: load_state(),
+        current,
+        saved: load_state().slots,
         virtuals,
         usable,
         fallback: fallback.map(|e| e.map(|e| e.id)),
@@ -136,7 +167,7 @@ fn virtual_id(on: bool, flow: Flow, role: u32, label: &str) -> Result<Option<Str
 }
 
 /// Virtual endpoint per slot for the channels that are on, in `SLOTS` order.
-fn virtual_targets(cfg: &Config) -> Result<Wanted, String> {
+pub fn virtual_targets(cfg: &Config) -> Result<Wanted, String> {
     let [game, chat, mic] = routing(cfg);
     let game = virtual_id(game, Flow::Render, ChannelId::Game.vad_role(), "Game")?;
     let chat = virtual_id(chat, Flow::Render, ChannelId::Chat.vad_role(), "Chat")?;
@@ -217,35 +248,72 @@ fn apply(steps: Steps) -> Result<(), String> {
     failure.map_or(Ok(()), Err)
 }
 
-fn format_state(slots: &Slots) -> String {
-    STATE_KEYS
+fn format_state(state: &State) -> String {
+    let mut table = toml::Table::new();
+    for (key, id) in STATE_KEYS
         .iter()
-        .zip(slots)
+        .zip(&state.slots)
         .filter(|(_, id)| !id.is_empty())
-        .map(|(key, id)| format!("{key} = \"{id}\"\n"))
-        .collect()
+    {
+        table.insert((*key).to_string(), toml::Value::String(id.clone()));
+    }
+    if !state.names.is_empty() {
+        let names = state
+            .names
+            .iter()
+            .map(|(id, name)| (id.clone(), toml::Value::String(name.clone())))
+            .collect();
+        table.insert(NAMES_KEY.to_string(), toml::Value::Table(names));
+    }
+    table.to_string()
 }
 
-/// Reads `key = "id"` lines; a missing, oversized or malformed file counts as empty (the fallback covers it).
-fn load_state() -> Slots {
+/// A missing, oversized or malformed file counts as empty (the fallback covers it).
+pub fn load_state() -> State {
     let mut text = String::new();
     let read = fs::File::open(state_file())
         .and_then(|f| f.take(MAX_STATE_BYTES).read_to_string(&mut text));
     if read.is_err() {
-        return Slots::default();
+        return State::default();
     }
     parse_state(&text)
 }
 
-fn parse_state(text: &str) -> Slots {
-    let mut slots = Slots::default();
-    for (key, value) in text.lines().filter_map(|l| l.split_once('=')) {
-        let id = value.trim().trim_matches('"');
-        if let Some(i) = STATE_KEYS.iter().position(|k| *k == key.trim()) {
-            slots[i] = id.to_string();
-        }
+fn parse_state(text: &str) -> State {
+    let Ok(table) = text.parse::<toml::Table>() else {
+        return State::default();
+    };
+    let text_of = |v: &toml::Value| v.as_str().map(str::to_string);
+    let names = table.get(NAMES_KEY).and_then(toml::Value::as_table);
+    State {
+        slots: std::array::from_fn(|i| {
+            table
+                .get(STATE_KEYS[i])
+                .and_then(text_of)
+                .unwrap_or_default()
+        }),
+        names: names
+            .into_iter()
+            .flatten()
+            .filter_map(|(id, name)| Some((id.clone(), text_of(name)?)))
+            .collect(),
     }
-    slots
+}
+
+/// Writes through a temporary file: the original endpoint names must not be lost to a torn write.
+pub fn save_state(state: &State) -> Result<(), String> {
+    let (file, tmp) = (state_file(), state_file().with_extension("toml.tmp"));
+    fs::write(&tmp, format_state(state))
+        .and_then(|()| fs::rename(&tmp, file))
+        .map_err(|e| format!("falha ao gravar o estado dos padrões: {e}"))
+}
+
+/// The default the user picked and the engine sent back to a virtual endpoint (the guard, spec CA1) is the one
+/// `restore` must give back, so it replaces the one saved for that slot.
+pub fn remember_choice(slot: usize, id: &str) -> Result<(), String> {
+    let mut state = load_state();
+    state.slots[slot] = id.to_string();
+    save_state(&state)
 }
 
 #[cfg(test)]
@@ -293,22 +361,56 @@ mod tests {
         assert!(clean.iter().all(|id| !virtuals.contains(id)));
     }
 
+    fn state_with(slots: [&str; 5], names: &[(&str, &str)]) -> State {
+        State {
+            slots: ids(slots),
+            names: names
+                .iter()
+                .map(|(id, name)| (id.to_string(), name.to_string()))
+                .collect(),
+        }
+    }
+
     #[test]
-    fn state_file_round_trips_and_skips_unknown_ids() {
-        let state = ids([
-            "{0.0.0.00000000}.{a-b}",
-            "",
-            "x",
-            "",
-            "{0.0.1.00000000}.{c}",
-        ]);
+    fn state_file_round_trips_ids_and_original_names() {
+        let state = state_with(
+            [
+                "{0.0.0.00000000}.{a-b}",
+                "",
+                "x",
+                "",
+                "{0.0.1.00000000}.{c}",
+            ],
+            &[
+                ("{0.0.0.00000000}.{game}", "SteelSeries Sonar - Gaming"),
+                ("{0.0.1.00000000}.{mic}", "Mic \"raro\" \\ com aspas"),
+            ],
+        );
         let text = format_state(&state);
-        assert_eq!(text.lines().count(), 3);
+        assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 5);
         assert_eq!(parse_state(&text), state);
+        let ids_only = state_with(["a", "", "", "", ""], &[]);
+        assert!(!format_state(&ids_only).contains("names"));
+        assert_eq!(parse_state(&format_state(&ids_only)), ids_only);
+    }
+
+    #[test]
+    fn a_state_file_from_before_the_names_still_loads() {
+        let old = "render_console = \"hp\"\ncapture_console = \"mic\"\n";
+        assert_eq!(parse_state(old), state_with(["hp", "", "", "mic", ""], &[]));
+    }
+
+    #[test]
+    fn unknown_keys_and_a_malformed_state_count_as_empty() {
+        assert_eq!(
+            parse_state("foo = \"x\"\nnames = 3\nrender_console = 7\n"),
+            State::default()
+        );
         assert_eq!(
             parse_state("lixo\nfoo = \"x\"\n\n= \"y\"\n"),
-            Slots::default()
+            State::default()
         );
+        assert_eq!(parse_state(""), State::default());
     }
 
     fn world(current: [&str; 5], saved: [&str; 5]) -> World {

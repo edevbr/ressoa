@@ -1,9 +1,15 @@
-//! Default audio endpoints and endpoint visibility through the undocumented `IPolicyConfig` (stable since
-//! Windows 7; same interface the SteelSeries Sonar backend uses). Only `SetDefaultEndpoint` and
-//! `SetEndpointVisibility` are called; read-back goes through the documented `IMMDeviceEnumerator`.
+//! Default audio endpoints, endpoint visibility and endpoint names through the undocumented `IPolicyConfig`
+//! (stable since Windows 7; same interface the SteelSeries Sonar backend uses). Only `SetDefaultEndpoint`,
+//! `SetEndpointVisibility` and `SetPropertyValue` (the endpoint description) are called; read-back goes through
+//! the documented `IMMDeviceEnumerator`.
 use crate::devices::{default_id, Flow, Role};
 use windows::core::{interface, IUnknown, IUnknown_Vtbl, GUID, HRESULT, HSTRING, PCWSTR};
+use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_DeviceDesc;
+use windows::Win32::Foundation::PROPERTYKEY;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
+use windows::Win32::System::Variant::VT_LPWSTR;
+use windows::Win32::UI::Shell::SHStrDupW;
 
 const CLSID_POLICY_CONFIG_CLIENT: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
 
@@ -91,6 +97,29 @@ pub fn set_default(id: &str, flow: Flow, role: Role) -> crate::Result<()> {
             HRESULT(0x8000_4005u32 as i32),
             "default endpoint read-back mismatch",
         ))
+    }
+}
+
+/// Rename an endpoint: sets `PKEY_Device_DeviceDesc`, the part of the friendly name before the adapter name.
+/// Works without administrator rights; `name` must not be empty.
+pub fn set_device_desc(id: &str, name: &str) -> crate::Result<()> {
+    let (wid, wname) = (HSTRING::from(id), HSTRING::from(name));
+    // SAFETY: same interface as above. The PROPVARIANT owns a CoTaskMem copy of the name (VT_LPWSTR) that
+    // `PropVariantClear` frees when it drops; the key and the variant outlive the call.
+    unsafe {
+        let mut value = PROPVARIANT::default();
+        let raw = &mut *value.Anonymous.Anonymous;
+        raw.vt = VT_LPWSTR;
+        raw.Anonymous.pwszVal = SHStrDupW(&wname)?;
+        let key: *const PROPERTYKEY = &PKEY_Device_DeviceDesc;
+        policy()?
+            .set_property_value(
+                PCWSTR(wid.as_ptr()),
+                0,
+                key.cast(),
+                std::ptr::from_ref(&value).cast(),
+            )
+            .ok()
     }
 }
 
