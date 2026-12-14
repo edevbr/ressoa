@@ -32,7 +32,7 @@ fn diagnose(a: &[&str]) -> Option<i32> {
         "defaults" => checks::defaults(),
         "loopvol" => checks::loopvol(a[1]),
         "miclink" => checks::miclink(),
-        "inlevel" => checks::inlevel(a[1]),
+        "inlevel" => checks::inlevel(a[1], a[2] != "naoraw"),
         "rec" => checks::rec(a[1], a[2].parse().unwrap_or(5.0), a[3]),
         "tone" => sig::tone(
             a[1].to_string(),

@@ -67,14 +67,19 @@ pub fn miclink() -> i32 {
     0
 }
 
-/// RMS and packet flags of capture endpoint `needle` over 2 s (is the mic delivering anything?).
-pub fn inlevel(needle: &str) -> i32 {
+/// RMS and packet flags of capture endpoint `needle` over 2 s (is the mic delivering anything?). `raw` opens
+/// the stream in RAW mode (no device effects), as the engine does.
+pub fn inlevel(needle: &str, raw: bool) -> i32 {
     let Some(ep) = find(Flow::Capture, needle) else {
         eprintln!("entrada '{needle}' nao encontrada");
         return 2;
     };
-    println!("{}: volume/mudo {:?}", ep.name, volume::get(&ep.id));
-    let Ok(cap) = Capture::open_input(&ep.id, 48_000, 1, 200_000, true) else {
+    println!(
+        "{} (raw {raw}): volume/mudo {:?}",
+        ep.name,
+        volume::get(&ep.id)
+    );
+    let Ok(cap) = Capture::open_input(&ep.id, 48_000, 1, 200_000, raw) else {
         return 2;
     };
     let _ = cap.start();
