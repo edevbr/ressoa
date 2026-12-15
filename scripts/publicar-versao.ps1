@@ -1,7 +1,8 @@
 ﻿# Publica uma versão nova do Ressoa: gera o instalador do main, cria o release no GitHub (edevbr/ressoa),
 # assina o manifesto de atualização e publica no site (push no ressoa-site, que faz o deploy sozinho).
 # Uso:
-#   powershell -ExecutionPolicy Bypass -File scripts\publicar-versao.ps1 -Notas "Novidade 1","Correção 2" [-Obrigatoria] [-Simular]
+#   powershell -ExecutionPolicy Bypass -File scripts\publicar-versao.ps1 -Notas "Novidade 1`nCorreção 2" [-Obrigatoria] [-Simular]
+#   (uma novidade por linha; dentro do PowerShell também vale -Notas "Novidade 1","Correção 2")
 #   -Obrigatoria  quem tiver versão anterior a esta fica com a tela travada até atualizar (casos críticos)
 #   -Simular      faz tudo, menos o release e o push; grava o manifesto em %TEMP%\ressoa-publicar-simulacao
 #   -ExportarChave <arquivo.7z>  cópia da chave de assinatura num 7z com senha (pede a senha), para o backup
@@ -18,6 +19,7 @@ param(
     [string]$Makensis
 )
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $NomeChave = 'Ressoa-Atualizacao'
 $Repo = Split-Path $PSScriptRoot
 $Site = Join-Path $Repo 'site'
@@ -113,7 +115,10 @@ function Gravar-Site($destino, $dados, $textoDados, $assinatura) {
     [IO.File]::WriteAllText((Join-Path $destino 'public\atualizacao.json'), ($envelope | ConvertTo-Json -Compress), $Utf8)
     $listaArq = Join-Path $Site 'src\data\versoes.json'
     $lista = @()
-    if (Test-Path $listaArq) { $lista = @([IO.File]::ReadAllText($listaArq, $Utf8) | ConvertFrom-Json) }
+    if (Test-Path $listaArq) {
+        # O ConvertFrom-Json do PowerShell 5.1 devolve a lista inteira como um objeto só: o ForEach a desembrulha.
+        $lista = @([IO.File]::ReadAllText($listaArq, $Utf8) | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.versao })
+    }
     $item = [ordered]@{
         versao = $dados.versao; publicada = $dados.publicada; obrigatoria = $dados.obrigatoria
         url = $dados.url; tamanho = $dados.tamanho; sha256 = $dados.sha256; notas = $dados.notas
@@ -141,6 +146,8 @@ function Publicar-Site($versao) {
 
 if ($ExportarChave) { Exportar-Chave $ExportarChave; exit 0 }
 if ($ImportarChave) { Importar-Chave $ImportarChave; exit 0 }
+# Com -File o PowerShell não separa listas: cada linha vira uma novidade.
+$Notas = @($Notas | ForEach-Object { $_ -split "`r?`n" } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if (-not $Notas) { throw 'informe as novidades com -Notas "..."' }
 
 [void](Abrir-Chave)
