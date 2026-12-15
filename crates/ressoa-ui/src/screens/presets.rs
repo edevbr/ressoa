@@ -2,6 +2,7 @@
 //! A gaveta Presets desenha o cabeçalho (abas de canal com as contagens e a busca) e chama `show_body`.
 
 use crate::app::App;
+use crate::capas::{self, Capas};
 use crate::cards;
 use crate::theme::{self, alpha, color_of_channel, BASE, DESK, INK, INK_OFF, RULE, R_CONTROL};
 use egui::load::TexturePoll;
@@ -23,10 +24,37 @@ const IMAGE_RATIO: f32 = 0.46;
 /// Imagens mantidas na memória além das visíveis; as mais antigas são descartadas.
 const MAX_LOADED_IMAGES: usize = 48;
 
+/// De onde vem a imagem de um preset.
+pub enum Cover {
+    None,
+    /// Arquivo que existe (caminho relativo a `assets/` ou imagem do usuário): o endereço `file:///` dele.
+    File(String),
+    /// Capa da Steam (`image = "steam:<appid>"`), baixada para o cache quando o cartão precisa dela.
+    Steam(u32),
+}
+
+impl Cover {
+    fn of(assets: &Path, preset: &Preset) -> Cover {
+        match capas::steam_appid(&preset.image) {
+            Some(appid) => Cover::Steam(appid),
+            None => image_uri(assets, preset).map_or(Cover::None, Cover::File),
+        }
+    }
+
+    /// Endereço da imagem. Uma capa da Steam só tem endereço depois de baixada: até lá é `None` (e o download começa).
+    fn uri<'a>(&'a self, capas: &'a mut Capas, ctx: &Context) -> Option<&'a str> {
+        match self {
+            Cover::None => None,
+            Cover::File(uri) => Some(uri),
+            Cover::Steam(appid) => capas.uri(ctx, *appid),
+        }
+    }
+}
+
 /// Dados de apresentação de um preset da biblioteca (mesmo índice de `Library::presets`).
 pub struct CardInfo {
     pub name: String,
-    pub uri: Option<String>,
+    pub image: Cover,
     pub initials: String,
     pub fill: Color32,
     pub ink: Color32,
@@ -43,8 +71,9 @@ pub struct PresetsState {
     filtered: Vec<usize>,
     filter_key: Option<(ChannelId, String)>,
     shown: HashMap<String, u64>,
-    /// Capa do preset aplicado em cada canal: o nome procurado e o endereço da imagem, se houver.
-    covers: [Option<(String, Option<String>)>; 4],
+    /// Capa do preset aplicado em cada canal: o nome procurado e o índice dele na biblioteca, se houver.
+    covers: [Option<(String, Option<usize>)>; 4],
+    capas: Capas,
     frame: u64,
 }
 
@@ -60,6 +89,7 @@ impl Default for PresetsState {
             filter_key: None,
             shown: HashMap::new(),
             covers: Default::default(),
+            capas: Capas::default(),
             frame: 0,
         }
     }
@@ -70,14 +100,13 @@ fn image_uri(assets: &Path, preset: &Preset) -> Option<String> {
         return None;
     }
     let path = assets.join(&preset.image);
-    path.is_file()
-        .then(|| format!("file:///{}", path.to_string_lossy().replace('\\', "/")))
+    path.is_file().then(|| capas::file_uri(&path))
 }
 
 fn card_info(assets: &Path, preset: &Preset) -> CardInfo {
     CardInfo {
         name: preset.name.clone(),
-        uri: image_uri(assets, preset),
+        image: Cover::of(assets, preset),
         initials: cards::initials(&preset.name),
         fill: cards::card_fill(&preset.name),
         ink: cards::card_ink(&preset.name),
@@ -116,20 +145,19 @@ impl PresetsState {
         self.covers = Default::default();
     }
 
-    /// Endereço da capa do preset `name` do canal, se a biblioteca tem imagem para ele.
-    pub fn cover(&mut self, ch: ChannelId, name: &str) -> Option<&str> {
+    /// Endereço da capa do preset `name` do canal, se a biblioteca tem imagem para ele e ela já está disponível.
+    pub fn cover(&mut self, ctx: &Context, ch: ChannelId, name: &str) -> Option<&str> {
         let slot = &mut self.covers[ch as usize];
         if slot.as_ref().map(|(n, _)| n.as_str()) != Some(name) {
-            let uri = self.library.as_ref().and_then(|l| {
-                let index = l
-                    .presets
+            let index = self.library.as_ref().and_then(|l| {
+                l.presets
                     .iter()
-                    .position(|p| p.channel == ch && p.name == name)?;
-                self.cards[index].uri.clone()
+                    .position(|p| p.channel == ch && p.name == name)
             });
-            *slot = Some((name.to_owned(), uri));
+            *slot = Some((name.to_owned(), index));
         }
-        slot.as_ref().and_then(|(_, uri)| uri.as_deref())
+        let index = slot.as_ref().and_then(|(_, index)| *index)?;
+        self.cards[index].image.uri(&mut self.capas, ctx)
     }
 
     fn refilter(&mut self) {
@@ -212,6 +240,7 @@ fn grid(app: &mut App, ui: &mut Ui) {
         cards,
         filtered,
         shown,
+        capas,
         frame,
         ..
     } = &mut app.presets;
@@ -234,7 +263,7 @@ fn grid(app: &mut App, ui: &mut Ui) {
                             applied: info.name == applied,
                             channel,
                         };
-                        let response = paint_card(ui, &view, shown, current);
+                        let response = paint_card(ui, &view, shown, capas, current);
                         if response.clicked() {
                             clicked = Some(index);
                         }
@@ -310,9 +339,10 @@ fn paint_image(
     info: &CardInfo,
     rect: Rect,
     shown: &mut HashMap<String, u64>,
+    capas: &mut Capas,
     frame: u64,
 ) -> bool {
-    let Some(uri) = info.uri.as_deref() else {
+    let Some(uri) = info.image.uri(capas, ui.ctx()) else {
         return false;
     };
     shown.insert(uri.to_owned(), frame);
@@ -368,6 +398,7 @@ fn paint_card(
     ui: &mut Ui,
     view: &CardView<'_>,
     shown: &mut HashMap<String, u64>,
+    capas: &mut Capas,
     frame: u64,
 ) -> Response {
     let (rect, response) = ui.allocate_exact_size(view.size, Sense::click());
@@ -384,7 +415,7 @@ fn paint_card(
     };
     ui.painter().rect_filled(rect, radius, DESK);
     let image_rect = Rect::from_min_size(rect.min, vec2(rect.width(), view.img_h));
-    if !paint_image(ui, view.info, image_rect, shown, frame) {
+    if !paint_image(ui, view.info, image_rect, shown, capas, frame) {
         paint_placeholder(ui, view.info, image_rect);
     }
     if view.applied {
@@ -434,18 +465,36 @@ mod tests {
         assert!(!eviction_list(&shown, 9, 0).contains(&"d".to_owned()));
     }
 
-    #[test]
-    fn card_info_without_image_has_no_uri() {
-        let preset = Preset {
+    fn preset_with_image(image: &str) -> Preset {
+        Preset {
             name: "Valorant Pro".into(),
             channel: ChannelId::Game,
-            image: String::new(),
+            image: image.into(),
             game_ids: Vec::new(),
             sound: ressoa_config::Sound::flat(),
-        };
-        let info = card_info(Path::new("."), &preset);
-        assert!(info.uri.is_none());
+        }
+    }
+
+    #[test]
+    fn card_info_without_image_has_no_cover() {
+        let info = card_info(Path::new("."), &preset_with_image(""));
+        assert!(matches!(info.image, Cover::None));
         assert_eq!(info.initials, "VP");
         assert_eq!(info.folded, "valorant pro");
+    }
+
+    #[test]
+    fn steam_images_become_covers_to_download_and_bad_ones_have_none() {
+        let cover = |image: &str| card_info(Path::new("."), &preset_with_image(image)).image;
+        assert!(matches!(cover("steam:1921480"), Cover::Steam(1_921_480)));
+        // Não é `steam:<appid>` nem arquivo existente: sem capa, e nada é baixado.
+        for bad in [
+            "steam:0",
+            "steam:abc",
+            "steam:99999999999",
+            "games/nao-existe.jpg",
+        ] {
+            assert!(matches!(cover(bad), Cover::None), "{bad}");
+        }
     }
 }

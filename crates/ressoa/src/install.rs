@@ -221,8 +221,11 @@ fn same_dir(a: &Path, b: &Path) -> bool {
 
 fn copy_payload(exe: &Path, src: &Path, dir: &Path) -> io::Result<()> {
     fs::copy(exe, dir.join(EXE))?;
-    if src.join(UI_EXE).is_file() {
-        fs::copy(src.join(UI_EXE), dir.join(UI_EXE))?;
+    // The installer payload also carries the license and the attribution notice (Apache-2.0, section 4).
+    for name in [UI_EXE, "LICENSE", "NOTICE"] {
+        if src.join(name).is_file() {
+            fs::copy(src.join(name), dir.join(name))?;
+        }
     }
     let assets = paths::assets_dir();
     if assets.join(LIBRARY_FILE).is_file() {

@@ -1,0 +1,68 @@
+# Build do Ressoa: os portões do projeto e o instalador gerado a partir deste repositório.
+# O instalador que o SignPath assina sai deste build; o passo de assinatura entra quando o projeto for aprovado.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # O push também vai para o Gitea, que lê esta pasta e não tem runner Windows.
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\..\target
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # a versão do instalador conta os commits
+
+      - name: Rust estável
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+
+      - name: Formatação
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Testes
+        run: cargo test --workspace
+
+      - name: Complexidade ciclomática
+        run: cargo run -p cyclomatic --release -- --max 10 crates tools
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
+      - name: Licenças, fontes e dependências proibidas
+        run: cargo deny check bans licenses sources
+
+      - name: NSIS
+        if: github.event_name != 'pull_request'
+        run: choco install nsis -y --no-progress
+
+      - name: Instalador
+        if: github.event_name != 'pull_request'
+        shell: powershell
+        run: |
+          scripts\gerar-instalador.ps1 -Makensis "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\instalador" | Out-Null
+          Copy-Item "$env:USERPROFILE\omplice-build\ressoa-instalador\Ressoa-Instalador-*.exe" "$env:RUNNER_TEMP\instalador"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: Ressoa-Instalador
+          path: ${{ runner.temp }}\instalador\*.exe
+          if-no-files-found: error

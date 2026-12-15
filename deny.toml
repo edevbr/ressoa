@@ -9,7 +9,6 @@ version = 2
 [licenses]
 version = 2
 allow = [
-    "LicenseRef-Proprietary",
     "MIT",
     "Apache-2.0",
     "BSD-2-Clause",
@@ -17,8 +16,6 @@ allow = [
     "ISC",
     "Zlib",
     "Unicode-3.0",
-    "OFL-1.1",
-    "Ubuntu-font-1.0",
 ]
 
 [bans]

@@ -4,7 +4,7 @@
 [[preset]]
 name = "#Blud"
 channel = "game"
-image = "games/blud.jpg"
+image = "steam:1921480"
 game_ids = ["1_1921480"]
 
 [preset.sound]
@@ -87,7 +87,7 @@ q = 0.707
 [[preset]]
 name = "007 First Light"
 channel = "game"
-image = "games/007-first-light.jpg"
+image = "steam:3768760"
 game_ids = ["1_3768760"]
 
 [preset.sound]
@@ -170,7 +170,7 @@ q = 0.707
 [[preset]]
 name = "Ace Combat 8: Wings of theve"
 channel = "game"
-image = "games/ace-combat-8-wings-of-theve.jpg"
+image = "steam:2288340"
 game_ids = ["1_2288340"]
 
 [preset.sound]
@@ -253,7 +253,7 @@ q = 0.707
 [[preset]]
 name = "AION"
 channel = "game"
-image = "games/aion.jpg"
+image = "steam:261430"
 game_ids = ["1_261430"]
 
 [preset.sound]
@@ -336,7 +336,7 @@ q = 0.707
 [[preset]]
 name = "Aion 2"
 channel = "game"
-image = "games/aion-2.jpg"
+image = "steam:3393110"
 game_ids = ["1_3393110"]
 
 [preset.sound]
@@ -419,7 +419,7 @@ q = 2.0
 [[preset]]
 name = "Alan Wake 2"
 channel = "game"
-image = "games/alan-wake-2.jpg"
+image = ""
 game_ids = ["9_dc9d2e595d0e4650b35d659f90d41059"]
 
 [preset.sound]
@@ -502,7 +502,7 @@ q = 0.707
 [[preset]]
 name = "Alone in the Dark"
 channel = "game"
-image = "games/alone-in-the-dark.jpg"
+image = "steam:1310410"
 game_ids = ["1_1310410"]
 
 [preset.sound]
@@ -585,7 +585,7 @@ q = 0.707
 [[preset]]
 name = "Among Us"
 channel = "game"
-image = "games/among-us.jpg"
+image = "steam:945360"
 game_ids = [
     "1_945360",
     "9_963137e4c29d4c79a81323b8fab03a40",
@@ -673,7 +673,7 @@ q = 0.707
 [[preset]]
 name = "Aniimo"
 channel = "game"
-image = "games/aniimo.jpg"
+image = "steam:4126040"
 game_ids = [
     "1_4126040",
     "9_13ac50a009be47a7a6de50354c19ff5b",
@@ -759,7 +759,7 @@ q = 4.0
 [[preset]]
 name = "Anno 117: Pax Romana"
 channel = "game"
-image = "games/anno-117-pax-romana.jpg"
+image = "steam:3274580"
 game_ids = [
     "1_3274580",
     "1_3919760",
@@ -846,7 +846,7 @@ q = 0.707
 [[preset]]
 name = "Apex Legends"
 channel = "game"
-image = "games/apex-legends.jpg"
+image = "steam:1172470"
 game_ids = [
     "1_1172470",
     "16_{D7FBF176-382D-484E-863A-DFD1124A2A1C}",
@@ -933,7 +933,7 @@ q = 0.7071
 [[preset]]
 name = "ARC Raiders"
 channel = "game"
-image = "games/arc-raiders.jpg"
+image = "steam:1808500"
 game_ids = [
     "1_1808500",
     "9_914b6096358a41a18621e7db80408bdb",
@@ -1023,7 +1023,7 @@ q = 0.707
 [[preset]]
 name = "Ark survival evolved"
 channel = "game"
-image = "games/ark-survival-evolved.jpg"
+image = "steam:346110"
 game_ids = [
     "1_2399830",
     "1_346110",
@@ -1112,7 +1112,7 @@ q = 0.707
 [[preset]]
 name = "Armored Core VI: Fires of Rubicon"
 channel = "game"
-image = "games/armored-core-6-fires-of-rubicon.jpg"
+image = "steam:1888160"
 game_ids = ["1_1888160"]
 
 [preset.sound]
@@ -1195,7 +1195,7 @@ q = 0.707
 [[preset]]
 name = "Assassin's Creed Black Flag Resynced"
 channel = "game"
-image = "games/assassin-s-creed-black-flag-resynced.jpg"
+image = "steam:3751950"
 game_ids = [
     "1_3751950",
     "8_65043",
@@ -1281,7 +1281,7 @@ q = 0.707
 [[preset]]
 name = "Assassin's Creed Mirage"
 channel = "game"
-image = "games/assassin-s-creed-mirage.jpg"
+image = "steam:3035570"
 game_ids = [
     "1_3035570",
     "8_6100",
@@ -1367,7 +1367,7 @@ q = 0.707
 [[preset]]
 name = "Assassin's Creed Odyssey"
 channel = "game"
-image = "games/assassin-s-creed-odyssey.jpg"
+image = "steam:812140"
 game_ids = [
     "1_812140",
     "8_5059",
@@ -1453,7 +1453,7 @@ q = 0.707
 [[preset]]
 name = "Assassin's Creed Origins"
 channel = "game"
-image = "games/assassin-s-creed-origins.jpg"
+image = "steam:582160"
 game_ids = [
     "1_582160",
     "8_3539",
@@ -1539,7 +1539,7 @@ q = 0.707
 [[preset]]
 name = "Assassin's Creed Shadows"
 channel = "game"
-image = "games/assassin-s-creed-shadows.jpg"
+image = "steam:3159330"
 game_ids = [
     "1_3159330",
     "8_8006",
@@ -1625,7 +1625,7 @@ q = 0.707
 [[preset]]
 name = "Assassin's Creed Valhalla"
 channel = "game"
-image = "games/assassin-s-creed-valhalla.jpg"
+image = "steam:2208920"
 game_ids = [
     "1_2208920",
     "8_13504",
@@ -1711,7 +1711,7 @@ q = 0.707
 [[preset]]
 name = "Assetto Corsa"
 channel = "game"
-image = "games/assetto-corsa.jpg"
+image = "steam:244210"
 game_ids = [
     "1_244210",
     "1_805550",
@@ -1797,7 +1797,7 @@ q = 0.707
 [[preset]]
 name = "Assetto Corsa EVO"
 channel = "game"
-image = "games/assetto-corsa-evo.jpg"
+image = "steam:3058630"
 game_ids = ["1_3058630"]
 
 [preset.sound]
@@ -1880,7 +1880,7 @@ q = 0.707
 [[preset]]
 name = "Atlas Fallen"
 channel = "game"
-image = "games/atlas-fallen.jpg"
+image = "steam:1230530"
 game_ids = [
     "1_1230530",
     "10_FOCUSHOMEINTERACTIVESA.ERAWINDOWS_4HNY5M903Y3G0",
@@ -1966,7 +1966,7 @@ q = 0.707
 [[preset]]
 name = "Atomic Heart"
 channel = "game"
-image = "games/atomic-heart.jpg"
+image = "steam:668580"
 game_ids = [
     "1_668580",
     "10_FOCUSHOMEINTERACTIVESA.579645D26CFD_4HNY5M903Y3G0",
@@ -2053,7 +2053,7 @@ q = 0.707
 [[preset]]
 name = "Avowed"
 channel = "game"
-image = "games/avowed.jpg"
+image = "steam:2457220"
 game_ids = [
     "1_2457220",
     "10_MICROSOFT.AVOWED_8WEKYB3D8BBWE",
@@ -2139,7 +2139,7 @@ q = 0.707
 [[preset]]
 name = "Backrooms: Escape Together"
 channel = "game"
-image = "games/backrooms-escape-together.jpg"
+image = "steam:2141730"
 game_ids = [
     "1_2141730",
     "1_3076920",
@@ -2225,7 +2225,7 @@ q = 0.707
 [[preset]]
 name = "Balatro"
 channel = "game"
-image = "games/balatro.jpg"
+image = "steam:2379780"
 game_ids = [
     "1_2379780",
     "10_PLAYSTACK.BALATRO_3WCQAESAFPZFY",
@@ -2311,7 +2311,7 @@ q = 0.707
 [[preset]]
 name = "Baldur's Gate 3"
 channel = "game"
-image = "games/baldur-s-gate-3.jpg"
+image = "steam:1086940"
 game_ids = [
     "1_1086940",
     "3_1456460669",
@@ -2398,7 +2398,7 @@ q = 0.707
 [[preset]]
 name = "Battlefield 2042"
 channel = "game"
-image = "games/battlefield-2042.jpg"
+image = "steam:1517290"
 game_ids = [
     "1_1517290",
     "16_{45e281f3-1414-47ea-bb64-4f50d50121f3}",
@@ -2484,7 +2484,7 @@ q = 0.707
 [[preset]]
 name = "Battlefield™ 6"
 channel = "game"
-image = "games/battlefield-6.jpg"
+image = "steam:2807960"
 game_ids = [
     "1_2807960",
     "16_{c508544b-57bd-4c6c-96ed-8f57235285b4}",
@@ -2570,7 +2570,7 @@ q = 0.707
 [[preset]]
 name = "BeamNG.drive"
 channel = "game"
-image = "games/beamng-drive.jpg"
+image = "steam:284160"
 game_ids = [
     "1_284160",
     "9_e4d63b53afcb43f79ae7f5aea61db917",
@@ -2656,7 +2656,7 @@ q = 0.707
 [[preset]]
 name = "Beast of Reincarnation"
 channel = "game"
-image = "games/beast-of-reincarnation.jpg"
+image = "steam:2001760"
 game_ids = [
     "1_2001760",
     "10_FICTIONS.PROJECTAIBOU_QJ8VNFJAR8DK2",
@@ -2742,7 +2742,7 @@ q = 0.707
 [[preset]]
 name = "Big Walk"
 channel = "game"
-image = "games/big-walk.jpg"
+image = "steam:1478500"
 game_ids = ["1_1478500"]
 
 [preset.sound]
@@ -2825,7 +2825,7 @@ q = 0.707
 [[preset]]
 name = "Black Myth: Wukong"
 channel = "game"
-image = "games/black-myth-wukong.jpg"
+image = "steam:2358720"
 game_ids = [
     "1_2358720",
     "9_f53c5471fd0e47619e72b6d21a527abe",
@@ -2911,7 +2911,7 @@ q = 0.707
 [[preset]]
 name = "BLEACH Rebirth of Souls"
 channel = "game"
-image = "games/bleach-rebirth-of-souls.jpg"
+image = "steam:1689620"
 game_ids = ["1_1689620"]
 
 [preset.sound]
@@ -2994,7 +2994,7 @@ q = 0.707
 [[preset]]
 name = "Bloons TD 6"
 channel = "game"
-image = "games/bloons-td-6.jpg"
+image = "steam:960090"
 game_ids = [
     "1_960090",
     "9_7786b355a13b47a6b3915335117cd0b2",
@@ -3081,7 +3081,7 @@ q = 0.707
 [[preset]]
 name = "Bodycam"
 channel = "game"
-image = "games/bodycam.jpg"
+image = "steam:2406770"
 game_ids = ["1_2406770"]
 
 [preset.sound]
@@ -3164,7 +3164,7 @@ q = 0.707
 [[preset]]
 name = "Bombanana!"
 channel = "game"
-image = "games/bombanana.jpg"
+image = "steam:4656000"
 game_ids = [
     "1_4747510",
     "1_4656000",
@@ -3250,7 +3250,7 @@ q = 0.707
 [[preset]]
 name = "Borderlands 4"
 channel = "game"
-image = "games/borderlands-4.jpg"
+image = "steam:1285190"
 game_ids = [
     "1_1285190",
     "9_ea5f9a88243c48908d0205c245fddea0",
@@ -3336,7 +3336,7 @@ q = 0.707
 [[preset]]
 name = "Brawlhalla"
 channel = "game"
-image = "games/brawlhalla.jpg"
+image = "steam:291550"
 game_ids = [
     "1_291550",
     "8_16382",
@@ -3422,7 +3422,7 @@ q = 0.707
 [[preset]]
 name = "Call of Duty: Modern Warfare 3"
 channel = "game"
-image = "games/call-of-duty-modern-warfare-3.jpg"
+image = "steam:2519060"
 game_ids = [
     "1_2519060",
     "1_42680",
@@ -3511,7 +3511,7 @@ q = 0.707
 [[preset]]
 name = "Castlevania: Belmont's Curse"
 channel = "game"
-image = "games/castlevania-belmont-s-curse.jpg"
+image = "steam:4231820"
 game_ids = ["1_4231820"]
 
 [preset.sound]
@@ -3594,7 +3594,7 @@ q = 0.707
 [[preset]]
 name = "Cat Quest III"
 channel = "game"
-image = "games/cat-quest-3.jpg"
+image = "steam:2305840"
 game_ids = [
     "1_2305840",
     "1_593280",
@@ -3682,7 +3682,7 @@ q = 0.707
 [[preset]]
 name = "Clair Obscur: Expedition 33"
 channel = "game"
-image = "games/clair-obscur-expedition-33.jpg"
+image = "steam:1903340"
 game_ids = [
     "1_1903340",
     "10_KEPLERINTERACTIVE.EXPEDITION33_YMJ30PW7XE604",
@@ -3768,7 +3768,7 @@ q = 0.707
 [[preset]]
 name = "COD Modern Warfare II"
 channel = "game"
-image = "games/cod-modern-warfare-2.jpg"
+image = "steam:1962660"
 game_ids = [
     "1_10180",
     "1_1938090",
@@ -3859,7 +3859,7 @@ q = 0.7071
 [[preset]]
 name = "COD MWIII Pro Preset"
 channel = "game"
-image = "games/call-of-duty-modern-warfare-3.jpg"
+image = "steam:2519060"
 game_ids = [
     "1_2519060",
     "1_3595270",
@@ -3947,7 +3947,7 @@ q = 1.414
 [[preset]]
 name = "COD Warzone"
 channel = "game"
-image = "games/cod-warzone-2.jpg"
+image = "steam:1962663"
 game_ids = []
 
 [preset.sound]
@@ -4030,7 +4030,7 @@ q = 0.7071
 [[preset]]
 name = "COD Warzone 2"
 channel = "game"
-image = "games/cod-warzone-2.jpg"
+image = "steam:1962663"
 game_ids = [
     "1_1962663",
     "4_auks",
@@ -4116,7 +4116,7 @@ q = 0.707
 [[preset]]
 name = "COD: Black Ops 6"
 channel = "game"
-image = "games/cod-black-ops-6.jpg"
+image = "steam:2933620"
 game_ids = ["1_2933620"]
 
 [preset.sound]
@@ -4199,7 +4199,7 @@ q = 0.707
 [[preset]]
 name = "COD: Black Ops 7"
 channel = "game"
-image = "games/cod-black-ops-7.jpg"
+image = "steam:3606480"
 game_ids = ["1_3606480"]
 
 [preset.sound]
@@ -4282,7 +4282,7 @@ q = 0.707
 [[preset]]
 name = "COD: Modern Warfare 4"
 channel = "game"
-image = "games/cod-modern-warfare-4.jpg"
+image = "steam:4435490"
 game_ids = [
     "1_4435490",
     "1_4783780",
@@ -4368,7 +4368,7 @@ q = 0.707
 [[preset]]
 name = "CODE VEIN II"
 channel = "game"
-image = "games/code-vein-2.jpg"
+image = "steam:2362060"
 game_ids = ["1_2362060"]
 
 [preset.sound]
@@ -4451,7 +4451,7 @@ q = 0.707
 [[preset]]
 name = "Commandos: Origins"
 channel = "game"
-image = "games/commandos-origins.jpg"
+image = "steam:1479730"
 game_ids = [
     "1_1479730",
     "10_KALYPSOMEDIAGROUP.COMMANDOSORIGINSWIN_E60J8NNJ33GA6",
@@ -4537,7 +4537,7 @@ q = 0.707
 [[preset]]
 name = "Content Warning"
 channel = "game"
-image = "games/content-warning.jpg"
+image = "steam:2881650"
 game_ids = ["1_2881650"]
 
 [preset.sound]
@@ -4620,7 +4620,7 @@ q = 0.707
 [[preset]]
 name = "Control Resonant"
 channel = "game"
-image = "games/control-resonant.jpg"
+image = "steam:3669870"
 game_ids = [
     "1_3669870",
     "10_REMEDY.CONTROLRESONANT_A0F1GPH4EB81P",
@@ -4706,7 +4706,7 @@ q = 1.0
 [[preset]]
 name = "Crimson Desert"
 channel = "game"
-image = "games/crimson-desert.jpg"
+image = "steam:3321460"
 game_ids = [
     "1_3321460",
     "10_PEARLABYSS.CRIMSONDESERT_BS8QF1AJNJ9CW",
@@ -4876,7 +4876,7 @@ q = 0.707
 [[preset]]
 name = "CS2 Pro Preset"
 channel = "game"
-image = "games/cs-go.jpg"
+image = "steam:730"
 game_ids = [
     "1_10",
     "1_240",
@@ -4964,7 +4964,7 @@ q = 0.707
 [[preset]]
 name = "CS:GO by Valve"
 channel = "game"
-image = "games/cs-go.jpg"
+image = "steam:730"
 game_ids = []
 
 [preset.sound]
@@ -5047,7 +5047,7 @@ q = 0.7071
 [[preset]]
 name = "CS:GO Pro Preset"
 channel = "game"
-image = "games/cs-go.jpg"
+image = "steam:730"
 game_ids = []
 
 [preset.sound]
@@ -5130,7 +5130,7 @@ q = 0.7071
 [[preset]]
 name = "Cult of the Lamb"
 channel = "game"
-image = "games/cult-of-the-lamb.jpg"
+image = "steam:1313140"
 game_ids = ["1_1313140"]
 
 [preset.sound]
@@ -5213,7 +5213,7 @@ q = 0.707
 [[preset]]
 name = "Cyberpunk 2077"
 channel = "game"
-image = "games/cyberpunk-2077.jpg"
+image = "steam:1091500"
 game_ids = [
     "1_1091500",
     "3_1423049311",
@@ -5302,7 +5302,7 @@ q = 0.707
 [[preset]]
 name = "Darkest Dungeon II"
 channel = "game"
-image = "games/darkest-dungeon-2.jpg"
+image = "steam:1940340"
 game_ids = [
     "1_1940340",
     "9_Suka",
@@ -5388,7 +5388,7 @@ q = 0.707
 [[preset]]
 name = "Dave the diver"
 channel = "game"
-image = "games/dave-the-diver.jpg"
+image = "steam:1868140"
 game_ids = ["1_1868140"]
 
 [preset.sound]
@@ -5471,7 +5471,7 @@ q = 0.707
 [[preset]]
 name = "DayZ"
 channel = "game"
-image = "games/dayz.jpg"
+image = "steam:221100"
 game_ids = [
     "1_1024020",
     "1_221100",
@@ -5558,7 +5558,7 @@ q = 0.707
 [[preset]]
 name = "Dead by daylight"
 channel = "game"
-image = "games/dead.jpg"
+image = "steam:381210"
 game_ids = [
     "1_381210",
     "9_Brill",
@@ -5644,7 +5644,7 @@ q = 0.707
 [[preset]]
 name = "Dead Island 2"
 channel = "game"
-image = "games/dead-island-2.jpg"
+image = "steam:934700"
 game_ids = [
     "1_934700",
     "10_DEEPSILVER.578840CD64788_HMV7QCEST37ME",
@@ -5731,7 +5731,7 @@ q = 0.707
 [[preset]]
 name = "DEAD OR ALIVE Xtreme"
 channel = "game"
-image = "games/dead-or-alive-xtreme.jpg"
+image = "steam:1361350"
 game_ids = [
     "1_1361350",
     "1_3155730",
@@ -5818,7 +5818,7 @@ q = 0.707
 [[preset]]
 name = "Deadlock"
 channel = "game"
-image = "games/deadlock.jpg"
+image = "steam:1422450"
 game_ids = ["1_1422450"]
 
 [preset.sound]
@@ -5901,7 +5901,7 @@ q = 0.707
 [[preset]]
 name = "Death Stranding"
 channel = "game"
-image = "games/death-stranding.jpg"
+image = "steam:1190460"
 game_ids = [
     "1_1850570",
     "9_Boga",
@@ -5989,7 +5989,7 @@ q = 0.707
 [[preset]]
 name = "Deep Rock Galactic: Rogue Core"
 channel = "game"
-image = "games/deep-rock-galactic-rogue-core.jpg"
+image = "steam:2605790"
 game_ids = ["1_2605790"]
 
 [preset.sound]
@@ -6072,7 +6072,7 @@ q = 0.707
 [[preset]]
 name = "Delta Force"
 channel = "game"
-image = "games/delta-force.jpg"
+image = "steam:2507950"
 game_ids = [
     "1_2507950",
     "1_2951290",
@@ -6163,7 +6163,7 @@ q = 6.0
 [[preset]]
 name = "Deltarune"
 channel = "game"
-image = "games/deltarune.jpg"
+image = "steam:1671210"
 game_ids = [
     "1_1671210",
     "1_1690940",
@@ -6249,7 +6249,7 @@ q = 0.707
 [[preset]]
 name = "Destiny 2 by Bungie"
 channel = "game"
-image = "games/destiny-2.jpg"
+image = "steam:1085660"
 game_ids = [
     "1_1085660",
     "10_BUNGIE.DESTINY2PCBASEGAME_8XB1A0VV8AY84",
@@ -6337,7 +6337,7 @@ q = 2.055
 [[preset]]
 name = "Diablo® IV by Blizzard"
 channel = "game"
-image = "games/diablo-4.jpg"
+image = "steam:2344520"
 game_ids = [
     "1_2344520",
     "4_Diablo IV",
@@ -6427,7 +6427,7 @@ q = 0.7071
 [[preset]]
 name = "Digimon Story Time Stranger"
 channel = "game"
-image = "games/digimon-story-time-stranger.jpg"
+image = "steam:1984270"
 game_ids = [
     "1_1984270",
     "1_3815860",
@@ -6513,7 +6513,7 @@ q = 0.707
 [[preset]]
 name = "Disney Epic Mickey: Rebrushed"
 channel = "game"
-image = "games/disney-epic-mickey-rebrushed.jpg"
+image = "steam:1522160"
 game_ids = ["1_1522160"]
 
 [preset.sound]
@@ -6596,7 +6596,7 @@ q = 0.707
 [[preset]]
 name = "Dispatch"
 channel = "game"
-image = "games/dispatch.jpg"
+image = "steam:2592160"
 game_ids = [
     "1_2592160",
     "1_3674060",
@@ -6682,7 +6682,7 @@ q = 0.707
 [[preset]]
 name = "Doki Doki Literature Club!"
 channel = "game"
-image = "games/doki-doki-literature-club.jpg"
+image = "steam:698780"
 game_ids = [
     "1_1388880",
     "1_698780",
@@ -6769,7 +6769,7 @@ q = 0.707
 [[preset]]
 name = "DOOM: The Dark Ages"
 channel = "game"
-image = "games/doom-the-dark-ages.jpg"
+image = "steam:3017860"
 game_ids = [
     "1_3017860",
     "10_BETHESDASOFTWORKS.PROJECTTITAN_3275KFVN8VCWC",
@@ -6855,7 +6855,7 @@ q = 4.0
 [[preset]]
 name = "Dota 2"
 channel = "game"
-image = "games/dota-2.jpg"
+image = "steam:570"
 game_ids = ["1_570"]
 
 [preset.sound]
@@ -6938,7 +6938,7 @@ q = 0.707
 [[preset]]
 name = "Dragon Age™: The Veilguard"
 channel = "game"
-image = "games/dragon-age-the-veilguard.jpg"
+image = "steam:1845910"
 game_ids = [
     "1_1845910",
     "16_{0b6e604c-3762-4095-852b-46ccb08fc314}",
@@ -7024,7 +7024,7 @@ q = 0.707
 [[preset]]
 name = "Dragon ball: Sparking! ZERO"
 channel = "game"
-image = "games/dragon-ball-sparking-zero.jpg"
+image = "steam:1790600"
 game_ids = ["1_1790600"]
 
 [preset.sound]
@@ -7107,7 +7107,7 @@ q = 0.707
 [[preset]]
 name = "Dragon Quest III HD-2D Remake"
 channel = "game"
-image = "games/dragon-quest-3-hd-2d-remake.jpg"
+image = "steam:2701660"
 game_ids = ["1_2701660"]
 
 [preset.sound]
@@ -7190,7 +7190,7 @@ q = 0.707
 [[preset]]
 name = "Dragon Quest VII Reimagined"
 channel = "game"
-image = "games/dragon-quest-7-reimagined.jpg"
+image = "steam:2499860"
 game_ids = ["1_2499860"]
 
 [preset.sound]
@@ -7273,7 +7273,7 @@ q = 0.707
 [[preset]]
 name = "Dragon's Dogma 2"
 channel = "game"
-image = "games/dragon-s-dogma-2.jpg"
+image = "steam:2054970"
 game_ids = [
     "1_2054970",
     "1_2674810",
@@ -7359,7 +7359,7 @@ q = 0.707
 [[preset]]
 name = "Dune: Awakening"
 channel = "game"
-image = "games/dune-awakening.jpg"
+image = "steam:1172710"
 game_ids = [
     "1_1172710",
     "1_2995470",
@@ -7447,7 +7447,7 @@ q = 0.707
 [[preset]]
 name = "Dungeon Fighter Online"
 channel = "game"
-image = "games/dungeon-fighter-online.jpg"
+image = "steam:495910"
 game_ids = ["1_495910"]
 
 [preset.sound]
@@ -7530,7 +7530,7 @@ q = 0.707
 [[preset]]
 name = "Duskfade"
 channel = "game"
-image = "games/duskfade.jpg"
+image = "steam:2542020"
 game_ids = [
     "1_2542020",
     "1_4023080",
@@ -7616,7 +7616,7 @@ q = 0.707
 [[preset]]
 name = "Dying Light 2"
 channel = "game"
-image = "games/dying-light-2.jpg"
+image = "steam:534380"
 game_ids = [
     "1_534380",
     "9_Redstart",
@@ -7702,7 +7702,7 @@ q = 0.707
 [[preset]]
 name = "Dying Light: The Beast"
 channel = "game"
-image = "games/dying-light-the-beast.jpg"
+image = "steam:3008130"
 game_ids = [
     "1_3008130",
     "9_32eba9473a5642ac947f33b7130094b1",
@@ -7788,7 +7788,7 @@ q = 0.707
 [[preset]]
 name = "Dynasty Warriors: Origins"
 channel = "game"
-image = "games/dynasty-warriors-origins.jpg"
+image = "steam:2384580"
 game_ids = [
     "1_2384580",
     "1_3273240",
@@ -7874,7 +7874,7 @@ q = 0.707
 [[preset]]
 name = "EA Sports FC™ 24"
 channel = "game"
-image = "games/ea-sports-fc-24.jpg"
+image = "steam:2195250"
 game_ids = [
     "1_2195250",
     "16_{D599A8A7-E083-496C-B891-5752CD4E04F3}",
@@ -7960,7 +7960,7 @@ q = 0.707
 [[preset]]
 name = "EA Sports FC™ 25"
 channel = "game"
-image = "games/ea-sports-fc-25.jpg"
+image = "steam:2669320"
 game_ids = [
     "1_2669320",
     "1_2963840",
@@ -8047,7 +8047,7 @@ q = 0.707
 [[preset]]
 name = "EA SPORTS FC™ 26"
 channel = "game"
-image = "games/ea-sports-fc-26.jpg"
+image = "steam:3405690"
 game_ids = [
     "1_3405690",
     "16_{CC38BDAB-B776-4908-9A26-CC27C96404C2}",
@@ -8134,7 +8134,7 @@ q = 0.707
 [[preset]]
 name = "EA Sports FC™ 27"
 channel = "game"
-image = "games/ea-sports-fc-27.jpg"
+image = "steam:4080220"
 game_ids = [
     "1_4080220",
     "16_{B736B172-FB5B-4490-911C-78C538E59789}",
@@ -8220,7 +8220,7 @@ q = 0.707
 [[preset]]
 name = "Elden Ring"
 channel = "game"
-image = "games/elden-ring.jpg"
+image = "steam:1245620"
 game_ids = ["1_1245620"]
 
 [preset.sound]
@@ -8303,7 +8303,7 @@ q = 0.707
 [[preset]]
 name = "Elden Ring Nightreign"
 channel = "game"
-image = "games/elden-ring-nightreign.jpg"
+image = "steam:2622380"
 game_ids = ["1_2622380"]
 
 [preset.sound]
@@ -8386,7 +8386,7 @@ q = 0.707
 [[preset]]
 name = "Enotria: The last song"
 channel = "game"
-image = "games/enotria-the-last-song.jpg"
+image = "steam:2102450"
 game_ids = ["1_2102450"]
 
 [preset.sound]
@@ -8469,7 +8469,7 @@ q = 0.707
 [[preset]]
 name = "Enshrouded"
 channel = "game"
-image = "games/enshrouded.jpg"
+image = "steam:1203620"
 game_ids = ["1_1203620"]
 
 [preset.sound]
@@ -8552,7 +8552,7 @@ q = 0.707
 [[preset]]
 name = "Escape from Tarkov"
 channel = "game"
-image = "games/escape-from-tarkov.jpg"
+image = "steam:3932890"
 game_ids = [
     "1_3932890",
     "15_Escape from Tarkov",
@@ -8721,7 +8721,7 @@ q = 0.707
 [[preset]]
 name = "Escape the Backrooms"
 channel = "game"
-image = "games/escape-the-backrooms.jpg"
+image = "steam:1943950"
 game_ids = [
     "1_1943950",
     "10_SECRETMODE.ESCAPETHEBACKROOMS_W0MTARPEVWBKM",
@@ -8807,7 +8807,7 @@ q = 0.707
 [[preset]]
 name = "Euro Truck Simulator 2"
 channel = "game"
-image = "games/euro-truck-simulator-2.jpg"
+image = "steam:227300"
 game_ids = [
     "1_227300",
     "1_231120",
@@ -8893,7 +8893,7 @@ q = 0.707
 [[preset]]
 name = "Exoprimal"
 channel = "game"
-image = "games/exoprimal.jpg"
+image = "steam:1286320"
 game_ids = ["1_1286320"]
 
 [preset.sound]
@@ -8976,7 +8976,7 @@ q = 0.707
 [[preset]]
 name = "F1 by Mercedes-AMG Petronas Esports Team"
 channel = "game"
-image = "games/f1.jpg"
+image = "steam:2488620"
 game_ids = [
     "1_1692250",
     "1_2108330",
@@ -9066,7 +9066,7 @@ q = 0.7071
 [[preset]]
 name = "Factorio"
 channel = "game"
-image = "games/factorio.jpg"
+image = "steam:427520"
 game_ids = [
     "1_427520",
     "1_452280",
@@ -9152,7 +9152,7 @@ q = 0.707
 [[preset]]
 name = "Fall Guys"
 channel = "game"
-image = "games/fall-guys.jpg"
+image = "steam:1097150"
 game_ids = [
     "1_1097150",
     "9_0a2d9f6403244d12969e11da6713137b",
@@ -9238,7 +9238,7 @@ q = 0.707
 [[preset]]
 name = "Fallout 76"
 channel = "game"
-image = "games/fallout-76.jpg"
+image = "steam:1151340"
 game_ids = [
     "1_1151340",
     "10_BETHESDASOFTWORKS.FALLOUT76-PC_3275KFVN8VCWC",
@@ -9324,7 +9324,7 @@ q = 0.707
 [[preset]]
 name = "FANTASIAN Neo Dimension"
 channel = "game"
-image = "games/fantasian-neo-dimension.jpg"
+image = "steam:2844850"
 game_ids = ["1_2844850"]
 
 [preset.sound]
@@ -9407,7 +9407,7 @@ q = 0.707
 [[preset]]
 name = "Far Far West"
 channel = "game"
-image = "games/far-far-west.jpg"
+image = "steam:3124540"
 game_ids = ["1_3124540"]
 
 [preset.sound]
@@ -9490,7 +9490,7 @@ q = 0.707
 [[preset]]
 name = "Farlight 84"
 channel = "game"
-image = "games/farlight-84.jpg"
+image = "steam:1928420"
 game_ids = ["1_1928420"]
 
 [preset.sound]
@@ -9573,7 +9573,7 @@ q = 0.707
 [[preset]]
 name = "FATAL FURY: City of the Wolves"
 channel = "game"
-image = "games/fatal-fury-city-of-the-wolves.jpg"
+image = "steam:2492040"
 game_ids = ["1_2492040"]
 
 [preset.sound]
@@ -9656,7 +9656,7 @@ q = 0.707
 [[preset]]
 name = "FBC: Firebreak"
 channel = "game"
-image = "games/fbc-firebreak.jpg"
+image = "steam:2272540"
 game_ids = ["1_2272540"]
 
 [preset.sound]
@@ -9739,7 +9739,7 @@ q = 0.707
 [[preset]]
 name = "Final Fantasy VII Rebirth"
 channel = "game"
-image = "games/final-fantasy-7-rebirth.jpg"
+image = "steam:2909400"
 game_ids = [
     "1_2909400",
     "9_33e6ac38b5a14098b079fd62d71aabc6",
@@ -9825,7 +9825,7 @@ q = 1.414
 [[preset]]
 name = "Final Fantasy XIV Online"
 channel = "game"
-image = "games/final-fantasy-xiv-online.jpg"
+image = "steam:39210"
 game_ids = [
     "1_312060",
     "1_39210",
@@ -9911,7 +9911,7 @@ q = 0.707
 [[preset]]
 name = "Final Fantasy XVI"
 channel = "game"
-image = "games/final-fantasy-xvi.jpg"
+image = "steam:2515020"
 game_ids = [
     "1_2515020",
     "1_2738000",
@@ -10080,7 +10080,7 @@ q = 0.7071
 [[preset]]
 name = "Fortnite Ballistic"
 channel = "game"
-image = "games/fortnite.jpg"
+image = ""
 game_ids = []
 
 [preset.sound]
@@ -10163,7 +10163,7 @@ q = 0.707
 [[preset]]
 name = "Fortnite by SCROLL"
 channel = "game"
-image = "games/fortnite.jpg"
+image = ""
 game_ids = []
 
 [preset.sound]
@@ -10246,7 +10246,7 @@ q = 0.707
 [[preset]]
 name = "Fortnite by SKY"
 channel = "game"
-image = "games/fortnite.jpg"
+image = ""
 game_ids = []
 
 [preset.sound]
@@ -10329,7 +10329,7 @@ q = 1.0
 [[preset]]
 name = "Fortnite Pro Preset"
 channel = "game"
-image = "games/fortnite.jpg"
+image = ""
 game_ids = [
     "9_09e442f830a341f698b4da42abd98c9b",
     "9_6c914d2868bc4595a470c0edf7544c84",
@@ -10423,7 +10423,7 @@ q = 0.707
 [[preset]]
 name = "Forza Horizon 5"
 channel = "game"
-image = "games/forza-horizon-5.jpg"
+image = "steam:1551360"
 game_ids = [
     "1_1551360",
     "10_MICROSOFT.624F8B84B80_8WEKYB3D8BBWE",
@@ -10509,7 +10509,7 @@ q = 0.707
 [[preset]]
 name = "Forza Horizon 6"
 channel = "game"
-image = "games/forza-horizon-6.jpg"
+image = "steam:2483190"
 game_ids = [
     "1_2483190",
     "10_MICROSOFT.FORTEBASEGAME_8WEKYB3D8BBWE",
@@ -10595,7 +10595,7 @@ q = 0.707
 [[preset]]
 name = "Forza Motorsport"
 channel = "game"
-image = "games/forza-motorsport.jpg"
+image = "steam:2440510"
 game_ids = [
     "1_2440510",
     "10_MICROSOFT.APOLLOBASEGAME_8WEKYB3D8BBWE",
@@ -10764,7 +10764,7 @@ q = 0.7071
 [[preset]]
 name = "FragPunk"
 channel = "game"
-image = "games/fragpunk.jpg"
+image = "steam:2943650"
 game_ids = [
     "1_2943650",
     "9_467ee0aa2bae403cb88bd033f13d8317",
@@ -10850,7 +10850,7 @@ q = 0.707
 [[preset]]
 name = "Frostpunk 2"
 channel = "game"
-image = "games/frostpunk-2.jpg"
+image = "steam:1601580"
 game_ids = [
     "1_1601580",
     "10_4063811BITSTUDIOS.FROSTPUNK2CONSOLEEDITION_GWY9GN5Q9J1Y6",
@@ -10936,7 +10936,7 @@ q = 0.707
 [[preset]]
 name = "Gamble With Your Friends"
 channel = "game"
-image = "games/gamble-with-your-friends.jpg"
+image = "steam:3892270"
 game_ids = ["1_3892270"]
 
 [preset.sound]
@@ -11019,7 +11019,7 @@ q = 0.707
 [[preset]]
 name = "Gears of War: E-Day"
 channel = "game"
-image = "games/gears-of-war-e-day.jpg"
+image = "steam:3010850"
 game_ids = [
     "1_3010850",
     "10_MICROSOFT.FAIRLIGHTBASEGAME_8WEKYB3D8BBWE",
@@ -11192,7 +11192,7 @@ q = 0.707
 [[preset]]
 name = "Geometry Dash"
 channel = "game"
-image = "games/geometry-dash.jpg"
+image = "steam:322170"
 game_ids = ["1_322170"]
 
 [preset.sound]
@@ -11275,7 +11275,7 @@ q = 0.707
 [[preset]]
 name = "Ghost of Tsushima"
 channel = "game"
-image = "games/ghost-of-tsushima.jpg"
+image = "steam:2215430"
 game_ids = [
     "1_2215430",
     "9_cd231060e6744ffb97684767b07d2b77",
@@ -11361,7 +11361,7 @@ q = 0.707
 [[preset]]
 name = "God of War Ragnarök"
 channel = "game"
-image = "games/god-of-war-ragnarok.jpg"
+image = "steam:2322010"
 game_ids = [
     "1_2322010",
     "9_456afef39a4c4cbbb6b17e92201443d7",
@@ -11447,7 +11447,7 @@ q = 0.707
 [[preset]]
 name = "Gray Zone Warfare"
 channel = "game"
-image = "games/gray-zone-warfare.jpg"
+image = "steam:2479810"
 game_ids = ["1_2479810"]
 
 [preset.sound]
@@ -11530,7 +11530,7 @@ q = 10.0
 [[preset]]
 name = "Grounded"
 channel = "game"
-image = "games/grounded.jpg"
+image = "steam:962130"
 game_ids = [
     "1_962130",
     "10_MICROSOFT.MAINE_8WEKYB3D8BBWE",
@@ -11616,7 +11616,7 @@ q = 0.707
 [[preset]]
 name = "Grounded 2"
 channel = "game"
-image = "games/grounded-2.jpg"
+image = "steam:2661300"
 game_ids = ["1_2661300"]
 
 [preset.sound]
@@ -11699,7 +11699,7 @@ q = 0.707
 [[preset]]
 name = "GTA V"
 channel = "game"
-image = "games/gta-v.jpg"
+image = "steam:3240220"
 game_ids = [
     "1_271590",
     "1_3240220",
@@ -11790,7 +11790,7 @@ q = 0.707
 [[preset]]
 name = "Guild Wars 2"
 channel = "game"
-image = "games/guild-wars-2.jpg"
+image = "steam:1284210"
 game_ids = [
     "1_1284210",
     "-1_Guild Wars 2",
@@ -11876,7 +11876,7 @@ q = 0.707
 [[preset]]
 name = "Gundam Breaker 4"
 channel = "game"
-image = "games/gundam-breaker-4.jpg"
+image = "steam:1672500"
 game_ids = ["1_1672500"]
 
 [preset.sound]
@@ -11959,7 +11959,7 @@ q = 0.707
 [[preset]]
 name = "Hades II"
 channel = "game"
-image = "games/hades-2.jpg"
+image = "steam:1145350"
 game_ids = [
     "1_1145350",
     "9_07c634c7291a49b5b2455e14b9a83950",
@@ -12046,7 +12046,7 @@ q = 0.707
 [[preset]]
 name = "Halo Infinite"
 channel = "game"
-image = "games/halo-infinite.jpg"
+image = "steam:1240440"
 game_ids = [
     "1_1240440",
     "10_MICROSOFT.254428597CFE2_8WEKYB3D8BBWE",
@@ -12132,7 +12132,7 @@ q = 0.707
 [[preset]]
 name = "Halo: Campaign Evolved"
 channel = "game"
-image = "games/halo-campaign-evolved.jpg"
+image = "steam:2806050"
 game_ids = [
     "1_2806050",
     "10_MICROSOFT.198377053870B_8WEKYB3D8BBWE",
@@ -12218,7 +12218,7 @@ q = 0.707
 [[preset]]
 name = "Harry Potter Quidditch Champions"
 channel = "game"
-image = "games/harry-potter-quidditch-champions.jpg"
+image = "steam:2878600"
 game_ids = ["1_2878600"]
 
 [preset.sound]
@@ -12301,7 +12301,7 @@ q = 0.707
 [[preset]]
 name = "Hearthstone"
 channel = "game"
-image = "games/hearthstone.jpg"
+image = ""
 game_ids = ["4_hs_beta"]
 
 [preset.sound]
@@ -12384,7 +12384,7 @@ q = 0.707
 [[preset]]
 name = "Heave Ho 2"
 channel = "game"
-image = "games/heave-ho-2.jpg"
+image = "steam:2802740"
 game_ids = ["1_2802740"]
 
 [preset.sound]
@@ -12467,7 +12467,7 @@ q = 0.707
 [[preset]]
 name = "Hell Let Loose"
 channel = "game"
-image = "games/hell-let-loose.jpg"
+image = "steam:686810"
 game_ids = [
     "1_1504860",
     "1_686810",
@@ -12555,7 +12555,7 @@ q = 0.707
 [[preset]]
 name = "Hell Let Loose: Vietnam"
 channel = "game"
-image = "games/hell-let-loose-vietnam.jpg"
+image = "steam:3079210"
 game_ids = [
     "1_3079210",
     "10_TEAM17DIGITALLIMITED.PROJECTWATERFALL_J5X4VJ4Y67JHC",
@@ -12641,7 +12641,7 @@ q = 10.0
 [[preset]]
 name = "Helldivers™ 2"
 channel = "game"
-image = "games/helldivers-2.jpg"
+image = "steam:553850"
 game_ids = ["1_553850"]
 
 [preset.sound]
@@ -12724,7 +12724,7 @@ q = 0.707
 [[preset]]
 name = "Hi-Fi RUSH"
 channel = "game"
-image = "games/hi-fi-rush.jpg"
+image = "steam:1817230"
 game_ids = [
     "1_1817230",
     "10_BETHESDASOFTWORKS.HIBIKI_3275KFVN8VCWC",
@@ -12810,7 +12810,7 @@ q = 0.707
 [[preset]]
 name = "Hogwarts Legacy"
 channel = "game"
-image = "games/hogwarts-legacy.jpg"
+image = "steam:990080"
 game_ids = [
     "1_990080",
     "9_fa4240e57a3c46b39f169041b7811293",
@@ -12897,7 +12897,7 @@ q = 0.707
 [[preset]]
 name = "Hollow Knight"
 channel = "game"
-image = "games/hollow-knight.jpg"
+image = "steam:367520"
 game_ids = [
     "1_367520",
     "10_TEAMCHERRY.15373CD61C66B_Y4JVZTPGCCJ42",
@@ -12983,7 +12983,7 @@ q = 0.707
 [[preset]]
 name = "Hollow Knight: Silksong"
 channel = "game"
-image = "games/hollow-knight-silksong.jpg"
+image = "steam:1030300"
 game_ids = [
     "1_1030300",
     "10_TEAMCHERRY.HOLLOWKNIGHTSILKSONG_Y4JVZTPGCCJ42",
@@ -13070,7 +13070,7 @@ q = 0.707
 [[preset]]
 name = "Horizon Forbidden West™"
 channel = "game"
-image = "games/horizon-forbidden-west.jpg"
+image = "steam:2420110"
 game_ids = ["1_2420110"]
 
 [preset.sound]
@@ -13153,7 +13153,7 @@ q = 0.707
 [[preset]]
 name = "Horizon Zero Dawn™ Remastered"
 channel = "game"
-image = "games/horizon-zero-dawn-remastered.jpg"
+image = "steam:1151640"
 game_ids = [
     "1_1151640",
     "1_2561580",
@@ -13240,7 +13240,7 @@ q = 0.707
 [[preset]]
 name = "How to fish"
 channel = "game"
-image = "games/how-to-fish.jpg"
+image = "steam:4001890"
 game_ids = ["1_4001890"]
 
 [preset.sound]
@@ -13323,7 +13323,7 @@ q = 2.0
 [[preset]]
 name = "Hunt: Showdown"
 channel = "game"
-image = "games/hunt-showdown.jpg"
+image = "steam:594650"
 game_ids = [
     "1_594650",
     "1_770720",
@@ -13492,7 +13492,7 @@ q = 0.707
 [[preset]]
 name = "Immortals of Aveum™"
 channel = "game"
-image = "games/immortals-of-aveum.jpg"
+image = "steam:2009100"
 game_ids = [
     "1_2009100",
     "16_{BAE97498-73DA-4035-A3AF-C43387D997E1}",
@@ -13578,7 +13578,7 @@ q = 0.707
 [[preset]]
 name = "Indiana Jones And The Great Circle"
 channel = "game"
-image = "games/indiana-jones-and-the-great-circle.jpg"
+image = "steam:2677660"
 game_ids = [
     "1_2677660",
     "10_BETHESDASOFTWORKS.PROJECTRELIC_3275KFVN8VCWC",
@@ -13664,7 +13664,7 @@ q = 0.707
 [[preset]]
 name = "Infinity Nikki"
 channel = "game"
-image = "games/infinity-nikki.jpg"
+image = "steam:3164330"
 game_ids = [
     "1_3164330",
     "9_0f38d0cc976546a1aea3a60736d17502",
@@ -13750,7 +13750,7 @@ q = 0.707
 [[preset]]
 name = "inZOI"
 channel = "game"
-image = "games/inzoi.jpg"
+image = "steam:2456740"
 game_ids = [
     "1_2456740",
     "1_3092450",
@@ -13836,7 +13836,7 @@ q = 0.707
 [[preset]]
 name = "iRacing"
 channel = "game"
-image = "games/iracing.jpg"
+image = "steam:266410"
 game_ids = ["1_266410"]
 
 [preset.sound]
@@ -13919,7 +13919,7 @@ q = 0.707
 [[preset]]
 name = "Jujutsu Kaisen Cursed Clash"
 channel = "game"
-image = "games/jujutsu-kaisen-cursed-clash.jpg"
+image = "steam:1877020"
 game_ids = ["1_1877020"]
 
 [preset.sound]
@@ -14002,7 +14002,7 @@ q = 0.707
 [[preset]]
 name = "Killing Floor 3"
 channel = "game"
-image = "games/killing-floor-3.jpg"
+image = "steam:1430190"
 game_ids = ["1_1430190"]
 
 [preset.sound]
@@ -14085,7 +14085,7 @@ q = 0.707
 [[preset]]
 name = "Kingdom Come: Deliverance II"
 channel = "game"
-image = "games/kingdom-come-deliverance-2.jpg"
+image = "steam:1771300"
 game_ids = [
     "1_1771300",
     "9_278984b84235407d922da634b9d7d247",
@@ -14172,7 +14172,7 @@ q = 0.707
 [[preset]]
 name = "Kunitsu-Gami: Path of the Goddess"
 channel = "game"
-image = "games/kunitsu-gami-path-of-the-goddess.jpg"
+image = "steam:2510710"
 game_ids = [
     "1_2510710",
     "10_F024294D.KUNITSU-GAMI_8FTY0BY30JKNY",
@@ -14258,7 +14258,7 @@ q = 0.707
 [[preset]]
 name = "Last Epoch"
 channel = "game"
-image = "games/last-epoch.jpg"
+image = "steam:899770"
 game_ids = ["1_899770"]
 
 [preset.sound]
@@ -14341,7 +14341,7 @@ q = 0.707
 [[preset]]
 name = "League of Legends"
 channel = "game"
-image = "games/league-of-legends.jpg"
+image = ""
 game_ids = [
     "7_League of Legends",
     "9_64b0c77d07f644e6a2326a1fd7ab9926",
@@ -14430,7 +14430,7 @@ q = 0.7071
 [[preset]]
 name = "Left 4 Dead 2"
 channel = "game"
-image = "games/left-4-dead-2.jpg"
+image = "steam:550"
 game_ids = ["1_550"]
 
 [preset.sound]
@@ -14513,7 +14513,7 @@ q = 0.707
 [[preset]]
 name = "LEGO® Horizon Adventures™"
 channel = "game"
-image = "games/lego-horizon-adventures.jpg"
+image = "steam:2428810"
 game_ids = ["1_2428810"]
 
 [preset.sound]
@@ -14596,7 +14596,7 @@ q = 0.707
 [[preset]]
 name = "Lethal Company"
 channel = "game"
-image = "games/lethal-company.jpg"
+image = "steam:1966720"
 game_ids = ["1_1966720"]
 
 [preset.sound]
@@ -14679,7 +14679,7 @@ q = 0.707
 [[preset]]
 name = "Lies of P"
 channel = "game"
-image = "games/lies-of-p.jpg"
+image = "steam:1627720"
 game_ids = [
     "1_1627720",
     "10_NEOWIZ.3616725F496B_R4Z3116TDH636",
@@ -14765,7 +14765,7 @@ q = 0.707
 [[preset]]
 name = "Life is Strange: Double Exposure"
 channel = "game"
-image = "games/life-is-strange-double-exposure.jpg"
+image = "steam:1874000"
 game_ids = ["1_1874000"]
 
 [preset.sound]
@@ -14848,7 +14848,7 @@ q = 0.707
 [[preset]]
 name = "Like a Dragon: Infinite Wealth"
 channel = "game"
-image = "games/like-a-dragon-infinite-wealth.jpg"
+image = "steam:2072450"
 game_ids = ["1_2072450"]
 
 [preset.sound]
@@ -14931,7 +14931,7 @@ q = 0.707
 [[preset]]
 name = "Like a Dragon: Pirate Yakuza in Hawaii"
 channel = "game"
-image = "games/like-a-dragon-pirate-yakuza-in-hawaii.jpg"
+image = "steam:3061810"
 game_ids = [
     "1_3061810",
     "1_3352550",
@@ -15017,7 +15017,7 @@ q = 0.707
 [[preset]]
 name = "Lineage 2"
 channel = "game"
-image = "games/lineage-2.jpg"
+image = ""
 game_ids = []
 
 [preset.sound]
@@ -15100,7 +15100,7 @@ q = 0.707
 [[preset]]
 name = "Little Nightmares III"
 channel = "game"
-image = "games/little-nightmares-3.jpg"
+image = "steam:1392860"
 game_ids = [
     "1_1392860",
     "10_NAMCOBANDAIGAMESINC.LITTLENIGHTMARES3_GDY2AQ6EZ762W",
@@ -15186,7 +15186,7 @@ q = 0.707
 [[preset]]
 name = "Lords of the Fallen"
 channel = "game"
-image = "games/lords-of-the-fallen.jpg"
+image = "steam:1501750"
 game_ids = [
     "1_1501750",
     "10_CIGAMESS.A.LORDSOFTHEFALLEN-PC_9609MSXHZDSVJ",
@@ -15272,7 +15272,7 @@ q = 0.707
 [[preset]]
 name = "Lost Ark"
 channel = "game"
-image = "games/lost-ark.jpg"
+image = "steam:1599340"
 game_ids = ["1_1599340"]
 
 [preset.sound]
@@ -15355,7 +15355,7 @@ q = 0.707
 [[preset]]
 name = "Madden NFL 25"
 channel = "game"
-image = "games/madden-nfl-25.jpg"
+image = "steam:2582560"
 game_ids = [
     "1_2582560",
     "16_{267471BA-8AB9-4EFC-915C-A1CE6B9534C9}",
@@ -15441,7 +15441,7 @@ q = 0.707
 [[preset]]
 name = "Mafia: The Old Country"
 channel = "game"
-image = "games/mafia-the-old-country.jpg"
+image = "steam:1941540"
 game_ids = ["1_1941540"]
 
 [preset.sound]
@@ -15524,7 +15524,7 @@ q = 0.707
 [[preset]]
 name = "Marathon"
 channel = "game"
-image = "games/marathon.jpg"
+image = "steam:3065800"
 game_ids = [
     "1_3065800",
     "1_4254230",
@@ -15610,7 +15610,7 @@ q = 0.707
 [[preset]]
 name = "Marvel Rivals"
 channel = "game"
-image = "games/marvel-rivals.jpg"
+image = "steam:2767030"
 game_ids = [
     "1_2767030",
     "1_2936120",
@@ -15697,7 +15697,7 @@ q = 0.707
 [[preset]]
 name = "MARVEL Tōkon: Fighting Souls"
 channel = "game"
-image = "games/marvel-tokon-fighting-souls.jpg"
+image = "steam:3787240"
 game_ids = ["1_3787240"]
 
 [preset.sound]
@@ -15780,7 +15780,7 @@ q = 0.707
 [[preset]]
 name = "Marvel's Spider-Man 2"
 channel = "game"
-image = "games/marvel-s-spider-man-2.jpg"
+image = "steam:2651280"
 game_ids = ["1_2651280"]
 
 [preset.sound]
@@ -15863,7 +15863,7 @@ q = 0.707
 [[preset]]
 name = "Meccha Chameleon"
 channel = "game"
-image = "games/meccha-chameleon.jpg"
+image = "steam:4704690"
 game_ids = ["1_4704690"]
 
 [preset.sound]
@@ -15946,7 +15946,7 @@ q = 0.707
 [[preset]]
 name = "Megabonk"
 channel = "game"
-image = "games/megabonk.jpg"
+image = "steam:3405340"
 game_ids = [
     "1_3405340",
     "1_3520070",
@@ -16032,7 +16032,7 @@ q = 0.707
 [[preset]]
 name = "Metaphor: ReFantazio"
 channel = "game"
-image = "games/metaphor-refantazio.jpg"
+image = "steam:2679460"
 game_ids = [
     "1_2679460",
     "1_3130330",
@@ -16118,7 +16118,7 @@ q = 0.707
 [[preset]]
 name = "Microsoft Flight Simulator 2024"
 channel = "game"
-image = "games/microsoft-flight-simulator-2024.jpg"
+image = "steam:2537590"
 game_ids = ["1_2537590"]
 
 [preset.sound]
@@ -16201,7 +16201,7 @@ q = 0.707
 [[preset]]
 name = "Minecraft"
 channel = "game"
-image = "games/minecraft.jpg"
+image = ""
 game_ids = [
     "10_MICROSOFT.4297127D64EC6_8WEKYB3D8BBWE",
     "10_MICROSOFT.MINECRAFTJAVAEDITION_8WEKYB3D8BBWE",
@@ -16293,7 +16293,7 @@ q = 0.707
 [[preset]]
 name = "Minecraft Dungeons II"
 channel = "game"
-image = "games/minecraft-dungeons-2.jpg"
+image = "steam:1912410"
 game_ids = [
     "1_1912410",
     "10_MICROSOFT.MINECRAFTDUNGEONS2_8WEKYB3D8BBWE",
@@ -16379,7 +16379,7 @@ q = 0.707
 [[preset]]
 name = "Monster Hunter Rise"
 channel = "game"
-image = "games/monster-hunter-rise.jpg"
+image = "steam:1446780"
 game_ids = [
     "1_1446780",
     "1_1836450",
@@ -16466,7 +16466,7 @@ q = 0.707
 [[preset]]
 name = "Monster Hunter Stories 3: Twisted Reflection"
 channel = "game"
-image = "games/monster-hunter-stories-3-twisted-reflection.jpg"
+image = "steam:2852190"
 game_ids = ["1_2852190"]
 
 [preset.sound]
@@ -16549,7 +16549,7 @@ q = 0.707
 [[preset]]
 name = "Monster Hunter Wilds"
 channel = "game"
-image = "games/monster-hunter-wilds.jpg"
+image = "steam:2246340"
 game_ids = [
     "1_2246340",
     "1_3065170",
@@ -16636,7 +16636,7 @@ q = 0.707
 [[preset]]
 name = "Monster Hunter World"
 channel = "game"
-image = "games/monster-hunter-world.jpg"
+image = "steam:582010"
 game_ids = ["1_582010"]
 
 [preset.sound]
@@ -16719,7 +16719,7 @@ q = 0.707
 [[preset]]
 name = "Monster Train 2"
 channel = "game"
-image = "games/monster-train-2.jpg"
+image = "steam:2742830"
 game_ids = [
     "1_2742830",
     "1_3296150",
@@ -16805,7 +16805,7 @@ q = 0.707
 [[preset]]
 name = "Moon Sweepers"
 channel = "game"
-image = "games/moon-sweepers.jpg"
+image = "steam:5335510"
 game_ids = ["1_5335510"]
 
 [preset.sound]
@@ -16888,7 +16888,7 @@ q = 0.707
 [[preset]]
 name = "Moonlight Peaks"
 channel = "game"
-image = "games/moonlight-peaks.jpg"
+image = "steam:2209900"
 game_ids = [
     "1_2209900",
     "1_2584240",
@@ -16974,7 +16974,7 @@ q = 0.707
 [[preset]]
 name = "Mortal Kombat 1"
 channel = "game"
-image = "games/mortal-kombat-1.jpg"
+image = "steam:1971870"
 game_ids = [
     "1_1971870",
     "9_863510a2790144cabba5252fba4fd808",
@@ -17060,7 +17060,7 @@ q = 0.707
 [[preset]]
 name = "Mortal Shell II"
 channel = "game"
-image = "games/mortal-shell-2.jpg"
+image = "steam:2584270"
 game_ids = [
     "1_2584270",
     "1_4711740",
@@ -17146,7 +17146,7 @@ q = 0.707
 [[preset]]
 name = "MOUSE: P.I. For Hire"
 channel = "game"
-image = "games/mouse-p-i-for-hire.jpg"
+image = "steam:2416450"
 game_ids = ["1_2416450"]
 
 [preset.sound]
@@ -17395,7 +17395,7 @@ q = 0.707
 [[preset]]
 name = "MultiVersus"
 channel = "game"
-image = "games/multiversus.jpg"
+image = "steam:1818750"
 game_ids = [
     "1_1818750",
     "9_711c5e95dc094ca58e5f16bd48e751d6",
@@ -18892,7 +18892,7 @@ q = 0.707
 [[preset]]
 name = "Naraka: Bladepoint"
 channel = "game"
-image = "games/naraka-bladepoint.jpg"
+image = "steam:1203220"
 game_ids = [
     "1_1203220",
     "10_NETEASEGAMESGLOBAL.NARAKABLADEPOINT_HFC15BHPEPNFJ",
@@ -18979,7 +18979,7 @@ q = 0.707
 [[preset]]
 name = "NBA 2K24"
 channel = "game"
-image = "games/nba-2k24.jpg"
+image = "steam:2338770"
 game_ids = ["1_2338770"]
 
 [preset.sound]
@@ -19062,7 +19062,7 @@ q = 0.707
 [[preset]]
 name = "NieR:Automata™"
 channel = "game"
-image = "games/nier-automata.jpg"
+image = "steam:524220"
 game_ids = ["1_524220"]
 
 [preset.sound]
@@ -19145,7 +19145,7 @@ q = 0.707
 [[preset]]
 name = "Ninja Gaiden 4"
 channel = "game"
-image = "games/ninja-gaiden-4.jpg"
+image = "steam:2627260"
 game_ids = [
     "1_2627260",
     "10_MICROSOFT.TORORETAIL_8WEKYB3D8BBWE",
@@ -19231,7 +19231,7 @@ q = 0.707
 [[preset]]
 name = "Nioh 3"
 channel = "game"
-image = "games/nioh-3.jpg"
+image = "steam:3681010"
 game_ids = ["1_3681010"]
 
 [preset.sound]
@@ -19314,7 +19314,7 @@ q = 0.707
 [[preset]]
 name = "No Man's Sky"
 channel = "game"
-image = "games/no-man-s-sky.jpg"
+image = "steam:275850"
 game_ids = [
     "1_275850",
     "10_HELLOGAMES.NOMANSSKY_BS190HZG1SESY",
@@ -19401,7 +19401,7 @@ q = 0.707
 [[preset]]
 name = "No Rest for the Wicked"
 channel = "game"
-image = "games/no-rest-for-the-wicked.jpg"
+image = "steam:1371980"
 game_ids = ["1_1371980"]
 
 [preset.sound]
@@ -19484,7 +19484,7 @@ q = 0.707
 [[preset]]
 name = "Octopath Traveler II"
 channel = "game"
-image = "games/octopath-traveler-2.jpg"
+image = "steam:1971650"
 game_ids = [
     "1_1971650",
     "10_39EA002F.OCTOPATHTRAVELER2_N746A19NDRRJG",
@@ -19570,7 +19570,7 @@ q = 0.707
 [[preset]]
 name = "Once Human"
 channel = "game"
-image = "games/once-human.jpg"
+image = "steam:2139460"
 game_ids = [
     "1_2139460",
     "9_8c28826b510b40d0bd967b6fa011917e",
@@ -19657,7 +19657,7 @@ q = 0.707
 [[preset]]
 name = "Onimusha: Way of the Sword"
 channel = "game"
-image = "games/onimusha-way-of-the-sword.jpg"
+image = "steam:2638890"
 game_ids = [
     "1_2638890",
     "1_3974650",
@@ -19743,7 +19743,7 @@ q = 0.707
 [[preset]]
 name = "Onmyoji"
 channel = "game"
-image = "games/onmyoji.jpg"
+image = "steam:551170"
 game_ids = ["1_551170"]
 
 [preset.sound]
@@ -19826,7 +19826,7 @@ q = 0.707
 [[preset]]
 name = "Out of Sight"
 channel = "game"
-image = "games/out-of-sight.jpg"
+image = "steam:2526310"
 game_ids = ["1_2526310"]
 
 [preset.sound]
@@ -19909,7 +19909,7 @@ q = 0.707
 [[preset]]
 name = "Overwatch"
 channel = "game"
-image = "games/overwatch.jpg"
+image = "steam:2357570"
 game_ids = [
     "1_2357570",
     "4_Overwatch",
@@ -19997,7 +19997,7 @@ q = 0.7071
 [[preset]]
 name = "Palworld"
 channel = "game"
-image = "games/palworld.jpg"
+image = "steam:1623730"
 game_ids = [
     "1_1623730",
     "10_POCKETPAIRINC.PALWORLD_AD4PSFRXYESVT",
@@ -20083,7 +20083,7 @@ q = 0.707
 [[preset]]
 name = "Path of Exile"
 channel = "game"
-image = "games/path-of-exile.jpg"
+image = "steam:238960"
 game_ids = [
     "1_238960",
     "9_9a05967bb86f48278f8626be42548985",
@@ -20169,7 +20169,7 @@ q = 0.707
 [[preset]]
 name = "Path of Exile 2"
 channel = "game"
-image = "games/path-of-exile-2.jpg"
+image = "steam:2694490"
 game_ids = [
     "1_2694490",
     "9_57d39134358849b1b765ee649ea6a6e9",
@@ -20255,7 +20255,7 @@ q = 0.707
 [[preset]]
 name = "Payday 3"
 channel = "game"
-image = "games/payday-3.jpg"
+image = "steam:1272080"
 game_ids = [
     "1_1272080",
     "10_DEEPSILVER.39921928C90D0_HMV7QCEST37ME",
@@ -20341,7 +20341,7 @@ q = 0.707
 [[preset]]
 name = "PEAK"
 channel = "game"
-image = "games/peak.jpg"
+image = "steam:3527290"
 game_ids = ["1_3527290"]
 
 [preset.sound]
@@ -20424,7 +20424,7 @@ q = 0.707
 [[preset]]
 name = "Persona 3 Reload"
 channel = "game"
-image = "games/persona-3-reload.jpg"
+image = "steam:2161700"
 game_ids = [
     "1_2161700",
     "10_SEGAOFAMERICAINC.L0CB6B3AEA_S751P9CEJ88MT",
@@ -20510,7 +20510,7 @@ q = 0.707
 [[preset]]
 name = "Persona5: The Phantom X"
 channel = "game"
-image = "games/persona5-the-phantom-x.jpg"
+image = "steam:3061570"
 game_ids = ["1_3061570"]
 
 [preset.sound]
@@ -20593,7 +20593,7 @@ q = 0.707
 [[preset]]
 name = "Phantom Blade Zero"
 channel = "game"
-image = "games/phantom-blade-zero.jpg"
+image = "steam:4115450"
 game_ids = ["1_4115450"]
 
 [preset.sound]
@@ -20676,7 +20676,7 @@ q = 0.707
 [[preset]]
 name = "Phasmophobia"
 channel = "game"
-image = "games/phasmophobia.jpg"
+image = "steam:739630"
 game_ids = ["1_739630"]
 
 [preset.sound]
@@ -20759,7 +20759,7 @@ q = 0.707
 [[preset]]
 name = "Pragmata"
 channel = "game"
-image = "games/pragmata.jpg"
+image = "steam:3357650"
 game_ids = [
     "1_3357650",
     "1_4003800",
@@ -20845,7 +20845,7 @@ q = 0.707
 [[preset]]
 name = "Prince of Persia The Lost Crown"
 channel = "game"
-image = "games/prince-of-persia-the-lost-crown.jpg"
+image = "steam:2751000"
 game_ids = ["1_2751000"]
 
 [preset.sound]
@@ -20928,7 +20928,7 @@ q = 0.707
 [[preset]]
 name = "Project Zomboid"
 channel = "game"
-image = "games/project-zomboid.jpg"
+image = "steam:108600"
 game_ids = ["1_108600"]
 
 [preset.sound]
@@ -21011,7 +21011,7 @@ q = 0.707
 [[preset]]
 name = "Project: Playtime"
 channel = "game"
-image = "games/project-playtime.jpg"
+image = "steam:1961460"
 game_ids = ["1_1961460"]
 
 [preset.sound]
@@ -21094,7 +21094,7 @@ q = 0.707
 [[preset]]
 name = "PUBG: BATTLEGROUNDS"
 channel = "game"
-image = "games/pubg-battlegrounds.jpg"
+image = "steam:578080"
 game_ids = [
     "1_3446700",
     "1_578080",
@@ -21183,7 +21183,7 @@ q = 0.707
 [[preset]]
 name = "R.E.P.O."
 channel = "game"
-image = "games/r-e-p-o.jpg"
+image = "steam:3241660"
 game_ids = ["1_3241660"]
 
 [preset.sound]
@@ -21266,7 +21266,7 @@ q = 0.707
 [[preset]]
 name = "Raft"
 channel = "game"
-image = "games/raft.jpg"
+image = "steam:648800"
 game_ids = ["1_648800"]
 
 [preset.sound]
@@ -21349,7 +21349,7 @@ q = 0.707
 [[preset]]
 name = "Rainbow Six Extraction by Ubisoft"
 channel = "game"
-image = "games/rainbow-six-extraction.jpg"
+image = "steam:2379390"
 game_ids = [
     "1_2379390",
     "1_2383670",
@@ -21436,7 +21436,7 @@ q = 0.7071
 [[preset]]
 name = "Rainbow Six Siege"
 channel = "game"
-image = "games/rainbow-six-siege.jpg"
+image = "steam:359550"
 game_ids = [
     "1_359550",
     "8_635",
@@ -21522,7 +21522,7 @@ q = 0.7071
 [[preset]]
 name = "Rainbow Six Siege by Ubisoft"
 channel = "game"
-image = "games/rainbow-six-siege.jpg"
+image = "steam:359550"
 game_ids = [
     "1_359550",
     "1_623990",
@@ -21612,7 +21612,7 @@ q = 0.7071
 [[preset]]
 name = "Raji: An Ancient Epic"
 channel = "game"
-image = "games/raji-an-ancient-epic.jpg"
+image = "steam:730390"
 game_ids = ["1_730390"]
 
 [preset.sound]
@@ -21695,7 +21695,7 @@ q = 0.707
 [[preset]]
 name = "Ready or Not"
 channel = "game"
-image = "games/ready-or-not.jpg"
+image = "steam:1144200"
 game_ids = [
     "1_1144200",
     "10_VOIDINTERACTIVE.READYORNOT_WZDJ6A56Z6MZP",
@@ -21782,7 +21782,7 @@ q = 0.707
 [[preset]]
 name = "Reanimal"
 channel = "game"
-image = "games/reanimal.jpg"
+image = "steam:2129530"
 game_ids = [
     "1_2129530",
     "1_4019420",
@@ -21868,7 +21868,7 @@ q = 0.707
 [[preset]]
 name = "Red Dead Redemption 2"
 channel = "game"
-image = "games/red-dead-redemption-2.jpg"
+image = "steam:1174180"
 game_ids = [
     "1_1174180",
     "9_Heather",
@@ -21954,7 +21954,7 @@ q = 0.707
 [[preset]]
 name = "Redfall"
 channel = "game"
-image = "games/redfall.jpg"
+image = "steam:1294810"
 game_ids = [
     "1_1294810",
     "10_BETHESDASOFTWORKS.REDFALL_3275KFVN8VCWC",
@@ -22040,7 +22040,7 @@ q = 0.707
 [[preset]]
 name = "REMATCH"
 channel = "game"
-image = "games/rematch.jpg"
+image = "steam:2138720"
 game_ids = [
     "1_2138720",
     "10_SLOCLAP.PROJECTRUNTIME_CSE8Z5ZPMCVKT",
@@ -22127,7 +22127,7 @@ q = 0.707
 [[preset]]
 name = "Remnant II"
 channel = "game"
-image = "games/remnant-2.jpg"
+image = "steam:1282100"
 game_ids = ["1_1282100"]
 
 [preset.sound]
@@ -22210,7 +22210,7 @@ q = 0.707
 [[preset]]
 name = "Resident Evil 2 Remake"
 channel = "game"
-image = "games/resident-evil-2-remake.jpg"
+image = "steam:883710"
 game_ids = [
     "1_883710",
     "10_F024294D.GAMERESIDENTEVIL2BIOHAZARD2_8FTY0BY30JKNY",
@@ -22296,7 +22296,7 @@ q = 0.707
 [[preset]]
 name = "Resident Evil 3 Remake"
 channel = "game"
-image = "games/resident-evil-3-remake.jpg"
+image = "steam:952060"
 game_ids = [
     "1_952060",
     "10_F024294D.1052923506B93_8FTY0BY30JKNY",
@@ -22382,7 +22382,7 @@ q = 0.707
 [[preset]]
 name = "Resident Evil 4 Remake"
 channel = "game"
-image = "games/resident-evil-4-remake.jpg"
+image = "steam:2050650"
 game_ids = [
     "1_2050650",
     "1_2231770",
@@ -22469,7 +22469,7 @@ q = 0.707
 [[preset]]
 name = "Resident Evil 7 Biohazard"
 channel = "game"
-image = "games/resident-evil-7-biohazard.jpg"
+image = "steam:418370"
 game_ids = [
     "1_418370",
     "10_F024294D.RESIDENTEVIL7BIOHAZARD_8FTY0BY30JKNY",
@@ -22555,7 +22555,7 @@ q = 0.707
 [[preset]]
 name = "Resident Evil Requiem"
 channel = "game"
-image = "games/resident-evil-requiem.jpg"
+image = "steam:3764200"
 game_ids = ["1_3764200"]
 
 [preset.sound]
@@ -22638,7 +22638,7 @@ q = 0.707
 [[preset]]
 name = "Resident Evil Village"
 channel = "game"
-image = "games/resident-evil-village.jpg"
+image = "steam:1196590"
 game_ids = [
     "1_1196590",
     "10_F024294D.VILLAGE_8FTY0BY30JKNY",
@@ -22724,7 +22724,7 @@ q = 0.707
 [[preset]]
 name = "Risk of Rain 2"
 channel = "game"
-image = "games/risk-of-rain-2.jpg"
+image = "steam:632360"
 game_ids = ["1_632360"]
 
 [preset.sound]
@@ -22807,7 +22807,7 @@ q = 0.707
 [[preset]]
 name = "Roblox"
 channel = "game"
-image = "games/roblox.jpg"
+image = ""
 game_ids = [
     "18_Roblox",
     "10_ROBLOXCORPORATION.ROBLOX_55NM5EH3CM0PR",
@@ -22894,7 +22894,7 @@ q = 0.707
 [[preset]]
 name = "Robocop: Rogue City"
 channel = "game"
-image = "games/robocop-rogue-city.jpg"
+image = "steam:1681430"
 game_ids = ["1_1681430"]
 
 [preset.sound]
@@ -22977,7 +22977,7 @@ q = 0.707
 [[preset]]
 name = "Rocket League"
 channel = "game"
-image = "games/rocket-league.jpg"
+image = "steam:252950"
 game_ids = [
     "1_252950",
     "9_Sugar",
@@ -23063,7 +23063,7 @@ q = 0.707
 [[preset]]
 name = "ROMEO IS A DEAD MAN"
 channel = "game"
-image = "games/romeo-is-a-dead-man.jpg"
+image = "steam:3050900"
 game_ids = ["1_3050900"]
 
 [preset.sound]
@@ -23146,7 +23146,7 @@ q = 0.707
 [[preset]]
 name = "Rust"
 channel = "game"
-image = "games/rust.jpg"
+image = "steam:252490"
 game_ids = [
     "1_252490",
     "1_700580",
@@ -23232,7 +23232,7 @@ q = 0.707
 [[preset]]
 name = "RV There Yet?"
 channel = "game"
-image = "games/rv-there-yet.jpg"
+image = "steam:3949040"
 game_ids = [
     "1_3949040",
     "10_NUGGETSENTERTAINMENTAB.RVTHEREYET_4KH8ECEF8WXY6",
@@ -23318,7 +23318,7 @@ q = 0.707
 [[preset]]
 name = "S.T.A.L.K.E.R. 2: Heart of Chornobyl"
 channel = "game"
-image = "games/s-t-a-l-k-e-r-2-heart-of-chornobyl.jpg"
+image = "steam:1643320"
 game_ids = [
     "1_1643320",
     "10_GSCGAMEWORLD.S.T.A.L.K.E.R.2HEARTOFCHERNOBYL_6FR1T1RWFARWT",
@@ -23406,7 +23406,7 @@ q = 0.707
 [[preset]]
 name = "Schedule I"
 channel = "game"
-image = "games/schedule-i.jpg"
+image = "steam:3164500"
 game_ids = [
     "1_3164500",
     "1_3205720",
@@ -23492,7 +23492,7 @@ q = 0.707
 [[preset]]
 name = "Sea of Thieves"
 channel = "game"
-image = "games/sea-of-thieves.jpg"
+image = "steam:1172620"
 game_ids = [
     "1_1172620",
     "1_1172630",
@@ -23581,7 +23581,7 @@ q = 0.707
 [[preset]]
 name = "Senua's Saga: Hellblade II"
 channel = "game"
-image = "games/senua-s-saga-hellblade-2.jpg"
+image = "steam:2461850"
 game_ids = ["1_2461850"]
 
 [preset.sound]
@@ -23664,7 +23664,7 @@ q = 0.707
 [[preset]]
 name = "Shift At Midnight"
 channel = "game"
-image = "games/shift-at-midnight.jpg"
+image = "steam:3722330"
 game_ids = [
     "1_3722330",
     "10_KWALEE.SHIFTATMIDNIGHT_BM08S5VDA6R86",
@@ -23751,7 +23751,7 @@ q = 0.707
 [[preset]]
 name = "Shin Megami Tensei 5: Vengeance"
 channel = "game"
-image = "games/shin-megami-tensei-5-vengeance.jpg"
+image = "steam:1875830"
 game_ids = ["1_1875830"]
 
 [preset.sound]
@@ -23834,7 +23834,7 @@ q = 0.707
 [[preset]]
 name = "Sid Meier's Civilization VII"
 channel = "game"
-image = "games/sid-meier-s-civilization-7.jpg"
+image = "steam:1295660"
 game_ids = ["1_1295660"]
 
 [preset.sound]
@@ -23917,7 +23917,7 @@ q = 0.707
 [[preset]]
 name = "Sifu"
 channel = "game"
-image = "games/sifu.jpg"
+image = "steam:2138710"
 game_ids = [
     "1_2138710",
     "10_SLOCLAP.SIFU_CSE8Z5ZPMCVKT",
@@ -24004,7 +24004,7 @@ q = 0.707
 [[preset]]
 name = "Silent Hill 2"
 channel = "game"
-image = "games/silent-hill-2.jpg"
+image = "steam:2124490"
 game_ids = ["1_2124490"]
 
 [preset.sound]
@@ -24087,7 +24087,7 @@ q = 0.707
 [[preset]]
 name = "SILENT HILL f"
 channel = "game"
-image = "games/silent-hill-f.jpg"
+image = "steam:2947440"
 game_ids = ["1_2947440"]
 
 [preset.sound]
@@ -24170,7 +24170,7 @@ q = 0.707
 [[preset]]
 name = "Silent Hill: Townfall"
 channel = "game"
-image = "games/silent-hill-townfall.jpg"
+image = "steam:1636440"
 game_ids = ["1_1636440"]
 
 [preset.sound]
@@ -24253,7 +24253,7 @@ q = 0.707
 [[preset]]
 name = "skate."
 channel = "game"
-image = "games/skate.jpg"
+image = "steam:3354750"
 game_ids = [
     "1_3354750",
     "16_{7B682C4F-7110-4D96-A61B-393A497F7006}",
@@ -24339,7 +24339,7 @@ q = 0.707
 [[preset]]
 name = "Skull and Bones"
 channel = "game"
-image = "games/skull-and-bones.jpg"
+image = "steam:2853730"
 game_ids = [
     "1_2853730",
     "8_1713",
@@ -24425,7 +24425,7 @@ q = 0.707
 [[preset]]
 name = "Sky: Children of the Light"
 channel = "game"
-image = "games/sky-children-of-the-light.jpg"
+image = "steam:2325290"
 game_ids = ["1_2325290"]
 
 [preset.sound]
@@ -24508,7 +24508,7 @@ q = 0.707
 [[preset]]
 name = "Slay the Spire 2"
 channel = "game"
-image = "games/slay-the-spire-2.jpg"
+image = "steam:2868840"
 game_ids = ["1_2868840"]
 
 [preset.sound]
@@ -24591,7 +24591,7 @@ q = 0.707
 [[preset]]
 name = "Smite 2"
 channel = "game"
-image = "games/smite-2.jpg"
+image = "steam:2437170"
 game_ids = [
     "1_2437170",
     "10_HI-REZSTUDIOS.SMITE2_P28R5YM6SZAXR",
@@ -24678,7 +24678,7 @@ q = 0.707
 [[preset]]
 name = "Sniper Elite: Resistance"
 channel = "game"
-image = "games/sniper-elite-resistance.jpg"
+image = "steam:2169200"
 game_ids = [
     "1_2169200",
     "10_REBELLION.SNIPERELITERESISTANCE_2VBWQMT31J4MR",
@@ -24764,7 +24764,7 @@ q = 1.0
 [[preset]]
 name = "Sons Of The Forest"
 channel = "game"
-image = "games/sons-of-the-forest.jpg"
+image = "steam:1326470"
 game_ids = ["1_1326470"]
 
 [preset.sound]
@@ -24847,7 +24847,7 @@ q = 0.707
 [[preset]]
 name = "South of Midnight"
 channel = "game"
-image = "games/south-of-midnight.jpg"
+image = "steam:1934570"
 game_ids = ["1_1934570"]
 
 [preset.sound]
@@ -24930,7 +24930,7 @@ q = 0.707
 [[preset]]
 name = "Split Fiction"
 channel = "game"
-image = "games/split-fiction.jpg"
+image = "steam:2001120"
 game_ids = [
     "1_2001120",
     "16_{CE32710C-AE32-4DBA-AE6A-2B2F6C8B7D35}",
@@ -25016,7 +25016,7 @@ q = 0.707
 [[preset]]
 name = "Splitgate"
 channel = "game"
-image = "games/splitgate.jpg"
+image = "steam:677620"
 game_ids = [
     "1_3145170",
     "1_677620",
@@ -25102,7 +25102,7 @@ q = 0.707
 [[preset]]
 name = "Splitgate 2"
 channel = "game"
-image = "games/splitgate-2.jpg"
+image = "steam:2918300"
 game_ids = ["1_2918300"]
 
 [preset.sound]
@@ -25268,7 +25268,7 @@ q = 0.707
 [[preset]]
 name = "Star Trucker"
 channel = "game"
-image = "games/star-trucker.jpg"
+image = "steam:2380050"
 game_ids = [
     "1_2380050",
     "10_RAWFURY.STARTRUCKER_9S0PNEHQFFJ7T",
@@ -25354,7 +25354,7 @@ q = 0.707
 [[preset]]
 name = "Star Wars Jedi: Survivor"
 channel = "game"
-image = "games/star-wars-jedi-survivor.jpg"
+image = "steam:1774580"
 game_ids = ["1_1774580"]
 
 [preset.sound]
@@ -25437,7 +25437,7 @@ q = 0.707
 [[preset]]
 name = "Star Wars Outlaws"
 channel = "game"
-image = "games/star-wars-outlaws.jpg"
+image = "steam:2842040"
 game_ids = [
     "1_2842040",
     "8_17903",
@@ -25523,7 +25523,7 @@ q = 0.707
 [[preset]]
 name = "STAR WARS Zero Company™"
 channel = "game"
-image = "games/star-wars-zero-company.jpg"
+image = "steam:2075800"
 game_ids = [
     "1_2075800",
     "16_{2B0821D4-FF20-4653-94A5-71E363666E2E}",
@@ -25609,7 +25609,7 @@ q = 0.707
 [[preset]]
 name = "STAR WARS™ Battlefront™ II"
 channel = "game"
-image = "games/star-wars-battlefront-2.jpg"
+image = "steam:1237950"
 game_ids = [
     "16_{8a882ce0-0c0b-4eb2-850c-28ebadab4f50}",
     "1_1237950",
@@ -25696,7 +25696,7 @@ q = 0.707
 [[preset]]
 name = "Stardew Valley"
 channel = "game"
-image = "games/stardew-valley.jpg"
+image = "steam:413150"
 game_ids = [
     "1_413150",
     "10_CONCERNEDAPE.STARDEWVALLEYPC_0C8VYNJ4CQE4E",
@@ -25783,7 +25783,7 @@ q = 0.707
 [[preset]]
 name = "Starfield"
 channel = "game"
-image = "games/starfield.jpg"
+image = "steam:1716740"
 game_ids = [
     "1_1716740",
     "10_BETHESDASOFTWORKS.438957EDB7717_3275KFVN8VCWC",
@@ -25870,7 +25870,7 @@ q = 0.707
 [[preset]]
 name = "StarRupture"
 channel = "game"
-image = "games/starrupture.jpg"
+image = "steam:1631270"
 game_ids = [
     "1_1631270",
     "1_4167250",
@@ -25957,7 +25957,7 @@ q = 0.707
 [[preset]]
 name = "Stellar Blade™"
 channel = "game"
-image = "games/stellar-blade.jpg"
+image = "steam:3489700"
 game_ids = [
     "1_3489700",
     "1_3564860",
@@ -26043,7 +26043,7 @@ q = 0.707
 [[preset]]
 name = "Stray"
 channel = "game"
-image = "games/stray.jpg"
+image = "steam:1332010"
 game_ids = ["1_1332010"]
 
 [preset.sound]
@@ -26126,7 +26126,7 @@ q = 0.707
 [[preset]]
 name = "Street Fighter 6"
 channel = "game"
-image = "games/street-fighter-6.jpg"
+image = "steam:1364780"
 game_ids = [
     "1_1364780",
     "1_2154900",
@@ -26212,7 +26212,7 @@ q = 0.707
 [[preset]]
 name = "Subnautica 2"
 channel = "game"
-image = "games/subnautica-2.jpg"
+image = "steam:1962700"
 game_ids = [
     "1_1962700",
     "10_UNKNOWNWORLDSENTERTAINMEN.SUBNAUTICA2_BH1F6RVENFKM2",
@@ -26305,7 +26305,7 @@ q = 0.707
 [[preset]]
 name = "Suicide Squad: Kill the Justice League"
 channel = "game"
-image = "games/suicide-squad-kill-the-justice-league.jpg"
+image = "steam:315210"
 game_ids = [
     "1_315210",
     "9_e3306721e7c64f1cbf71235bcb260d53",
@@ -26391,7 +26391,7 @@ q = 0.707
 [[preset]]
 name = "System shock"
 channel = "game"
-image = "games/system-shock.jpg"
+image = "steam:482400"
 game_ids = ["1_482400"]
 
 [preset.sound]
@@ -26474,7 +26474,7 @@ q = 0.707
 [[preset]]
 name = "System Shock 2: 25th Anniversary Remaster"
 channel = "game"
-image = "games/system-shock-2-25th-anniversary-remaster.jpg"
+image = "steam:866570"
 game_ids = ["1_866570"]
 
 [preset.sound]
@@ -26557,7 +26557,7 @@ q = 0.707
 [[preset]]
 name = "Tales of Kenzera: ZAU"
 channel = "game"
-image = "games/tales-of-kenzera-zau.jpg"
+image = "steam:2316580"
 game_ids = ["1_2316580"]
 
 [preset.sound]
@@ -26640,7 +26640,7 @@ q = 0.707
 [[preset]]
 name = "Team Fortress 2"
 channel = "game"
-image = "games/team-fortress-2.jpg"
+image = "steam:440"
 game_ids = ["1_440"]
 
 [preset.sound]
@@ -26723,7 +26723,7 @@ q = 0.707
 [[preset]]
 name = "Teenage Mutant Ninja Turtles: Splintered Fate"
 channel = "game"
-image = "games/teenage-mutant-ninja-turtles-splintered-fate.jpg"
+image = "steam:2996040"
 game_ids = ["1_2996040"]
 
 [preset.sound]
@@ -26806,7 +26806,7 @@ q = 0.707
 [[preset]]
 name = "Tekken 8"
 channel = "game"
-image = "games/tekken-8.jpg"
+image = "steam:1778820"
 game_ids = [
     "1_1778820",
     "1_2524440",
@@ -26892,7 +26892,7 @@ q = 0.707
 [[preset]]
 name = "Terraria"
 channel = "game"
-image = "games/terraria.jpg"
+image = "steam:105600"
 game_ids = ["1_105600"]
 
 [preset.sound]
@@ -26975,7 +26975,7 @@ q = 0.707
 [[preset]]
 name = "The Alters"
 channel = "game"
-image = "games/the-alters.jpg"
+image = "steam:1601570"
 game_ids = ["1_1601570"]
 
 [preset.sound]
@@ -27058,7 +27058,7 @@ q = 0.707
 [[preset]]
 name = "The Binding of Isaac: Rebirth"
 channel = "game"
-image = "games/the-binding-of-isaac-rebirth.jpg"
+image = "steam:250900"
 game_ids = ["1_250900"]
 
 [preset.sound]
@@ -27141,7 +27141,7 @@ q = 0.707
 [[preset]]
 name = "The Blood of Dawnwalker"
 channel = "game"
-image = "games/the-blood-of-dawnwalker.jpg"
+image = "steam:3751260"
 game_ids = [
     "1_3751260",
     "3_1889754300",
@@ -27228,7 +27228,7 @@ q = 0.707
 [[preset]]
 name = "The Division 2"
 channel = "game"
-image = "games/the-division-2.jpg"
+image = "steam:2221490"
 game_ids = [
     "1_2221490",
     "8_4932",
@@ -27314,7 +27314,7 @@ q = 0.707
 [[preset]]
 name = "The Elder Scrolls Online"
 channel = "game"
-image = "games/the-elder-scrolls-online.jpg"
+image = "steam:306130"
 game_ids = [
     "1_306130",
     "9_4d0ff75b922447649057c237c0bd1545",
@@ -27400,7 +27400,7 @@ q = 0.707
 [[preset]]
 name = "The finals"
 channel = "game"
-image = "games/the-finals.jpg"
+image = "steam:2073850"
 game_ids = [
     "1_2073850",
     "1_2076040",
@@ -27486,7 +27486,7 @@ q = 0.707
 [[preset]]
 name = "The First Berserker: Khazan"
 channel = "game"
-image = "games/the-first-berserker-khazan.jpg"
+image = "steam:2680010"
 game_ids = [
     "1_2680010",
     "1_3351700",
@@ -27572,7 +27572,7 @@ q = 0.707
 [[preset]]
 name = "The First Descendant"
 channel = "game"
-image = "games/the-first-descendant.jpg"
+image = "steam:2074920"
 game_ids = [
     "1_2074920",
     "10_NEXONCOMPANY.20328041E3F1E_VYB81ZSG65WM6",
@@ -27658,7 +27658,7 @@ q = 0.707
 [[preset]]
 name = "The last of us Part I"
 channel = "game"
-image = "games/the-last-of-us-part-i.jpg"
+image = "steam:1888930"
 game_ids = [
     "1_1888930",
     "9_7e988ba04889404197fdf06c994326ed",
@@ -27744,7 +27744,7 @@ q = 0.707
 [[preset]]
 name = "The Last of Us Part II Remastered"
 channel = "game"
-image = "games/the-last-of-us-part-2-remastered.jpg"
+image = "steam:2531310"
 game_ids = [
     "1_2531310",
     "9_831cd8c0c25b4615ade419ecb4f50e42",
@@ -27830,7 +27830,7 @@ q = 0.707
 [[preset]]
 name = "The Outer Worlds 2"
 channel = "game"
-image = "games/the-outer-worlds-2.jpg"
+image = "steam:1449110"
 game_ids = [
     "1_1449110",
     "10_MICROSOFT.OE-ARKANSAS_8WEKYB3D8BBWE",
@@ -27916,7 +27916,7 @@ q = 0.707
 [[preset]]
 name = "The Outlast Trials"
 channel = "game"
-image = "games/the-outlast-trials.jpg"
+image = "steam:1304930"
 game_ids = [
     "1_1304930",
     "9_a56b983521bd46cfa79969a5a7c9d0c8",
@@ -28002,7 +28002,7 @@ q = 0.707
 [[preset]]
 name = "The Sinking City 2"
 channel = "game"
-image = "games/the-sinking-city-2.jpg"
+image = "steam:2825860"
 game_ids = ["1_2825860"]
 
 [preset.sound]
@@ -28085,7 +28085,7 @@ q = 0.707
 [[preset]]
 name = "The Witcher 3"
 channel = "game"
-image = "games/the-witcher-3.jpg"
+image = "steam:292030"
 game_ids = [
     "1_292030",
     "3_1207664643",
@@ -28173,7 +28173,7 @@ q = 0.707
 [[preset]]
 name = "Throne and Liberty"
 channel = "game"
-image = "games/throne-and-liberty.jpg"
+image = "steam:2429640"
 game_ids = ["1_2429640"]
 
 [preset.sound]
@@ -28256,7 +28256,7 @@ q = 0.707
 [[preset]]
 name = "Tony Hawk's™ Pro Skater™ 3 + 4"
 channel = "game"
-image = "games/tony-hawk-s-pro-skater-3-4.jpg"
+image = "steam:2545710"
 game_ids = [
     "1_3534670",
     "1_2545710",
@@ -28342,7 +28342,7 @@ q = 0.707
 [[preset]]
 name = "Tukoni: Forest Keepers"
 channel = "game"
-image = "games/tukoni-forest-keepers.jpg"
+image = "steam:2933200"
 game_ids = [
     "1_2933200",
     "1_3723540",
@@ -28429,7 +28429,7 @@ q = 0.707
 [[preset]]
 name = "UFL"
 channel = "game"
-image = "games/ufl.jpg"
+image = "steam:3023930"
 game_ids = ["1_3023930"]
 
 [preset.sound]
@@ -28512,7 +28512,7 @@ q = 0.707
 [[preset]]
 name = "V Rising"
 channel = "game"
-image = "games/v-rising.jpg"
+image = "steam:1604030"
 game_ids = ["1_1604030"]
 
 [preset.sound]
@@ -28595,7 +28595,7 @@ q = 0.707
 [[preset]]
 name = "Valheim"
 channel = "game"
-image = "games/valheim.jpg"
+image = "steam:892970"
 game_ids = [
     "1_892970",
     "10_COFFEESTAINSTUDIOS.VALHEIM_496A1SRHMAR9W",
@@ -28681,7 +28681,7 @@ q = 0.707
 [[preset]]
 name = "Valorant Pro Preset"
 channel = "game"
-image = "games/valorant.jpg"
+image = ""
 game_ids = [
     "7_valorant",
     "9_602eb4abc8764c87b7f2607a1ef8c18e",
@@ -28770,7 +28770,7 @@ q = 0.7071
 [[preset]]
 name = "Vampire: The Masquerade - Bloodhunt"
 channel = "game"
-image = "games/vampire-the-masquerade-bloodhunt.jpg"
+image = "steam:760160"
 game_ids = ["1_760160"]
 
 [preset.sound]
@@ -28853,7 +28853,7 @@ q = 0.707
 [[preset]]
 name = "Vampire: The Masquerade® - Bloodlines™ 2"
 channel = "game"
-image = "games/vampire-the-masquerade-bloodlines-2.jpg"
+image = "steam:532790"
 game_ids = ["1_532790"]
 
 [preset.sound]
@@ -28936,7 +28936,7 @@ q = 0.707
 [[preset]]
 name = "Virtua Fighter 5 R.E.V.O World Stage"
 channel = "game"
-image = "games/virtua-fighter-5-r-e-v-o-world-stage.jpg"
+image = "steam:3112260"
 game_ids = ["1_3112260"]
 
 [preset.sound]
@@ -29019,7 +29019,7 @@ q = 0.707
 [[preset]]
 name = "Visions of Mana"
 channel = "game"
-image = "games/visions-of-mana.jpg"
+image = "steam:2490990"
 game_ids = ["1_2490990"]
 
 [preset.sound]
@@ -29102,7 +29102,7 @@ q = 0.707
 [[preset]]
 name = "War Thunder"
 channel = "game"
-image = "games/war-thunder.jpg"
+image = "steam:236390"
 game_ids = [
     "1_236390",
     "10_GAIJINDISTRIBUTIONKFT.61164CD5-5DED-41A2-9410-6BD1_B4DQ0BBJ0GJTP",
@@ -29188,7 +29188,7 @@ q = 0.707
 [[preset]]
 name = "Wardogs"
 channel = "game"
-image = "games/wardogs.jpg"
+image = "steam:1867240"
 game_ids = [
     "1_1867240",
     "-1_WARDOGS Playtest",
@@ -29274,7 +29274,7 @@ q = 4.0
 [[preset]]
 name = "Warframe"
 channel = "game"
-image = "games/warframe.jpg"
+image = "steam:230410"
 game_ids = [
     "1_230410",
     "9_398965b67f314d31b0683b8ea11c93a4",
@@ -29360,7 +29360,7 @@ q = 0.707
 [[preset]]
 name = "Warhammer 40,000: Boltgun"
 channel = "game"
-image = "games/warhammer-40-000-boltgun.jpg"
+image = "steam:2005010"
 game_ids = [
     "1_2005010",
     "10_FOCUSHOMEINTERACTIVESA.BOLTGUN-WINDOWS_4HNY5M903Y3G0",
@@ -29446,7 +29446,7 @@ q = 0.707
 [[preset]]
 name = "Warhammer 40,000: Space Marine 2"
 channel = "game"
-image = "games/warhammer-40-000-space-marine-2.jpg"
+image = "steam:2183900"
 game_ids = [
     "1_2183900",
     "10_FOCUSHOMEINTERACTIVESA.MAGNUS_4HNY5M903Y3G0",
@@ -29532,7 +29532,7 @@ q = 0.707
 [[preset]]
 name = "Way of the hunter"
 channel = "game"
-image = "games/way-of-the-hunter.jpg"
+image = "steam:1288320"
 game_ids = ["1_1288320"]
 
 [preset.sound]
@@ -29615,7 +29615,7 @@ q = 0.707
 [[preset]]
 name = "Where Winds Meet"
 channel = "game"
-image = "games/where-winds-meet.jpg"
+image = "steam:3564740"
 game_ids = [
     "1_3564740",
     "9_a7d28f0e0935490b9d6f92dda1a7a75b",
@@ -29701,7 +29701,7 @@ q = 0.707
 [[preset]]
 name = "Windrose"
 channel = "game"
-image = "games/windrose.jpg"
+image = "steam:3041230"
 game_ids = [
     "1_3041230",
     "9_d08157fbe22d45fcba452680857ac58d",
@@ -29787,7 +29787,7 @@ q = 0.707
 [[preset]]
 name = "Wo Long: Fallen Dynasty"
 channel = "game"
-image = "games/wo-long-fallen-dynasty.jpg"
+image = "steam:1448440"
 game_ids = [
     "1_1448440",
     "10_946B6A6E.WOLONGFALLENDYNASTY_DKFFHZHMH6PMY",
@@ -29873,7 +29873,7 @@ q = 0.707
 [[preset]]
 name = "World of Tanks"
 channel = "game"
-image = "games/world-of-tanks.jpg"
+image = "steam:1407200"
 game_ids = [
     "1_1407200",
     "1_444200",
@@ -29964,7 +29964,7 @@ q = 0.707
 [[preset]]
 name = "World of Warcraft"
 channel = "game"
-image = "games/world-of-warcraft.jpg"
+image = ""
 game_ids = [
     "4_World of Warcraft",
     "4_World of Warcraft Classic Era",
@@ -30064,7 +30064,7 @@ q = 0.707
 [[preset]]
 name = "Wuthering Waves"
 channel = "game"
-image = "games/wuthering-waves.jpg"
+image = "steam:3513350"
 game_ids = [
     "1_3513350",
     "9_a5faf668dbaf499c8dc2917bf1c346e5",
@@ -30151,7 +30151,7 @@ q = 0.707
 [[preset]]
 name = "WWE 2K25"
 channel = "game"
-image = "games/wwe-2k25.jpg"
+image = "steam:2878960"
 game_ids = ["1_2878960"]
 
 [preset.sound]
@@ -30317,7 +30317,7 @@ q = 0.707
 [[preset]]
 name = "Yakuza 0"
 channel = "game"
-image = "games/yakuza-0.jpg"
+image = "steam:638970"
 game_ids = ["1_638970"]
 
 [preset.sound]
@@ -30400,7 +30400,7 @@ q = 0.707
 [[preset]]
 name = "Yakuza Kiwami 3"
 channel = "game"
-image = "games/yakuza-kiwami-3.jpg"
+image = "steam:3937550"
 game_ids = ["1_3937550"]
 
 [preset.sound]
@@ -30483,7 +30483,7 @@ q = 0.707
 [[preset]]
 name = "Zenless Zone Zero"
 channel = "game"
-image = "games/zenless-zone-zero.jpg"
+image = "steam:4162040"
 game_ids = [
     "9_525aa0efd70f4399b9f64bcd2a5b38c7",
     "1_4162040",

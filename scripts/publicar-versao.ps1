@@ -132,6 +132,7 @@ function Criar-Release($versao, $exe, $nomeArquivo) {
     Copy-Item $exe $copia -Force
     $texto = ($Notas | ForEach-Object { "- $_" }) -join "`n"
     if ($Obrigatoria) { $texto = "Atualização obrigatória.`n`n$texto" }
+    $texto += "`n`n## Code signing policy`nFree code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Política completa: https://github.com/$GithubRepo#code-signing-policy"
     gh release create "v$versao" $copia --repo $GithubRepo --title "Ressoa $versao" --notes $texto
     if ($LASTEXITCODE -ne 0) { throw 'falha ao criar o release no GitHub' }
 }

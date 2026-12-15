@@ -32,7 +32,7 @@ enum Device {
     Unknown,
 }
 
-/// `images` maps a preset name to its image path relative to `assets/` (e.g. `games/valorant.jpg`).
+/// `images` maps a preset name to its image: `steam:<appid>`, or a path relative to `assets/`.
 /// `game_ids` are not part of the API JSON and stay empty here.
 pub fn from_sonar_json(
     json: &str,

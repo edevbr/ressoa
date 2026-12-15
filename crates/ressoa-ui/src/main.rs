@@ -3,6 +3,7 @@
 
 mod app;
 mod audio;
+mod capas;
 mod cards;
 mod cli;
 mod engine;

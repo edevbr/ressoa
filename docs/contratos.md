@@ -19,7 +19,7 @@ Regras: complexidade ciclomática ≤ 10 por função; `cargo clippy -- -D warni
 ## Caminhos
 - Configuração do usuário: `%LOCALAPPDATA%\Ressoa\config.toml` (`ressoa_config::paths::config_file()`).
 - Presets do usuário: `%LOCALAPPDATA%\Ressoa\presets.toml`.
-- Biblioteca de presets e imagens (instalada ao lado do exe): `<dir do exe>\assets\presets.toml` e `<dir do exe>\assets\games\*.jpg` (`ressoa_config::paths::assets_dir()`); em desenvolvimento, `<repo>\assets`.
+- Biblioteca de presets (instalada ao lado do exe): `<dir do exe>\assets\presets.toml` (`ressoa_config::paths::assets_dir()`); em desenvolvimento, `<repo>\assets`. Capas da Steam baixadas sob demanda: `%LOCALAPPDATA%\Ressoa\capas\<appid>.jpg` (`ressoa_config::paths::cover_file`).
 - Log: `%LOCALAPPDATA%\Ressoa\engine.log`.
 
 ## `config.toml` (ressoa-config, `model.rs`)
@@ -77,7 +77,7 @@ Volume e mudo de cada canal **não** ficam no TOML: são o volume de endpoint do
 [[preset]]
 name = "Valorant Pro Preset"
 channel = "game"            # game | chat | media | aux
-image = "games/valorant.jpg" # relativo a assets/; "" = sem imagem (a UI desenha um cartão com as iniciais)
+image = ""                  # "steam:<appid>" = capa da Steam; caminho relativo a assets/ também vale; "" = sem imagem (a UI desenha um cartão com as iniciais)
 game_ids = ["7_valorant", "20_VALORANT"]
 [preset.sound]              # mesmo formato de [channels.X.sound]
 gain_db = 0.0
@@ -111,7 +111,7 @@ pub mod presets {
 }
 pub mod import {
     pub struct ImportReport { pub presets: Vec<Preset>, pub skipped_mic: usize, pub rejected: Vec<(String, String)> }
-    pub fn from_sonar_json(json: &str, images: &HashMap<String, String>) -> Result<ImportReport, String>; // images: nome do preset -> "games/x.jpg"
+    pub fn from_sonar_json(json: &str, images: &HashMap<String, String>) -> Result<ImportReport, String>; // images: nome do preset -> image da biblioteca embutida ("steam:<appid>")
 }
 pub mod mic_presets {  // presets de microfone: embutidos (assets/mic-presets/*.json) + os do usuário (`[[mic_preset]]` do presets.toml)
     pub struct MicPreset { pub name: String, pub author: String, pub source: String, pub origin: String, pub settings: VoiceSettings }

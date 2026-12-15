@@ -99,7 +99,7 @@ fn font_data(bytes: &'static [u8]) -> Arc<FontData> {
 }
 
 fn fonts() -> FontDefinitions {
-    let mut fonts = FontDefinitions::default();
+    let mut fonts = FontDefinitions::empty();
     let faces: [(&str, &'static [u8]); 5] = [
         (
             "barlow-regular",
@@ -119,8 +119,8 @@ fn fonts() -> FontDefinitions {
     for (name, bytes) in faces {
         fonts.font_data.insert(name.into(), font_data(bytes));
     }
-    if let Some(stack) = fonts.families.get_mut(&FontFamily::Proportional) {
-        stack.insert(0, "barlow-regular".into());
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        fonts.families.insert(family, vec!["barlow-regular".into()]);
     }
     egui_phosphor::add_to_fonts(&mut fonts, egui_phosphor::Variant::Regular);
     let fallback = fonts

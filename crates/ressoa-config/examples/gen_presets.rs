@@ -4,7 +4,8 @@
 //! - `tests/data/configs.json`: the Sonar API `configs` array (required).
 //! - `tests/data/game_ids.json`: `{"Nome do Preset": ["7_valorant", ...]}`, made by `scripts/export_game_ids.py`
 //!   from the Sonar database (optional; the API JSON has no game ids).
-//! - `assets/games/images.toml`: `[images]` with `"Nome do Preset" = "games/arquivo.jpg"` (optional).
+//! - `tests/data/steam_appids.json`: `{"Nome do Preset": 1921480}`, the Steam appid of the game's cover; the preset gets
+//!   `image = "steam:<appid>"` and the UI downloads the cover when it needs it (optional; no entry, no image).
 //!
 //! Run: `cargo run -p ressoa-config --example gen_presets`
 
@@ -14,17 +15,10 @@ use std::path::{Path, PathBuf};
 
 use ressoa_config::import::{from_sonar_json, ImportReport};
 use ressoa_config::{ChannelId, Preset, PresetLibrary};
-use serde::Deserialize;
 
 const HEADER: &str =
     "# Gerado por crates/ressoa-config/examples/gen_presets.rs a partir dos presets do Sonar.\n\
                       # Não edite à mão: rode o exemplo de novo.\n\n";
-
-#[derive(Deserialize, Default)]
-struct ImagesFile {
-    #[serde(default)]
-    images: HashMap<String, String>,
-}
 
 fn repo_root() -> PathBuf {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -44,13 +38,18 @@ fn read_optional(path: &Path) -> Result<Option<String>, String> {
     }
 }
 
+/// Preset name to `steam:<appid>`, from `tests/data/steam_appids.json`.
 fn load_images(root: &Path) -> Result<HashMap<String, String>, String> {
-    let path = root.join("assets").join("games").join("images.toml");
+    let path = root.join("tests").join("data").join("steam_appids.json");
     let Some(text) = read_optional(&path)? else {
         return Ok(HashMap::new());
     };
-    let file: ImagesFile = toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(file.images)
+    let appids: HashMap<String, u32> =
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(appids
+        .into_iter()
+        .map(|(name, appid)| (name, format!("steam:{appid}")))
+        .collect())
 }
 
 fn load_game_ids(root: &Path) -> Result<HashMap<String, Vec<String>>, String> {

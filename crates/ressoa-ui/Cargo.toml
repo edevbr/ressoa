@@ -17,8 +17,9 @@ path = "src/main.rs"
 ressoa-dsp.workspace = true
 ressoa-config.workspace = true
 ressoa-win.workspace = true
+serde_json.workspace = true
 egui = { version = "0.38", default-features = false }
-eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+eframe = { version = "0.38", default-features = false, features = ["glow"] }
 egui_extras = { version = "0.38", default-features = false, features = ["image", "file"] }
 egui-phosphor = { version = "0.15", default-features = false, features = ["regular"] }
 # Só liga os decodificadores JPEG e PNG que o carregador de imagens do egui_extras usa.

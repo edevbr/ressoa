@@ -1,0 +1,16 @@
+Ressoa
+Copyright 2026 Evandro Fonseca Junior
+
+Ressoa was created by Evandro Fonseca Junior (https://ressoa.evandro.dev.br).
+Under section 4(d) of the Apache License 2.0, any redistribution of the Ressoa,
+modified or not, must keep this attribution notice.
+
+O Ressoa foi criado por Evandro Fonseca Junior (https://ressoa.evandro.dev.br).
+Toda redistribuição, modificada ou não, deve manter este aviso de crédito.
+
+Third-party material bundled with the Ressoa:
+- Barlow fonts, Copyright 2017 The Barlow Project Authors, SIL Open Font
+  License 1.1 (crates/ressoa-ui/fonts/OFL.txt).
+- HRTF data from the MIT KEMAR measurements: Bill Gardner and Keith Martin,
+  "HRTF Measurements of a KEMAR Dummy-Head Microphone", MIT Media Lab,
+  1994 (docs/creditos.md).

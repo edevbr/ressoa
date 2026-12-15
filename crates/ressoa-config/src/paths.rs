@@ -24,6 +24,11 @@ pub fn user_presets_file() -> PathBuf {
     data_dir().join("presets.toml")
 }
 
+/// Game cover downloaded from Steam: `<data dir>\capas\<appid>.jpg` (the folder is created by whoever saves the cover).
+pub fn cover_file(appid: u32) -> PathBuf {
+    cover_file_in(&data_dir(), appid)
+}
+
 /// `<exe dir>\assets` when it exists; otherwise the repo's `assets` (searched upward from the exe and from the
 /// crate's source dir, for development); otherwise the exe dir itself.
 pub fn assets_dir() -> PathBuf {
@@ -41,6 +46,10 @@ fn data_dir_in(override_dir: Option<OsString>, local_app_data: Option<OsString>)
         .filter(|v| !v.is_empty())
         .map_or_else(env::temp_dir, PathBuf::from);
     base.join(APP_DIR)
+}
+
+fn cover_file_in(data_dir: &Path, appid: u32) -> PathBuf {
+    data_dir.join("capas").join(format!("{appid}.jpg"))
 }
 
 fn resolve_assets_dir(exe_dir: Option<&Path>, manifest_dir: &Path) -> PathBuf {
@@ -61,7 +70,7 @@ fn resolve_assets_dir(exe_dir: Option<&Path>, manifest_dir: &Path) -> PathBuf {
 
 /// Guards the upward search against an unrelated `assets` folder.
 fn looks_like_assets(dir: &Path) -> bool {
-    dir.join("presets.toml").is_file() || dir.join("games").is_dir()
+    dir.join("presets.toml").is_file() || dir.join("hrtf").is_dir()
 }
 
 #[cfg(test)]
@@ -116,6 +125,15 @@ mod tests {
     }
 
     #[test]
+    fn cover_is_cached_as_appid_jpg_under_capas() {
+        let data = Path::new(r"C:\Users\x\AppData\Local\Ressoa");
+        assert_eq!(
+            cover_file_in(data, 1921480),
+            data.join("capas").join("1921480.jpg")
+        );
+    }
+
+    #[test]
     fn assets_next_to_exe_win() {
         let tmp = Tmp::new();
         let exe = tmp.0.join("bin");
@@ -128,7 +146,7 @@ mod tests {
         let tmp = Tmp::new();
         let manifest = tmp.0.join("repo").join("crates").join("x");
         fs::create_dir_all(&manifest).expect("mkdir");
-        fs::create_dir_all(tmp.0.join("repo").join("assets").join("games")).expect("mkdir");
+        fs::create_dir_all(tmp.0.join("repo").join("assets").join("hrtf")).expect("mkdir");
         let exe = tmp.0.join("elsewhere");
         fs::create_dir_all(&exe).expect("mkdir");
         assert_eq!(
@@ -142,7 +160,7 @@ mod tests {
         let tmp = Tmp::new();
         let exe = tmp.0.join("bin");
         fs::create_dir_all(&exe).expect("mkdir");
-        fs::create_dir_all(tmp.0.join("assets")).expect("mkdir"); // no presets.toml, no games/
+        fs::create_dir_all(tmp.0.join("assets")).expect("mkdir"); // no presets.toml, no hrtf/
         let manifest = tmp.0.join("src");
         assert_eq!(resolve_assets_dir(Some(&exe), &manifest), exe);
         assert_eq!(resolve_assets_dir(None, &manifest), PathBuf::from("."));

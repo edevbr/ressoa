@@ -14,6 +14,13 @@ if (-not $Makensis) { $Makensis = (Get-Command makensis -ErrorAction SilentlyCon
 if (-not $Makensis) { $Makensis = Join-Path $env:USERPROFILE 'omplice-build\tools\nsis-3.13\makensis.exe' }
 if (-not (Test-Path $Makensis)) { throw "makensis não encontrado ($Makensis); baixe o NSIS 3 em nsis.sourceforge.io" }
 
+# A mesma versão (aaaa.mm.dd.<número de commits>) vai para o instalador e para o VERSIONINFO dos executáveis (build.rs).
+$commit = git -C $repo rev-parse --short HEAD
+$date = git -C $repo log -1 --format=%cd --date=format:%Y.%m.%d
+$count = git -C $repo rev-list --count HEAD
+$version = "$date.$count"
+$env:RESSOA_VERSION = $version
+
 $build = Join-Path $env:USERPROFILE 'omplice-build'
 $env:CARGO_TARGET_DIR = Join-Path $build 'target-ressoa'
 cargo build --release -p ressoa -p ressoa-ui --manifest-path (Join-Path $repo 'Cargo.toml')
@@ -26,6 +33,8 @@ $payload = Join-Path $out 'carga'
 if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $payload | Out-Null
 Copy-Item (Join-Path $bin 'ressoa.exe'), (Join-Path $bin 'ressoa-ui.exe') $payload
+# A Apache-2.0 pede a licença e o aviso de crédito junto de cada cópia.
+Copy-Item (Join-Path $repo 'LICENSE'), (Join-Path $repo 'NOTICE') $payload
 Copy-Item (Join-Path $repo 'assets') (Join-Path $payload 'assets') -Recurse
 
 # O ícone é o mesmo que o build do ressoa-ui embute (gerado em release\build\ressoa-ui\<hash>\out).
@@ -33,11 +42,8 @@ $icon = Get-ChildItem (Join-Path $bin 'build\ressoa-ui') -Recurse -Filter 'resso
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $icon) { throw 'ícone ressoa.ico não encontrado no build do ressoa-ui' }
 
-$commit = git -C $repo rev-parse --short HEAD
-$date = git -C $repo log -1 --format=%cd --date=format:%Y.%m.%d
-$count = git -C $repo rev-list --count HEAD
 $exe = Join-Path $out "Ressoa-Instalador-$date-$commit.exe"
-& $Makensis /V2 /INPUTCHARSET UTF8 "/DPAYLOAD=$payload" "/DICON=$($icon.FullName)" "/DVERSION=$date.$count" "/DCOMMIT=$commit" "/DOUTFILE=$exe" (Join-Path $repo 'installer\ressoa.nsi')
+& $Makensis /V2 /INPUTCHARSET UTF8 "/DPAYLOAD=$payload" "/DICON=$($icon.FullName)" "/DVERSION=$version" "/DCOMMIT=$commit" "/DOUTFILE=$exe" (Join-Path $repo 'installer\ressoa.nsi')
 if ($LASTEXITCODE -ne 0) { throw 'makensis falhou' }
 Remove-Item $payload -Recurse -Force
 

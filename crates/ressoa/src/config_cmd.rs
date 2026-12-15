@@ -12,10 +12,8 @@ use ressoa_win::devices::{self, Endpoint, Flow};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
+use std::path::Path;
 use toml::Value;
-
-/// `images.toml` is a small generated table; anything bigger is not it.
-const MAX_IMAGES_BYTES: u64 = 1024 * 1024;
 
 /// Runs the configuration command `cmd`; `None` when `cmd` (or its argument list) is not one of them.
 pub fn dispatch(cmd: &str, args: &[&str]) -> Option<Result<(), String>> {
@@ -167,32 +165,20 @@ fn save_config(cfg: &Config) -> Result<(), String> {
     store::save(&paths::config_file(), cfg).map_err(|e| format!("configuração não gravada: {e}"))
 }
 
-/// Preset name to image path (relative to `assets/`), from `assets/games/images.toml`; empty when missing or unusable.
+/// Preset name to image (`steam:<appid>`), from the built-in library; names without an image are left out.
 fn load_images() -> HashMap<String, String> {
-    let mut text = String::new();
-    let file = paths::assets_dir().join("games").join("images.toml");
-    let Ok(f) = fs::File::open(file) else {
-        return HashMap::new();
-    };
-    if f.take(MAX_IMAGES_BYTES).read_to_string(&mut text).is_err() {
-        return HashMap::new();
-    }
-    parse_images(&text)
+    images_in(&paths::assets_dir())
 }
 
-fn parse_images(text: &str) -> HashMap<String, String> {
-    let Ok(table) = text.parse::<toml::Table>() else {
-        return HashMap::new();
-    };
-    table
-        .get("images")
-        .and_then(Value::as_table)
-        .map(|t| {
-            t.iter()
-                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
-                .collect()
-        })
-        .unwrap_or_default()
+/// The images of `<assets>/presets.toml` by preset name. No user file is read (an empty path counts as missing),
+/// so a user preset that shadows a built-in one does not hide its image.
+fn images_in(assets: &Path) -> HashMap<String, String> {
+    Library::load(assets, Path::new(""))
+        .presets
+        .into_iter()
+        .filter(|p| !p.image.is_empty())
+        .map(|p| (p.name, p.image))
+        .collect()
 }
 
 fn parse_channel(text: &str) -> Option<ChannelId> {
@@ -468,11 +454,23 @@ mod tests {
     }
 
     #[test]
-    fn images_table_maps_names_to_paths() {
-        let map = parse_images("[images]\n\"Valorant\" = \"games/valorant.jpg\"\nbad = 3\n");
+    fn images_come_from_the_built_in_library_by_preset_name() {
+        let dir = std::env::temp_dir().join(format!("ressoa-images-{}", std::process::id()));
+        let file = dir.join(presets::LIBRARY_FILE);
+        let preset = |name: &str, image: &str| ressoa_config::Preset {
+            name: name.into(),
+            channel: ChannelId::Game,
+            image: image.into(),
+            game_ids: Vec::new(),
+            sound: ressoa_config::Sound::flat(),
+        };
+        for p in [preset("Com capa", "steam:1921480"), preset("Sem capa", "")] {
+            presets::save_user_preset(&file, p).unwrap();
+        }
+        let map = images_in(&dir);
+        let _ = fs::remove_dir_all(&dir);
         assert_eq!(map.len(), 1);
-        assert_eq!(map["Valorant"], "games/valorant.jpg");
-        assert!(parse_images("não é toml [").is_empty());
-        assert!(parse_images("x = 1").is_empty());
+        assert_eq!(map["Com capa"], "steam:1921480");
+        assert!(images_in(&dir).is_empty(), "sem biblioteca, sem imagens");
     }
 }

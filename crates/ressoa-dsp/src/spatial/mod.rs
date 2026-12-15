@@ -9,7 +9,7 @@
 //! Custo: o [`Spatializer`] desligado não gasta nada (quem chama pula a chamada com [`Spatializer::active`]);
 //! ligado, soma `BLOCK` quadros de atraso (1,33 ms a 48 kHz). Nada aloca depois de `new`.
 //!
-//! HRTF: Gardner e Martin, MIT Media Lab, 1994 (uso livre citando os autores; ver `docs/creditos-imagens.md`).
+//! HRTF: Gardner e Martin, MIT Media Lab, 1994 (uso livre citando os autores; ver `docs/creditos.md`).
 
 mod conv;
 pub mod hrtf;

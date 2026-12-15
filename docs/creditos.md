@@ -1,7 +1,8 @@
 # Créditos
 
-Autor do Ressoa: Evandro. As imagens dos jogos têm créditos próprios em `docs/creditos-imagens.md` (arquivo gerado
-por `scripts/fetch_game_images.py`, por isso os créditos de outras origens ficam aqui).
+Autor do Ressoa: Evandro. As capas dos jogos não vêm com o Ressoa: a interface baixa da Steam a imagem de cabeçalho
+(`header.jpg`) do jogo quando o seletor de presets abre e a guarda em `%LOCALAPPDATA%\Ressoa\capas`. As artes e os
+nomes dos jogos são marcas e obras de seus respectivos donos e editoras.
 
 ## HRTF do 7.1 virtual e do Super Stereo (MIT KEMAR)
 As respostas ao impulso da cabeça usadas em `output.spatial.surround` e `output.spatial.super_stereo` vêm da

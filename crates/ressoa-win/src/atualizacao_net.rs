@@ -32,8 +32,8 @@ fn erro_win(contexto: &str) -> impl FnOnce(windows::core::Error) -> String + '_ 
 
 // ---------------------------------------------------------------- API pública
 
-/// Baixa `url` (só `https://`) e devolve o corpo como texto UTF-8; erro se passar de `limite` bytes.
-pub fn baixar_texto(url: &str, limite: usize) -> Result<String, String> {
+/// Baixa `url` (só `https://`) e devolve o corpo; erro se passar de `limite` bytes.
+pub fn baixar_bytes(url: &str, limite: usize) -> Result<Vec<u8>, String> {
     let mut corpo = Vec::new();
     transmitir(url, &mut |bloco| {
         if corpo.len() + bloco.len() > limite {
@@ -42,7 +42,13 @@ pub fn baixar_texto(url: &str, limite: usize) -> Result<String, String> {
         corpo.extend_from_slice(bloco);
         Ok(())
     })?;
-    String::from_utf8(corpo).map_err(|_| "a resposta não é texto UTF-8".to_string())
+    Ok(corpo)
+}
+
+/// Baixa `url` (só `https://`) e devolve o corpo como texto UTF-8; erro se passar de `limite` bytes.
+pub fn baixar_texto(url: &str, limite: usize) -> Result<String, String> {
+    String::from_utf8(baixar_bytes(url, limite)?)
+        .map_err(|_| "a resposta não é texto UTF-8".to_string())
 }
 
 /// Baixa `url` para `destino` (criado ou truncado) calculando o SHA-256 no caminho. Erro se o arquivo passar de
@@ -722,6 +728,16 @@ mod testes {
             baixar_texto(&servir("200 OK", b"Ressoa"), 100).unwrap(),
             "Ressoa"
         );
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn bytes_locais_nao_precisam_ser_utf8_e_respeitam_o_limite() {
+        let jpeg: &'static [u8] = &[0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        assert_eq!(baixar_bytes(&servir("200 OK", jpeg), 6).unwrap(), jpeg);
+        assert!(baixar_bytes(&servir("200 OK", jpeg), 5).is_err());
+        let e = baixar_texto(&servir("200 OK", jpeg), 6).unwrap_err();
+        assert!(e.contains("UTF-8"), "{e}");
     }
 
     #[cfg(debug_assertions)]

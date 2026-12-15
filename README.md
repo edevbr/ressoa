@@ -63,3 +63,16 @@ Desligada não custa nada. Ligada com todas as etapas custa em torno de 0,24 % d
 - `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
 - Complexidade ciclomática no máximo 10 por função: `cargo run -p cyclomatic -- --max 10 crates`.
 - Contratos entre os módulos: `docs/contratos.md`. Spec: `C:\Users\Evandro\sonar-re\docs\spec-sonar-rs.md`.
+
+## Licença
+Apache-2.0 (`LICENSE`). Quem redistribuir o Ressoa, modificado ou não, tem que manter o aviso de crédito do arquivo `NOTICE`: o Ressoa foi criado por Evandro Fonseca Junior. Créditos de terceiros (fontes Barlow, HRTF do MIT KEMAR) em `NOTICE` e `docs/creditos.md`.
+
+## Code signing policy
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Autores e revisores (committers and reviewers): [Evandro Fonseca Junior (@edevbr)](https://github.com/edevbr)
+- Aprovadores (approvers): [Evandro Fonseca Junior (@edevbr)](https://github.com/edevbr)
+
+Os executáveis e o instalador assinados saem só do build automático do GitHub Actions (`.github/workflows/build.yml`) a partir deste repositório, e cada versão é aprovada à mão antes da assinatura.
+
+Privacidade: o Ressoa não coleta nem envia dados pessoais e não tem telemetria. As únicas conexões de rede são o aviso de versão nova (`https://ressoa.evandro.dev.br/atualizacao.json`), o download do instalador de uma versão nova (releases deste repositório no GitHub) e as capas dos jogos no seletor de presets (servidor de imagens e API pública da loja da Steam, sujeitos à política de privacidade da Valve).

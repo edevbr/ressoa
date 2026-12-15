@@ -119,7 +119,7 @@ fn preset_row(app: &mut App, ui: &mut Ui, (i, ch): (usize, ChannelId), rect: Rec
 /// Capa do preset aplicado; sem imagem, um quadradinho com o ícone do canal.
 fn paint_cover(app: &mut App, ui: &Ui, (i, ch): (usize, ChannelId), name: &str, rect: Rect) {
     let round = CornerRadius::same(3);
-    if let Some(uri) = app.presets.cover(ch, name) {
+    if let Some(uri) = app.presets.cover(ui.ctx(), ch, name) {
         if presets::paint_cover(ui, uri, rect, round) {
             return;
         }
