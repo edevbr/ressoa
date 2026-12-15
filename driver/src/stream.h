@@ -18,6 +18,7 @@ Abstract:
 
 #define RA_MAX_EVENTS       8       // eventos de notificação registrados ao mesmo tempo
 #define RA_POLL_MS          10      // período do timer quando o cliente não usa notificação
+#define RA_MIN_PERIOD_HNS   10000   // piso do período do timer, 1 ms (timer de alta resolução abaixo disso gasta energia)
 
 class CMiniportWaveRT;
 
@@ -46,7 +47,8 @@ private:
     VOID Advance(_In_ ULONGLONG NowHns);
     VOID MoveBytes(_In_ ULONG Offset, _In_ ULONG Bytes);
     ULONGLONG NowHns();
-    ULONGLONG PeriodHns() const { return (ULONGLONG)(m_Notify ? m_PeriodMs : RA_POLL_MS) * 10000; }
+    ULONGLONG PeriodHns() const { return m_Notify ? m_PeriodHns : (ULONGLONG)RA_POLL_MS * 10000; }
+    ULONG PacketFrames() const { return (ULONG)(PeriodHns() * m_Format.SampleRate / 10000000); }
     NTSTATUS MapBuffer(_In_ ULONG RequestedSize, _Out_ PMDL * Mdl, _Out_ ULONG * ActualSize);
     VOID UnmapBuffer(_In_opt_ PMDL Mdl);
 
@@ -62,7 +64,7 @@ private:
     // Buffer do cliente.
     PUCHAR                  m_pDma = nullptr;
     ULONG                   m_DmaSize = 0;
-    ULONG                   m_PeriodMs = 0;         // intervalo de notificação do cliente, em ms
+    ULONGLONG               m_PeriodHns = 0;        // intervalo de notificação do cliente, em 100 ns
     BOOLEAN                 m_Notify = FALSE;       // cliente usa eventos de notificação
 
     // Relógio simulado; tudo abaixo é protegido por m_Lock.

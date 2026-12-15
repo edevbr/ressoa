@@ -240,12 +240,12 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::AllocateBufferWithNotification(
     NTSTATUS status = MapBuffer(RequestedSize, AudioBufferMdl, ActualSize);
     if (NT_SUCCESS(status))
     {
-        // Um evento por intervalo de notificação; o timer bate nesse ritmo.
-        ULONGLONG bufferMs = (ULONGLONG)*ActualSize * 1000 / m_BytesPerSec;
-        ULONG periodMs = (ULONG)(bufferMs / NotificationCount);
+        // Um evento por intervalo de notificação; o timer bate nesse ritmo, em 100 ns: com o pacote mínimo de 128
+        // quadros (2,667 ms a 48 kHz) o milissegundo inteiro faria o relógio correr 33 % rápido.
+        ULONGLONG bufferHns = (ULONGLONG)*ActualSize * 10000000 / m_BytesPerSec;
 
         m_Notify = TRUE;
-        m_PeriodMs = max(periodMs, 1UL);
+        m_PeriodHns = max(bufferHns / NotificationCount, (ULONGLONG)RA_MIN_PERIOD_HNS);
         *OffsetFromFirstPage = 0;
         *CacheType = MmCached;
     }

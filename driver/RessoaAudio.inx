@@ -129,10 +129,19 @@ AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyMic%, RessoaAudio.I.Topolo
 AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyMic%, RessoaAudio.I.TopologyMic
 
 ;======================================================
+; Pacote mínimo dos filtros wave: DEVPKEY_KsAudio_PacketSize_Constraints2 ({9404F781-7191-409B-8B0B-80BF6EC229AE},2), blob
+; KSAUDIO_PACKETSIZE_CONSTRAINTS2 de 40 bytes: período mínimo de 2 ms (20000 hns), sem alinhamento nem tamanho máximo, uma
+; restrição, a do modo DEFAULT: 128 quadros por pacote. Sem isso o engine do Windows fica preso em 10 ms (default 480 quadros).
+;======================================================
+[RessoaAudio.PacketSize]
+{9404F781-7191-409B-8B0B-80BF6EC229AE}, 2, 0x00001003,, 0x20,0x4e,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x01,0x00,0x00,0x00, 0x7e,0x2f,0x8e,0xc1,0x3d,0x93,0x65,0x49,0xb7,0xd1,0x1e,0xef,0x22,0x8d,0x2a,0xf3, 0x80,0x00,0x00,0x00, 0x00,0x00,0x00,0x00
+
+;======================================================
 ; Ressoa Jogo (7.1) - papel 2
 ;======================================================
 [RessoaAudio.I.WaveGame]
 AddReg = RessoaAudio.I.WaveGame.AddReg
+AddProperty = RessoaAudio.PacketSize
 [RessoaAudio.I.WaveGame.AddReg]
 HKR,,CLSID,,%Proxy.CLSID%
 HKR,,FriendlyName,,%RessoaAudio.WaveGame.szPname%
@@ -151,6 +160,7 @@ HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,2
 ;======================================================
 [RessoaAudio.I.WaveChat]
 AddReg = RessoaAudio.I.WaveChat.AddReg
+AddProperty = RessoaAudio.PacketSize
 [RessoaAudio.I.WaveChat.AddReg]
 HKR,,CLSID,,%Proxy.CLSID%
 HKR,,FriendlyName,,%RessoaAudio.WaveChat.szPname%
@@ -169,6 +179,7 @@ HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,1
 ;======================================================
 [RessoaAudio.I.WaveMedia]
 AddReg = RessoaAudio.I.WaveMedia.AddReg
+AddProperty = RessoaAudio.PacketSize
 [RessoaAudio.I.WaveMedia.AddReg]
 HKR,,CLSID,,%Proxy.CLSID%
 HKR,,FriendlyName,,%RessoaAudio.WaveMedia.szPname%
@@ -187,6 +198,7 @@ HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,5
 ;======================================================
 [RessoaAudio.I.WaveAux]
 AddReg = RessoaAudio.I.WaveAux.AddReg
+AddProperty = RessoaAudio.PacketSize
 [RessoaAudio.I.WaveAux.AddReg]
 HKR,,CLSID,,%Proxy.CLSID%
 HKR,,FriendlyName,,%RessoaAudio.WaveAux.szPname%
@@ -205,6 +217,7 @@ HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,6
 ;======================================================
 [RessoaAudio.I.WaveMicIn]
 AddReg = RessoaAudio.I.WaveMicIn.AddReg
+AddProperty = RessoaAudio.PacketSize
 [RessoaAudio.I.WaveMicIn.AddReg]
 HKR,,CLSID,,%Proxy.CLSID%
 HKR,,FriendlyName,,%RessoaAudio.WaveMicIn.szPname%
@@ -223,6 +236,7 @@ HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,3
 ;======================================================
 [RessoaAudio.I.WaveMic]
 AddReg = RessoaAudio.I.WaveMic.AddReg
+AddProperty = RessoaAudio.PacketSize
 [RessoaAudio.I.WaveMic.AddReg]
 HKR,,CLSID,,%Proxy.CLSID%
 HKR,,FriendlyName,,%RessoaAudio.WaveMic.szPname%
