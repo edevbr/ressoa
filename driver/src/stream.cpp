@@ -1,0 +1,538 @@
+/*++
+
+Copyright (c) Microsoft Corporation All Rights Reserved (partes derivadas do exemplo SimpleAudioSample, MS-PL;
+ver driver\THIRD_PARTY_NOTICES.md). Alterações de Evandro, 2026.
+
+Module Name:
+
+    stream.cpp
+
+Abstract:
+
+    Stream WaveRT sem hardware (ver stream.h). Base: minwavertstream.cpp do
+    SimpleAudioSample, sem salvar em arquivo, gerador de tom, DRM nem modo de pacote.
+--*/
+
+#include "ressoa.h"
+#include "wave.h"
+#include "stream.h"
+
+#define RA_MAX_BUFFER       (4 * 1024 * 1024)       // teto do buffer pedido pelo cliente
+
+EXT_CALLBACK TimerNotifyRT;
+
+//=============================================================================
+#pragma code_seg("PAGE")
+
+CMiniportWaveRTStream::~CMiniportWaveRTStream()
+{
+    PAGED_CODE();
+
+    if (m_pTimer)
+    {
+        // Cancela e espera qualquer callback em andamento terminar.
+        ExDeleteTimer(m_pTimer, TRUE, TRUE, NULL);
+        m_pTimer = NULL;
+    }
+
+    if (m_pMiniport)
+    {
+        m_pMiniport->StreamClosed();
+        m_pMiniport->Release();
+        m_pMiniport = NULL;
+    }
+}
+
+NTSTATUS CMiniportWaveRTStream::Init(
+    _In_ CMiniportWaveRT *  Miniport,
+    _In_ PPORTWAVERTSTREAM  PortStream,
+    _In_ BOOLEAN            Capture,
+    _In_ ENDPOINT_KIND      Kind,
+    _In_ PKSDATAFORMAT      DataFormat)
+{
+    PAGED_CODE();
+
+    // O stream passa a ser dono da contagem de instâncias do miniport (devolvida no destrutor).
+    m_pMiniport = Miniport;
+    m_pMiniport->AddRef();
+
+    m_pPortStream = PortStream;
+    m_Capture = Capture;
+    m_Kind = Kind;
+    m_State = KSSTATE_STOP;
+    KeInitializeSpinLock(&m_Lock);
+
+    // IsFormatSupported já validou o formato contra a tabela do endpoint.
+    PWAVEFORMATEX wfx = reinterpret_cast<PWAVEFORMATEX>(DataFormat + 1);
+
+    m_Format.SampleRate = wfx->nSamplesPerSec;
+    m_Format.Channels = wfx->nChannels;
+    m_Format.BitsPerSample = wfx->wBitsPerSample;
+    m_Format.BlockAlign = wfx->nBlockAlign;
+    m_Format.IsFloat =
+        (wfx->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) ||
+        (wfx->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
+         IsEqualGUIDAligned(reinterpret_cast<PWAVEFORMATEXTENSIBLE>(wfx)->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT));
+    m_BytesPerSec = wfx->nAvgBytesPerSec;
+
+    if (m_Format.SampleRate == 0 || m_Format.BlockAlign == 0 || m_BytesPerSec == 0)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    KeQueryPerformanceCounter(&m_QpcFrequency);
+
+    m_pTimer = ExAllocateTimer(TimerNotifyRT, this, EX_TIMER_HIGH_RESOLUTION);
+    if (m_pTimer == NULL)
+    {
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+
+    return STATUS_SUCCESS;
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::NonDelegatingQueryInterface(
+    _In_ REFIID             Interface,
+    _COM_Outptr_ PVOID *    Object)
+{
+    PAGED_CODE();
+
+    if (IsEqualGUIDAligned(Interface, IID_IUnknown))
+    {
+        *Object = PVOID(PUNKNOWN(PMINIPORTWAVERTSTREAMNOTIFICATION(this)));
+    }
+    else if (IsEqualGUIDAligned(Interface, IID_IMiniportWaveRTStream))
+    {
+        *Object = PVOID(PMINIPORTWAVERTSTREAM(this));
+    }
+    else if (IsEqualGUIDAligned(Interface, IID_IMiniportWaveRTStreamNotification))
+    {
+        *Object = PVOID(PMINIPORTWAVERTSTREAMNOTIFICATION(this));
+    }
+    else
+    {
+        *Object = NULL;
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    PUNKNOWN(*Object)->AddRef();
+    return STATUS_SUCCESS;
+}
+
+// MapBuffer, UnmapBuffer e o registro de eventos tomam o spinlock do stream: ficam em código não paginável.
+#pragma code_seg()
+
+//
+// Aloca e mapeia o buffer do cliente (comum às duas formas de alocação).
+//
+NTSTATUS CMiniportWaveRTStream::MapBuffer(_In_ ULONG RequestedSize, _Out_ PMDL * Mdl, _Out_ ULONG * ActualSize)
+{
+    *Mdl = NULL;
+    *ActualSize = 0;
+
+    if (m_pDma != NULL)
+    {
+        return STATUS_INVALID_DEVICE_STATE;
+    }
+
+    if (RequestedSize < m_Format.BlockAlign)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    RequestedSize = min(RequestedSize, (ULONG)RA_MAX_BUFFER);
+
+    PHYSICAL_ADDRESS highAddress;
+    highAddress.QuadPart = MAXULONG;
+
+    PMDL mdl = m_pPortStream->AllocatePagesForMdl(highAddress, RequestedSize);
+    if (mdl == NULL)
+    {
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+
+    // O MDL pode vir menor que o pedido; o tamanho útil é sempre de quadros inteiros.
+    ULONG actual = min(RequestedSize, MmGetMdlByteCount(mdl));
+    actual -= actual % m_Format.BlockAlign;
+    if (actual == 0)
+    {
+        m_pPortStream->FreePagesFromMdl(mdl);
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+
+    // O acesso do driver ao buffer é por software; o tipo de cache não pode exigir alinhamento especial.
+    PUCHAR va = static_cast<PUCHAR>(m_pPortStream->MapAllocatedPages(mdl, MmCached));
+    if (va == NULL)
+    {
+        m_pPortStream->FreePagesFromMdl(mdl);
+        return STATUS_INSUFFICIENT_RESOURCES;
+    }
+
+    KIRQL irql;
+    KeAcquireSpinLock(&m_Lock, &irql);
+    m_pDma = va;
+    m_DmaSize = actual;
+    KeReleaseSpinLock(&m_Lock, irql);
+
+    *Mdl = mdl;
+    *ActualSize = actual;
+    return STATUS_SUCCESS;
+}
+
+VOID CMiniportWaveRTStream::UnmapBuffer(_In_opt_ PMDL Mdl)
+{
+    KIRQL irql;
+    KeAcquireSpinLock(&m_Lock, &irql);
+    PUCHAR va = m_pDma;
+    m_pDma = NULL;
+    m_DmaSize = 0;
+    m_Notify = FALSE;
+    KeReleaseSpinLock(&m_Lock, irql);
+
+    if (Mdl != NULL)
+    {
+        if (va != NULL)
+        {
+            m_pPortStream->UnmapAllocatedPages(va, Mdl);
+        }
+        m_pPortStream->FreePagesFromMdl(Mdl);
+    }
+}
+
+#pragma code_seg("PAGE")
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::AllocateAudioBuffer(
+    _In_  ULONG                 RequestedSize,
+    _Out_ PMDL *                AudioBufferMdl,
+    _Out_ ULONG *               ActualSize,
+    _Out_ ULONG *               OffsetFromFirstPage,
+    _Out_ MEMORY_CACHING_TYPE * CacheType)
+{
+    PAGED_CODE();
+
+    NTSTATUS status = MapBuffer(RequestedSize, AudioBufferMdl, ActualSize);
+    if (NT_SUCCESS(status))
+    {
+        m_Notify = FALSE;
+        *OffsetFromFirstPage = 0;
+        *CacheType = MmCached;
+    }
+    return status;
+}
+
+STDMETHODIMP_(VOID) CMiniportWaveRTStream::FreeAudioBuffer(_In_opt_ PMDL AudioBufferMdl, _In_ ULONG BufferSize)
+{
+    UNREFERENCED_PARAMETER(BufferSize);
+    PAGED_CODE();
+
+    UnmapBuffer(AudioBufferMdl);
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::AllocateBufferWithNotification(
+    _In_  ULONG                 NotificationCount,
+    _In_  ULONG                 RequestedSize,
+    _Out_ PMDL *                AudioBufferMdl,
+    _Out_ ULONG *               ActualSize,
+    _Out_ ULONG *               OffsetFromFirstPage,
+    _Out_ MEMORY_CACHING_TYPE * CacheType)
+{
+    PAGED_CODE();
+
+    if (NotificationCount == 0 || RequestedSize % NotificationCount != 0)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    NTSTATUS status = MapBuffer(RequestedSize, AudioBufferMdl, ActualSize);
+    if (NT_SUCCESS(status))
+    {
+        // Um evento por intervalo de notificação; o timer bate nesse ritmo.
+        ULONGLONG bufferMs = (ULONGLONG)*ActualSize * 1000 / m_BytesPerSec;
+        ULONG periodMs = (ULONG)(bufferMs / NotificationCount);
+
+        m_Notify = TRUE;
+        m_PeriodMs = max(periodMs, 1UL);
+        *OffsetFromFirstPage = 0;
+        *CacheType = MmCached;
+    }
+    return status;
+}
+
+STDMETHODIMP_(VOID) CMiniportWaveRTStream::FreeBufferWithNotification(_In_ PMDL AudioBufferMdl, _In_ ULONG BufferSize)
+{
+    UNREFERENCED_PARAMETER(BufferSize);
+    PAGED_CODE();
+
+    UnmapBuffer(AudioBufferMdl);
+}
+
+#pragma code_seg()
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::RegisterNotificationEvent(_In_ PKEVENT NotificationEvent)
+{
+    NTSTATUS status = STATUS_INSUFFICIENT_RESOURCES;
+    KIRQL irql;
+
+    KeAcquireSpinLock(&m_Lock, &irql);
+
+    for (ULONG i = 0; i < RA_MAX_EVENTS; i++)
+    {
+        if (m_Events[i] == NotificationEvent)
+        {
+            status = STATUS_UNSUCCESSFUL;           // já registrado
+            break;
+        }
+    }
+
+    if (status == STATUS_INSUFFICIENT_RESOURCES)
+    {
+        for (ULONG i = 0; i < RA_MAX_EVENTS; i++)
+        {
+            if (m_Events[i] == NULL)
+            {
+                m_Events[i] = NotificationEvent;
+                status = STATUS_SUCCESS;
+                break;
+            }
+        }
+    }
+
+    KeReleaseSpinLock(&m_Lock, irql);
+    return status;
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::UnregisterNotificationEvent(_In_ PKEVENT NotificationEvent)
+{
+    NTSTATUS status = STATUS_NOT_FOUND;
+    KIRQL irql;
+
+    KeAcquireSpinLock(&m_Lock, &irql);
+
+    for (ULONG i = 0; i < RA_MAX_EVENTS; i++)
+    {
+        if (m_Events[i] == NotificationEvent)
+        {
+            m_Events[i] = NULL;
+            status = STATUS_SUCCESS;
+            break;
+        }
+    }
+
+    KeReleaseSpinLock(&m_Lock, irql);
+    return status;
+}
+
+#pragma code_seg("PAGE")
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::SetFormat(_In_ PKSDATAFORMAT DataFormat)
+{
+    UNREFERENCED_PARAMETER(DataFormat);
+    PAGED_CODE();
+
+    return STATUS_NOT_SUPPORTED;                    // o formato é fixo desde NewStream
+}
+
+STDMETHODIMP_(VOID) CMiniportWaveRTStream::GetHWLatency(_Out_ KSRTAUDIO_HWLATENCY * HwLatency)
+{
+    PAGED_CODE();
+
+    HwLatency->FifoSize = 0;
+    HwLatency->ChipsetDelay = 0;
+    HwLatency->CodecDelay = 0;
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::GetPositionRegister(_Out_ KSRTAUDIO_HWREGISTER * Register)
+{
+    UNREFERENCED_PARAMETER(Register);
+    PAGED_CODE();
+
+    return STATUS_NOT_IMPLEMENTED;                  // sem registrador de hardware: o PortCls usa GetPosition
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::GetClockRegister(_Out_ KSRTAUDIO_HWREGISTER * Register)
+{
+    UNREFERENCED_PARAMETER(Register);
+    PAGED_CODE();
+
+    return STATUS_NOT_IMPLEMENTED;
+}
+
+//=============================================================================
+#pragma code_seg()
+
+ULONGLONG CMiniportWaveRTStream::NowHns()
+{
+    LARGE_INTEGER qpc = KeQueryPerformanceCounter(NULL);
+    return KSCONVERT_PERFORMANCE_TIME(m_QpcFrequency.QuadPart, qpc);
+}
+
+//
+// Trata os bytes do buffer que o "DMA" percorreu. Chamada com m_Lock.
+//
+VOID CMiniportWaveRTStream::MoveBytes(_In_ ULONG Offset, _In_ ULONG Bytes)
+{
+    while (Bytes > 0)
+    {
+        ULONG run = min(Bytes, m_DmaSize - Offset);
+        PUCHAR data = m_pDma + Offset;
+
+        if (m_Capture)
+        {
+            ULONG got = (m_Kind == EndpointCableOut) ? CableRead(&m_Format, data, run) : 0;
+            if (got < run)
+            {
+                RtlZeroMemory(data + got, run - got);       // sem som no cabo: silêncio
+            }
+        }
+        else if (m_Kind == EndpointCableIn)
+        {
+            CableWrite(data, run);
+        }
+        // EndpointDiscard: o som que passou simplesmente some.
+
+        Offset = (Offset + run) % m_DmaSize;
+        Bytes -= run;
+    }
+}
+
+//
+// Avança a posição pelo tempo decorrido desde a última chamada. Chamada com m_Lock, em RUN.
+//
+VOID CMiniportWaveRTStream::Advance(_In_ ULONGLONG Now)
+{
+    ULONGLONG elapsed = (Now > m_LastHns) ? (Now - m_LastHns) : 0;
+    m_LastHns = Now;
+
+    if (m_pDma == NULL)
+    {
+        return;
+    }
+
+    // quadros = tempo(100 ns) * taxa / 10^7, carregando o resto para a próxima chamada.
+    m_FrameRemainder += elapsed * m_Format.SampleRate;
+    ULONGLONG frames = m_FrameRemainder / 10000000ULL;
+    m_FrameRemainder %= 10000000ULL;
+    if (frames == 0)
+    {
+        return;
+    }
+
+    ULONGLONG bytes = frames * m_Format.BlockAlign;
+    ULONGLONG start = m_LinearPosition;
+    m_LinearPosition += bytes;
+
+    // Se passou mais que um buffer inteiro, só os últimos m_DmaSize bytes têm dados a tratar.
+    ULONG chunk = (ULONG)min(bytes, (ULONGLONG)m_DmaSize);
+    ULONGLONG from = start + (bytes - chunk);
+    MoveBytes((ULONG)(from % m_DmaSize), chunk);
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::GetPosition(_Out_ PKSAUDIO_POSITION Position)
+{
+    KIRQL irql;
+
+    KeAcquireSpinLock(&m_Lock, &irql);
+
+    if (m_State == KSSTATE_RUN)
+    {
+        Advance(NowHns());
+    }
+
+    ULONGLONG offset = (m_DmaSize != 0) ? (m_LinearPosition % m_DmaSize) : 0;
+    Position->PlayOffset = offset;
+    Position->WriteOffset = offset;
+
+    KeReleaseSpinLock(&m_Lock, irql);
+
+    return STATUS_SUCCESS;
+}
+
+STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::SetState(_In_ KSSTATE State)
+{
+    KIRQL irql;
+    KSSTATE old;
+
+    KeAcquireSpinLock(&m_Lock, &irql);
+
+    old = m_State;
+
+    if (old == KSSTATE_RUN && State != KSSTATE_RUN)
+    {
+        Advance(NowHns());                          // fecha a posição antes de parar o relógio
+    }
+
+    m_State = State;
+
+    if (State == KSSTATE_STOP)
+    {
+        m_LinearPosition = 0;
+        m_FrameRemainder = 0;
+    }
+    else if (State == KSSTATE_RUN && old != KSSTATE_RUN)
+    {
+        m_LastHns = NowHns();
+    }
+
+    KeReleaseSpinLock(&m_Lock, irql);
+
+    if (State == KSSTATE_RUN && old != KSSTATE_RUN)
+    {
+        if (m_Kind != EndpointDiscard)
+        {
+            CableStart(!m_Capture, &m_Format);
+        }
+
+        if (m_Notify || m_Kind != EndpointDiscard)
+        {
+            // Sem notificação e sem cabo, a posição é calculada sob demanda: nem precisa de timer.
+            LONGLONG period = m_Notify ? m_PeriodMs : RA_POLL_MS;
+            ExSetTimer(m_pTimer, -(period * 10000), period, NULL);
+        }
+    }
+    else if (old == KSSTATE_RUN && State != KSSTATE_RUN)
+    {
+        ExCancelTimer(m_pTimer, NULL);              // um callback em voo vê m_State != RUN e sai
+
+        if (m_Kind != EndpointDiscard)
+        {
+            CableStop(!m_Capture);
+        }
+    }
+
+    return STATUS_SUCCESS;
+}
+
+VOID CMiniportWaveRTStream::OnTimer()
+{
+    KIRQL irql;
+
+    KeAcquireSpinLock(&m_Lock, &irql);
+
+    if (m_State == KSSTATE_RUN)
+    {
+        Advance(NowHns());
+
+        if (m_Notify)
+        {
+            for (ULONG i = 0; i < RA_MAX_EVENTS; i++)
+            {
+                if (m_Events[i] != NULL)
+                {
+                    KeSetEvent(m_Events[i], IO_NO_INCREMENT, FALSE);
+                }
+            }
+        }
+    }
+
+    KeReleaseSpinLock(&m_Lock, irql);
+}
+
+VOID TimerNotifyRT(_In_ PEX_TIMER Timer, _In_opt_ PVOID Context)
+{
+    UNREFERENCED_PARAMETER(Timer);
+
+    if (Context != NULL)
+    {
+        static_cast<CMiniportWaveRTStream *>(Context)->OnTimer();
+    }
+}

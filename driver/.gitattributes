@@ -1,0 +1,3 @@
+# O INF do driver precisa estar em UTF-16LE com BOM na pasta de trabalho (o SetupAPI lê INF sem BOM como ANSI e estraga os acentos);
+# no repositório fica em UTF-8, para o diff continuar legível.
+*.inx text working-tree-encoding=UTF-16LE-BOM eol=crlf

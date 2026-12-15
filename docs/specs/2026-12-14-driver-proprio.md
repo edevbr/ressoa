@@ -40,4 +40,6 @@ O Ressoa traz o próprio driver de áudio e deixa de depender do SteelSeries Son
 - A Microsoft pode demorar a aprovar a conta do programa de hardware; sem ela não há instalação em PC de terceiros.
 
 ## 7. Registro
+- 2026-12-14: F1 e F2 prontas. Kit WDK/SDK 10.0.26100.6584 por NuGet (o 28000 pede VS 2026) e toolset de driver do VSIX oficial com SHA-256 fixado, tudo em `%USERPROFILE%\omplice-build`, sem administrador. `RessoaAudio` em WDM puro: seis endpoints, papel em `{8BB51D52-CDC3-49F2-B5C0-F005DB629F79},1` (VT_UI4) no `EP\0` de cada endpoint, cabo do microfone com 20 ms de pré-enchimento e sem conversão de formato (formatos diferentes nos dois lados dão silêncio). Build sem avisos, HVCI ok, InfVerif ok, assinado com certificado de teste em memória. Guarda contra BlockAlign zero no cabo acrescentada na revisão.
+- 2026-12-14: F3 não entra no `main` instalado antes do driver assinado pela Microsoft: no PC do Evandro não dá para usar modo de teste (anti-cheat), então trocar o motor para o driver próprio antes disso o deixaria sem som. A F3 fica em branch até a F5.
 - 2026-12-14: o instalador anterior exigia o driver do Sonar; o Evandro corrigiu o conceito: o Ressoa é alternativa ao Sonar, não complemento.

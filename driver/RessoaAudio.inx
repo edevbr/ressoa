@@ -1,0 +1,287 @@
+; RessoaAudio.inx - INF do driver de áudio virtual do Ressoa.
+; O build (StampInf) gera o RessoaAudio.inf a partir deste arquivo.
+;
+; Endpoints (cada um = um filtro wave + um filtro de topologia):
+;   Jogo (7.1), Chat, Mídia, Aux ......... saídas que só descartam o som
+;   Microfone (entrada do motor) ......... saída: o que toca aqui sai na captura abaixo
+;   Microfone ............................ captura alimentada pelo cabo
+;
+; Papel de cada endpoint: PKEY_Ressoa_Role (VT_UI4), gravado em EP\0 da interface de topologia.
+;   1 = Chat, 2 = Jogo, 3 = Microfone, 5 = Mídia, 6 = Aux
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = MEDIA
+ClassGUID   = {4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider    = %ProviderName%
+DriverVer   = 12/14/2026,1.0.0.0
+CatalogFile = RessoaAudio.cat
+PnpLockDown = 1
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+RessoaAudio.sys = 1
+
+[DestinationDirs]
+RessoaAudio.CopyList = 13           ; 13 = pasta do pacote no DriverStore
+
+[Manufacturer]
+%MfgName% = Ressoa, NT$ARCH$.10.0...22000
+
+[Ressoa.NT$ARCH$.10.0...22000]
+%RessoaAudio.DeviceDesc% = RessoaAudio_Device, Root\RessoaAudio
+
+;======================================================
+; Dispositivo
+;======================================================
+[RessoaAudio_Device.NT]
+Include   = ks.inf, wdmaudio.inf
+Needs     = KS.Registration, WDMAUDIO.Registration
+CopyFiles = RessoaAudio.CopyList
+AddReg    = RessoaAudio.AddReg
+
+[RessoaAudio.CopyList]
+RessoaAudio.sys
+
+[RessoaAudio.AddReg]
+HKR,,AssociatedFilters,,"wdmaud,swmidi,redbook"
+HKR,,Driver,,RessoaAudio.sys
+
+HKR,Drivers,SubClasses,,"wave,mixer"
+HKR,Drivers\wave\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\mixer\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\wave\wdmaud.drv,Description,,%RessoaAudio.DeviceDesc%
+HKR,Drivers\mixer\wdmaud.drv,Description,,%RessoaAudio.DeviceDesc%
+
+[RessoaAudio_Device.NT.HW]
+AddReg = RessoaAudio.HW.AddReg
+
+[RessoaAudio.HW.AddReg]
+; FILE_DEVICE_SOUND
+HKR,,DeviceType,0x10001,0x0000001D
+; SDDL_DEVOBJ_SYS_ALL_ADM_RWX_WORLD_RWX_RES_RWX
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GRGWGX;;;BA)(A;;GRGWGX;;;WD)(A;;GRGWGX;;;RC)"
+
+[RessoaAudio_Device.NT.Services]
+AddService = RessoaAudio, 0x00000002, RessoaAudio_Service_Inst
+
+[RessoaAudio_Service_Inst]
+DisplayName   = %RessoaAudio.SvcDesc%
+ServiceType   = 1                   ; SERVICE_KERNEL_DRIVER
+StartType     = 3                   ; SERVICE_DEMAND_START
+ErrorControl  = 1                   ; SERVICE_ERROR_NORMAL
+ServiceBinary = %13%\RessoaAudio.sys
+
+;======================================================
+; Interfaces: as referências (WaveXxx/TopologyXxx) são as de g_Endpoints em endpoints.cpp
+;======================================================
+[RessoaAudio_Device.NT.Interfaces]
+; Ressoa Jogo
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveGame%,     RessoaAudio.I.WaveGame
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveGame%,     RessoaAudio.I.WaveGame
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveGame%,     RessoaAudio.I.WaveGame
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyGame%, RessoaAudio.I.TopologyGame
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyGame%, RessoaAudio.I.TopologyGame
+
+; Ressoa Chat
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveChat%,     RessoaAudio.I.WaveChat
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveChat%,     RessoaAudio.I.WaveChat
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveChat%,     RessoaAudio.I.WaveChat
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyChat%, RessoaAudio.I.TopologyChat
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyChat%, RessoaAudio.I.TopologyChat
+
+; Ressoa Mídia
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveMedia%,     RessoaAudio.I.WaveMedia
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveMedia%,     RessoaAudio.I.WaveMedia
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveMedia%,     RessoaAudio.I.WaveMedia
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyMedia%, RessoaAudio.I.TopologyMedia
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyMedia%, RessoaAudio.I.TopologyMedia
+
+; Ressoa Aux
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveAux%,     RessoaAudio.I.WaveAux
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveAux%,     RessoaAudio.I.WaveAux
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveAux%,     RessoaAudio.I.WaveAux
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyAux%, RessoaAudio.I.TopologyAux
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyAux%, RessoaAudio.I.TopologyAux
+
+; Ressoa Microfone (entrada do motor)
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveMicIn%,     RessoaAudio.I.WaveMicIn
+AddInterface = %KSCATEGORY_RENDER%,   %KSNAME_WaveMicIn%,     RessoaAudio.I.WaveMicIn
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveMicIn%,     RessoaAudio.I.WaveMicIn
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyMicIn%, RessoaAudio.I.TopologyMicIn
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyMicIn%, RessoaAudio.I.TopologyMicIn
+
+; Ressoa Microfone (captura)
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_WaveMic%,     RessoaAudio.I.WaveMic
+AddInterface = %KSCATEGORY_CAPTURE%,  %KSNAME_WaveMic%,     RessoaAudio.I.WaveMic
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_WaveMic%,     RessoaAudio.I.WaveMic
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_TopologyMic%, RessoaAudio.I.TopologyMic
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_TopologyMic%, RessoaAudio.I.TopologyMic
+
+;======================================================
+; Ressoa Jogo (7.1) - papel 2
+;======================================================
+[RessoaAudio.I.WaveGame]
+AddReg = RessoaAudio.I.WaveGame.AddReg
+[RessoaAudio.I.WaveGame.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.WaveGame.szPname%
+
+[RessoaAudio.I.TopologyGame]
+AddReg = RessoaAudio.I.TopologyGame.AddReg
+[RessoaAudio.I.TopologyGame.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.TopologyGame.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,2
+
+;======================================================
+; Ressoa Chat - papel 1
+;======================================================
+[RessoaAudio.I.WaveChat]
+AddReg = RessoaAudio.I.WaveChat.AddReg
+[RessoaAudio.I.WaveChat.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.WaveChat.szPname%
+
+[RessoaAudio.I.TopologyChat]
+AddReg = RessoaAudio.I.TopologyChat.AddReg
+[RessoaAudio.I.TopologyChat.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.TopologyChat.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,1
+
+;======================================================
+; Ressoa Mídia - papel 5
+;======================================================
+[RessoaAudio.I.WaveMedia]
+AddReg = RessoaAudio.I.WaveMedia.AddReg
+[RessoaAudio.I.WaveMedia.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.WaveMedia.szPname%
+
+[RessoaAudio.I.TopologyMedia]
+AddReg = RessoaAudio.I.TopologyMedia.AddReg
+[RessoaAudio.I.TopologyMedia.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.TopologyMedia.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,5
+
+;======================================================
+; Ressoa Aux - papel 6
+;======================================================
+[RessoaAudio.I.WaveAux]
+AddReg = RessoaAudio.I.WaveAux.AddReg
+[RessoaAudio.I.WaveAux.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.WaveAux.szPname%
+
+[RessoaAudio.I.TopologyAux]
+AddReg = RessoaAudio.I.TopologyAux.AddReg
+[RessoaAudio.I.TopologyAux.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.TopologyAux.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,6
+
+;======================================================
+; Ressoa Microfone (entrada do motor) - papel 3
+;======================================================
+[RessoaAudio.I.WaveMicIn]
+AddReg = RessoaAudio.I.WaveMicIn.AddReg
+[RessoaAudio.I.WaveMicIn.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.WaveMicIn.szPname%
+
+[RessoaAudio.I.TopologyMicIn]
+AddReg = RessoaAudio.I.TopologyMicIn.AddReg
+[RessoaAudio.I.TopologyMicIn.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.TopologyMicIn.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,3
+
+;======================================================
+; Ressoa Microfone (captura) - papel 3
+;======================================================
+[RessoaAudio.I.WaveMic]
+AddReg = RessoaAudio.I.WaveMic.AddReg
+[RessoaAudio.I.WaveMic.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.WaveMic.szPname%
+
+[RessoaAudio.I.TopologyMic]
+AddReg = RessoaAudio.I.TopologyMic.AddReg
+[RessoaAudio.I.TopologyMic.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%RessoaAudio.TopologyMic.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+HKR,EP\0,%PKEY_Ressoa_Role%,0x00010001,3
+
+;======================================================
+; Strings
+;======================================================
+[Strings]
+
+; Não localizáveis
+KSNAME_WaveGame       = "WaveGame"
+KSNAME_TopologyGame   = "TopologyGame"
+KSNAME_WaveChat       = "WaveChat"
+KSNAME_TopologyChat   = "TopologyChat"
+KSNAME_WaveMedia      = "WaveMedia"
+KSNAME_TopologyMedia  = "TopologyMedia"
+KSNAME_WaveAux        = "WaveAux"
+KSNAME_TopologyAux    = "TopologyAux"
+KSNAME_WaveMicIn      = "WaveMicIn"
+KSNAME_TopologyMicIn  = "TopologyMicIn"
+KSNAME_WaveMic        = "WaveMic"
+KSNAME_TopologyMic    = "TopologyMic"
+
+Proxy.CLSID           = "{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
+KSCATEGORY_AUDIO      = "{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+KSCATEGORY_RENDER     = "{65E8773E-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_CAPTURE    = "{65E8773D-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_REALTIME   = "{EB115FFC-10C8-4964-831D-6DCB02E6F23F}"
+KSCATEGORY_TOPOLOGY   = "{DDA54A40-1E4C-11D1-A050-405705C10000}"
+
+KSNODETYPE_ANY        = "{00000000-0000-0000-0000-000000000000}"
+
+PKEY_AudioEndpoint_Association               = "{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},2"
+PKEY_AudioEndpoint_Supports_EventDriven_Mode = "{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},7"
+
+; Propriedade própria do Ressoa: papel do endpoint (VT_UI4). GUID exclusivo do Ressoa, pid 1.
+PKEY_Ressoa_Role      = "{8BB51D52-CDC3-49F2-B5C0-F005DB629F79},1"
+
+; Localizáveis
+ProviderName          = "Ressoa"
+MfgName               = "Ressoa"
+DiskName              = "Disco do driver Ressoa Audio"
+
+RessoaAudio.DeviceDesc = "Ressoa Audio"
+RessoaAudio.SvcDesc    = "Ressoa Audio (driver de audio virtual)"
+
+; Nomes dos endpoints (é o que o Windows mostra: "<nome> (Ressoa Audio)")
+RessoaAudio.TopologyGame.szPname  = "Ressoa Jogo"
+RessoaAudio.TopologyChat.szPname  = "Ressoa Chat"
+RessoaAudio.TopologyMedia.szPname = "Ressoa Mídia"
+RessoaAudio.TopologyAux.szPname   = "Ressoa Aux"
+RessoaAudio.TopologyMicIn.szPname = "Ressoa Microfone (entrada do motor)"
+RessoaAudio.TopologyMic.szPname   = "Ressoa Microfone"
+
+; Nomes dos filtros wave
+RessoaAudio.WaveGame.szPname      = "Ressoa Jogo (wave)"
+RessoaAudio.WaveChat.szPname      = "Ressoa Chat (wave)"
+RessoaAudio.WaveMedia.szPname     = "Ressoa Mídia (wave)"
+RessoaAudio.WaveAux.szPname       = "Ressoa Aux (wave)"
+RessoaAudio.WaveMicIn.szPname     = "Ressoa Microfone (entrada do motor) (wave)"
+RessoaAudio.WaveMic.szPname       = "Ressoa Microfone (wave)"

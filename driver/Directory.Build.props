@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    Aponta o MSBuild para o kit de driver restaurado via NuGet (sem instalador, sem administrador).
+    Valores vindos de scripts\gerar-driver.ps1: RessoaWdkDir (pasta dos pacotes) e RessoaWdkVer (versão de packages.config).
+    Mesmo conjunto de imports que o Directory.Build.props do repositório Windows-driver-samples.
+  -->
+  <PropertyGroup>
+    <RessoaWdkPkg>$(RessoaWdkDir)\Microsoft.Windows.WDK.x64.$(RessoaWdkVer)</RessoaWdkPkg>
+    <RessoaSdkPkg>$(RessoaWdkDir)\Microsoft.Windows.SDK.CPP.$(RessoaWdkVer)</RessoaSdkPkg>
+    <RessoaSdkX64Pkg>$(RessoaWdkDir)\Microsoft.Windows.SDK.CPP.x64.$(RessoaWdkVer)</RessoaSdkX64Pkg>
+  </PropertyGroup>
+  <Import Project="$(RessoaWdkPkg)\build\native\Microsoft.Windows.WDK.x64.props" Condition="'$(Platform)' == 'x64' and Exists('$(RessoaWdkPkg)\build\native\Microsoft.Windows.WDK.x64.props')" />
+  <Import Project="$(RessoaSdkX64Pkg)\build\native\Microsoft.Windows.SDK.cpp.x64.props" Condition="'$(Platform)' == 'x64' and Exists('$(RessoaSdkX64Pkg)\build\native\Microsoft.Windows.SDK.cpp.x64.props')" />
+  <Import Project="$(RessoaSdkPkg)\build\native\Microsoft.Windows.SDK.cpp.props" Condition="Exists('$(RessoaSdkPkg)\build\native\Microsoft.Windows.SDK.cpp.props')" />
+</Project>

@@ -1,0 +1,20 @@
+#include <windows.h>
+
+#include <ntverp.h>
+
+#define VER_FILETYPE                VFT_DRV
+#define VER_FILESUBTYPE             VFT2_DRV_SOUND
+#define VER_FILEDESCRIPTION_STR     "Ressoa Audio - driver de audio virtual"
+#define VER_INTERNALNAME_STR        "RessoaAudio.sys"
+#define VER_ORIGINALFILENAME_STR    "RessoaAudio.sys"
+
+#define VER_LEGALCOPYRIGHT_YEARS    "2026"
+#define VER_LEGALCOPYRIGHT_STR      "Copyright (C) Evandro " VER_LEGALCOPYRIGHT_YEARS
+
+// ntverp.h traz o nome da Microsoft/Windows; o produto aqui é o Ressoa.
+#undef VER_COMPANYNAME_STR
+#define VER_COMPANYNAME_STR         "Ressoa"
+#undef VER_PRODUCTNAME_STR
+#define VER_PRODUCTNAME_STR         "Ressoa"
+
+#include "common.ver"
