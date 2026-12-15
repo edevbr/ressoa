@@ -12,19 +12,24 @@ Abstract:
     Tabela de endpoints (no padrão do sysvad) e as tabelas de formatos, pinos e filtros
     que eles usam. Base: speakerwavtable.h / micarraywavtable.h do SimpleAudioSample.
 
-    Endpoint                                   Canais   Tipo             Papel (INF)
-    ----------------------------------------   ------   --------------   -----------
-    Ressoa Jogo                                7.1      descarta         2
-    Ressoa Chat                                2        descarta         1
-    Ressoa Mídia                               2        descarta         5
-    Ressoa Aux                                 2        descarta         6
-    Ressoa Microfone (entrada do motor)        2 / 1    escreve no cabo  3
-    Ressoa Microfone (captura)                 2 / 1    lê do cabo       3
+    Endpoint                                   Canais   Tipo             Papel (INF)   Nome (INF)
+    ----------------------------------------   ------   --------------   -----------   ----------------------------
+    Ressoa Jogo                                7.1      descarta         2             Ressoa Jogo
+    Ressoa Chat                                2        descarta         1             Ressoa Chat
+    Ressoa Mídia                               2        descarta         5             Ressoa Mídia
+    Ressoa Aux                                 2        descarta         6             Ressoa Aux
+    Ressoa Microfone (entrada do motor)        2        escreve no cabo  3             Ressoa entrada do microfone
+    Ressoa Microfone (captura)                 2        lê do cabo       3             Ressoa Microfone
 
-    O papel de cada endpoint é gravado pelo INF (RessoaAudio.inx); o driver não o usa.
+    O papel e o nome de cada endpoint são gravados pelo INF (RessoaAudio.inx). O papel o driver não usa. O nome
+    é o do pino do jack (KSPIN_DESCRIPTOR.Name): um GUID por endpoint, registrado em MediaCategories pelo INF,
+    que o Windows mostra no lugar do nome da categoria do pino ("Alto-falantes", "Microfone").
 
-    O pino de stream aceita float 32 e PCM 24/16 bits, a 48 kHz e 44,1 kHz. O formato
-    padrão (o primeiro da tabela) é float 32, 48 kHz.
+    O pino de stream dos endpoints de som aceita float 32 e PCM 24/16 bits, a 48 kHz e 44,1 kHz; o formato
+    padrão (o primeiro da tabela) é float 32, 48 kHz. Os dois pinos do cabo aceitam um formato só: 48 kHz,
+    estéreo, PCM 24 bits. Assim o produtor e o consumidor do cabo têm sempre o mesmo formato, sem conversão
+    nem matemática de ponto flutuante no kernel (o cabo só copia bytes). Tem de ser PCM inteiro: medido na VM, um
+    endpoint cujo único formato é float 32 fica "não presente" (sem formato de dispositivo montado pelo Windows).
 --*/
 
 #define PUT_GUIDS_HERE
@@ -322,28 +327,53 @@ static PKSDATARANGE TopoBridgeDataRangePointers[] =
     &TopoBridgeDataRange[0]
 };
 
-#define TOPO_PIN(Flow, Category)                                                            \
+// Nome do endpoint = nome do pino do jack (KSPIN_DESCRIPTOR.Name): um GUID por endpoint, e o INF grava o texto de
+// cada GUID em HKR\MediaCategories (RessoaAudio.inx, seção [Strings], GUID.Name.*: os dois arquivos têm de bater).
+// Sem Name, o Windows usaria o nome da categoria ("Alto-falantes", "Microfone") em todos os endpoints.
+// O Windows fixa o nome "Alto-falantes" para a categoria KSNODETYPE_SPEAKER e ignora o Name; por isso as saídas
+// usam KSNODETYPE_LINE_CONNECTOR (endpoint de linha), e o microfone, KSNODETYPE_MICROPHONE. O nome só vale na
+// primeira criação do endpoint: depois de trocar o driver de um PC que já o tinha, o nome antigo continua até
+// reinstalar o dispositivo (ressoa driver uninstall e install).
+static const GUID NameGame  = { 0x20c0194a, 0x7cea, 0x4d33, { 0x92, 0xec, 0xc9, 0x5f, 0x0b, 0x7a, 0xdf, 0xe0 } };
+static const GUID NameChat  = { 0x4b7c283c, 0x2de1, 0x41ba, { 0x87, 0xeb, 0xba, 0x31, 0xf3, 0x5e, 0x44, 0xaa } };
+static const GUID NameMedia = { 0x12bc9ead, 0x0268, 0x4db0, { 0xb9, 0x13, 0x51, 0xd2, 0xfd, 0xbf, 0x17, 0x99 } };
+static const GUID NameAux   = { 0x13027ebe, 0x8ca8, 0x44e5, { 0x83, 0xc4, 0x58, 0xed, 0x17, 0xd2, 0x10, 0x2e } };
+static const GUID NameMicIn = { 0x6a398cac, 0x0214, 0x4a76, { 0xaf, 0xa0, 0x20, 0x84, 0x4c, 0xa8, 0xf3, 0x11 } };
+static const GUID NameMic   = { 0x90ba60ae, 0x406b, 0x4362, { 0x95, 0xb5, 0xa4, 0xd0, 0xe0, 0x81, 0x24, 0x3f } };
+
+#define TOPO_PIN(Flow, Category, Name)                                                      \
     {                                                                                       \
         0, 0, 0, NULL,                                                                      \
         {                                                                                   \
             0, NULL, 0, NULL,                                                               \
             SIZEOF_ARRAY(TopoBridgeDataRangePointers), TopoBridgeDataRangePointers,         \
             Flow, KSPIN_COMMUNICATION_NONE,                                                 \
-            Category, NULL, 0                                                               \
+            Category, Name, 0                                                               \
         }                                                                                   \
     }
 
-static PCPIN_DESCRIPTOR TopoRenderPins[] =
-{
-    TOPO_PIN(KSPIN_DATAFLOW_IN, &KSCATEGORY_AUDIO),         // vem da ponte do filtro wave
-    TOPO_PIN(KSPIN_DATAFLOW_OUT, &KSNODETYPE_SPEAKER)       // o alto-falante
-};
+// Saída: pino 0 vem da ponte do filtro wave, pino 1 é o jack (o que leva o nome do endpoint).
+#define TOPO_RENDER_PINS(Pins, EndpointName)                                                \
+    static PCPIN_DESCRIPTOR Pins[] =                                                        \
+    {                                                                                       \
+        TOPO_PIN(KSPIN_DATAFLOW_IN, &KSCATEGORY_AUDIO, NULL),                               \
+        TOPO_PIN(KSPIN_DATAFLOW_OUT, &KSNODETYPE_LINE_CONNECTOR, &EndpointName)             \
+    }
 
-static PCPIN_DESCRIPTOR TopoCapturePins[] =
-{
-    TOPO_PIN(KSPIN_DATAFLOW_IN, &KSNODETYPE_MICROPHONE),    // o microfone
-    TOPO_PIN(KSPIN_DATAFLOW_OUT, &KSCATEGORY_AUDIO)         // vai para a ponte do filtro wave
-};
+// Captura: pino 0 é o microfone (o que leva o nome do endpoint), pino 1 vai para a ponte do filtro wave.
+#define TOPO_CAPTURE_PINS(Pins, EndpointName)                                               \
+    static PCPIN_DESCRIPTOR Pins[] =                                                        \
+    {                                                                                       \
+        TOPO_PIN(KSPIN_DATAFLOW_IN, &KSNODETYPE_MICROPHONE, &EndpointName),                 \
+        TOPO_PIN(KSPIN_DATAFLOW_OUT, &KSCATEGORY_AUDIO, NULL)                               \
+    }
+
+TOPO_RENDER_PINS(TopoPinsGame, NameGame);
+TOPO_RENDER_PINS(TopoPinsChat, NameChat);
+TOPO_RENDER_PINS(TopoPinsMedia, NameMedia);
+TOPO_RENDER_PINS(TopoPinsAux, NameAux);
+TOPO_RENDER_PINS(TopoPinsMicIn, NameMicIn);
+TOPO_CAPTURE_PINS(TopoPinsMic, NameMic);
 
 static PCCONNECTION_DESCRIPTOR TopoConnections[] =
 {
@@ -384,8 +414,12 @@ DEFINE_PCAUTOMATION_TABLE_PROP(TopoFilterAutomation, TopoFilterProperties);
         NULL                                                                                \
     }
 
-static PCFILTER_DESCRIPTOR TopoFilterRender = TOPO_FILTER(TopoRenderPins);
-static PCFILTER_DESCRIPTOR TopoFilterCapture = TOPO_FILTER(TopoCapturePins);
+static PCFILTER_DESCRIPTOR TopoFilterGame = TOPO_FILTER(TopoPinsGame);
+static PCFILTER_DESCRIPTOR TopoFilterChat = TOPO_FILTER(TopoPinsChat);
+static PCFILTER_DESCRIPTOR TopoFilterMedia = TOPO_FILTER(TopoPinsMedia);
+static PCFILTER_DESCRIPTOR TopoFilterAux = TOPO_FILTER(TopoPinsAux);
+static PCFILTER_DESCRIPTOR TopoFilterMicIn = TOPO_FILTER(TopoPinsMicIn);
+static PCFILTER_DESCRIPTOR TopoFilterMic = TOPO_FILTER(TopoPinsMic);
 
 //
 // Descrição de jack: diz ao Windows a configuração de alto-falantes do endpoint.
@@ -435,37 +469,37 @@ ENDPOINT g_Endpoints[] =
     // Ressoa Jogo (7.1)
     {
         L"WaveGame", &WaveFilterRender71, HOST_FORMATS(Formats71, Modes71),
-        L"TopologyGame", &TopoFilterRender, RA_TOPO_RENDER_JACK, &Jack71,
+        L"TopologyGame", &TopoFilterGame, RA_TOPO_RENDER_JACK, &Jack71,
         FALSE, EndpointDiscard
     },
     // Ressoa Chat
     {
         L"WaveChat", &WaveFilterRenderStereo, HOST_FORMATS(FormatsStereo, ModesStereo),
-        L"TopologyChat", &TopoFilterRender, RA_TOPO_RENDER_JACK, &JackStereo,
+        L"TopologyChat", &TopoFilterChat, RA_TOPO_RENDER_JACK, &JackStereo,
         FALSE, EndpointDiscard
     },
     // Ressoa Mídia
     {
         L"WaveMedia", &WaveFilterRenderStereo, HOST_FORMATS(FormatsStereo, ModesStereo),
-        L"TopologyMedia", &TopoFilterRender, RA_TOPO_RENDER_JACK, &JackStereo,
+        L"TopologyMedia", &TopoFilterMedia, RA_TOPO_RENDER_JACK, &JackStereo,
         FALSE, EndpointDiscard
     },
     // Ressoa Aux
     {
         L"WaveAux", &WaveFilterRenderStereo, HOST_FORMATS(FormatsStereo, ModesStereo),
-        L"TopologyAux", &TopoFilterRender, RA_TOPO_RENDER_JACK, &JackStereo,
+        L"TopologyAux", &TopoFilterAux, RA_TOPO_RENDER_JACK, &JackStereo,
         FALSE, EndpointDiscard
     },
     // Ressoa Microfone (entrada do motor): o que toca aqui sai na captura
     {
         L"WaveMicIn", &WaveFilterRenderCable, HOST_FORMATS(FormatsCable, ModesCable),
-        L"TopologyMicIn", &TopoFilterRender, RA_TOPO_RENDER_JACK, &JackStereo,
+        L"TopologyMicIn", &TopoFilterMicIn, RA_TOPO_RENDER_JACK, &JackStereo,
         FALSE, EndpointCableIn
     },
     // Ressoa Microfone (captura)
     {
         L"WaveMic", &WaveFilterCaptureCable, HOST_FORMATS(FormatsCable, ModesCable),
-        L"TopologyMic", &TopoFilterCapture, RA_TOPO_CAPTURE_JACK, &JackMic,
+        L"TopologyMic", &TopoFilterMic, RA_TOPO_CAPTURE_JACK, &JackMic,
         TRUE, EndpointCableOut
     }
 };

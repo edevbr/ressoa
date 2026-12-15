@@ -55,6 +55,14 @@ HKR,Drivers\mixer\wdmaud.drv,Driver,,wdmaud.drv
 HKR,Drivers\wave\wdmaud.drv,Description,,%RessoaAudio.DeviceDesc%
 HKR,Drivers\mixer\wdmaud.drv,Description,,%RessoaAudio.DeviceDesc%
 
+; Nome de cada endpoint: o GUID de nome do pino do alto-falante/microfone (g_Endpoints em endpoints.cpp) vale o texto.
+HKR,MediaCategories\%GUID.Name.Game%,Name,,%RessoaAudio.TopologyGame.szPname%
+HKR,MediaCategories\%GUID.Name.Chat%,Name,,%RessoaAudio.TopologyChat.szPname%
+HKR,MediaCategories\%GUID.Name.Media%,Name,,%RessoaAudio.TopologyMedia.szPname%
+HKR,MediaCategories\%GUID.Name.Aux%,Name,,%RessoaAudio.TopologyAux.szPname%
+HKR,MediaCategories\%GUID.Name.MicIn%,Name,,%RessoaAudio.TopologyMicIn.szPname%
+HKR,MediaCategories\%GUID.Name.Mic%,Name,,%RessoaAudio.TopologyMic.szPname%
+
 [RessoaAudio_Device.NT.HW]
 AddReg = RessoaAudio.HW.AddReg
 
@@ -259,6 +267,14 @@ KSNODETYPE_ANY        = "{00000000-0000-0000-0000-000000000000}"
 PKEY_AudioEndpoint_Association               = "{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},2"
 PKEY_AudioEndpoint_Supports_EventDriven_Mode = "{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},7"
 
+; GUIDs de nome dos pinos (os mesmos de endpoints.cpp)
+GUID.Name.Game        = "{20C0194A-7CEA-4D33-92EC-C95F0B7ADFE0}"
+GUID.Name.Chat        = "{4B7C283C-2DE1-41BA-87EB-BA31F35E44AA}"
+GUID.Name.Media       = "{12BC9EAD-0268-4DB0-B913-51D2FDBF1799}"
+GUID.Name.Aux         = "{13027EBE-8CA8-44E5-83C4-58ED17D2102E}"
+GUID.Name.MicIn       = "{6A398CAC-0214-4A76-AFA0-20844CA8F311}"
+GUID.Name.Mic         = "{90BA60AE-406B-4362-95B5-A4D0E081243F}"
+
 ; Propriedade própria do Ressoa: papel do endpoint (VT_UI4). GUID exclusivo do Ressoa, pid 1.
 PKEY_Ressoa_Role      = "{8BB51D52-CDC3-49F2-B5C0-F005DB629F79},1"
 
@@ -270,12 +286,14 @@ DiskName              = "Disco do driver Ressoa Audio"
 RessoaAudio.DeviceDesc = "Ressoa Audio"
 RessoaAudio.SvcDesc    = "Ressoa Audio (driver de audio virtual)"
 
-; Nomes dos endpoints (é o que o Windows mostra: "<nome> (Ressoa Audio)")
+; Nomes dos endpoints: o Windows mostra "<nome> (Ressoa Audio)". O nome vem do GUID de nome do pino (MediaCategories,
+; acima); o motor do Ressoa troca o nome em uso por "Ressoa: <fone>", "Ressoa Chat: <fone>" etc. (names.rs), e devolve
+; estes aqui ao sair. "Ressoa Microfone" é o nome do motor para o role 3; a entrada do cabo tem nome próprio.
 RessoaAudio.TopologyGame.szPname  = "Ressoa Jogo"
 RessoaAudio.TopologyChat.szPname  = "Ressoa Chat"
 RessoaAudio.TopologyMedia.szPname = "Ressoa Mídia"
 RessoaAudio.TopologyAux.szPname   = "Ressoa Aux"
-RessoaAudio.TopologyMicIn.szPname = "Ressoa Microfone (entrada do motor)"
+RessoaAudio.TopologyMicIn.szPname = "Ressoa entrada do microfone"
 RessoaAudio.TopologyMic.szPname   = "Ressoa Microfone"
 
 ; Nomes dos filtros wave
@@ -283,5 +301,5 @@ RessoaAudio.WaveGame.szPname      = "Ressoa Jogo (wave)"
 RessoaAudio.WaveChat.szPname      = "Ressoa Chat (wave)"
 RessoaAudio.WaveMedia.szPname     = "Ressoa Mídia (wave)"
 RessoaAudio.WaveAux.szPname       = "Ressoa Aux (wave)"
-RessoaAudio.WaveMicIn.szPname     = "Ressoa Microfone (entrada do motor) (wave)"
+RessoaAudio.WaveMicIn.szPname     = "Ressoa entrada do microfone (wave)"
 RessoaAudio.WaveMic.szPname       = "Ressoa Microfone (wave)"
