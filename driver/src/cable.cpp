@@ -38,15 +38,6 @@ static VOID CableReset()
     g_Cable.Primed = FALSE;
 }
 
-static BOOLEAN CableSameFormat(_In_ const CABLE_FORMAT * A, _In_ const CABLE_FORMAT * B)
-{
-    return A->SampleRate == B->SampleRate &&
-           A->Channels == B->Channels &&
-           A->BitsPerSample == B->BitsPerSample &&
-           A->IsFloat == B->IsFloat &&
-           A->BlockAlign == B->BlockAlign;
-}
-
 VOID CableInit()
 {
     RtlZeroMemory(&g_Cable, sizeof(g_Cable));
@@ -116,14 +107,14 @@ VOID CableWrite(_In_reads_bytes_(Bytes) const UCHAR * Source, _In_ ULONG Bytes)
     KeReleaseSpinLock(&g_Cable.Lock, irql);
 }
 
-ULONG CableRead(_In_ const CABLE_FORMAT * Format, _Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG Bytes)
+ULONG CableRead(_Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG Bytes)
 {
     KIRQL irql;
     ULONG count = 0;
 
     KeAcquireSpinLock(&g_Cable.Lock, &irql);
 
-    if (CableSameFormat(Format, &g_Cable.Format) && (g_Cable.Primed || g_Cable.Fill >= g_Cable.Prefill))
+    if (g_Cable.Primed || g_Cable.Fill >= g_Cable.Prefill)
     {
         g_Cable.Primed = TRUE;
 

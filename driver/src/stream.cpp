@@ -66,13 +66,7 @@ NTSTATUS CMiniportWaveRTStream::Init(
     PWAVEFORMATEX wfx = reinterpret_cast<PWAVEFORMATEX>(DataFormat + 1);
 
     m_Format.SampleRate = wfx->nSamplesPerSec;
-    m_Format.Channels = wfx->nChannels;
-    m_Format.BitsPerSample = wfx->wBitsPerSample;
     m_Format.BlockAlign = wfx->nBlockAlign;
-    m_Format.IsFloat =
-        (wfx->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) ||
-        (wfx->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
-         IsEqualGUIDAligned(reinterpret_cast<PWAVEFORMATEXTENSIBLE>(wfx)->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT));
     m_BytesPerSec = wfx->nAvgBytesPerSec;
 
     if (m_Format.SampleRate == 0 || m_Format.BlockAlign == 0 || m_BytesPerSec == 0)
@@ -378,7 +372,7 @@ VOID CMiniportWaveRTStream::MoveBytes(_In_ ULONG Offset, _In_ ULONG Bytes)
 
         if (m_Capture)
         {
-            ULONG got = (m_Kind == EndpointCableOut) ? CableRead(&m_Format, data, run) : 0;
+            ULONG got = (m_Kind == EndpointCableOut) ? CableRead(data, run) : 0;
             if (got < run)
             {
                 RtlZeroMemory(data + got, run - got);       // sem som no cabo: silêncio

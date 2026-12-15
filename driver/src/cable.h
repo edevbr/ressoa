@@ -12,8 +12,8 @@ Abstract:
     o buffer é estático e nada é alocado no caminho do áudio.
 
     Política:
-      - o cabo carrega o formato do produtor; o consumidor só recebe som se o
-        formato dele for idêntico (sem conversão no kernel); senão, silêncio;
+      - os dois pinos do cabo aceitam um formato só (48 kHz, estéreo, PCM 24 bits: endpoints.cpp), então produtor e
+        consumidor têm sempre o mesmo formato: o cabo só copia bytes, sem conversão nem checagem de formato;
       - sem consumidor rodando, o som do produtor é descartado;
       - sem som no cabo (produtor parado, vazio ou ainda enchendo), o consumidor
         recebe silêncio. O consumidor só começa a ler depois de um pré-enchimento
@@ -22,15 +22,13 @@ Abstract:
 
 #pragma once
 
-#define RA_CABLE_SIZE           (128 * 1024)    // 341 ms no pior caso (48 kHz, 2 canais, float)
+#define RA_CABLE_SIZE           (128 * 1024)    // 455 ms (48 kHz, 2 canais, 24 bits)
 #define RA_CABLE_PREFILL_MS     20
 
+// O que o cabo precisa saber do formato do produtor: taxa (pré-enchimento) e tamanho do quadro (só quadros inteiros).
 typedef struct _CABLE_FORMAT
 {
     ULONG   SampleRate;
-    USHORT  Channels;
-    USHORT  BitsPerSample;
-    BOOLEAN IsFloat;
     USHORT  BlockAlign;
 } CABLE_FORMAT;
 
@@ -51,4 +49,4 @@ VOID CableWrite(_In_reads_bytes_(Bytes) const UCHAR * Source, _In_ ULONG Bytes);
 // Consumidor: copia até Bytes do cabo; devolve quantos copiou (o resto o chamador
 // preenche com silêncio).
 //
-ULONG CableRead(_In_ const CABLE_FORMAT * Format, _Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG Bytes);
+ULONG CableRead(_Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG Bytes);

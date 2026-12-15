@@ -127,8 +127,7 @@ static KSDATAFORMAT_WAVEFORMATEXTENSIBLE FormatsStereo[] =
 
 static KSDATAFORMAT_WAVEFORMATEXTENSIBLE FormatsCable[] =
 {
-    WAVEFMT_SET(2, KSAUDIO_SPEAKER_STEREO),
-    WAVEFMT_SET(1, KSAUDIO_SPEAKER_MONO)
+    WAVEFMT(2, KSAUDIO_SPEAKER_STEREO, 48000, 24, PCM)
 };
 
 // O driver não processa o sinal: os modos padrão e RAW valem igualmente, com o mesmo formato padrão.
@@ -146,7 +145,7 @@ static MODE_AND_DEFAULT_FORMAT ModesCable[] = MODES_OF(FormatsCable);
 // Faixas de dados do pino de stream (uma por subtipo e número de canais)
 //=============================================================================
 
-#define AUDIO_RANGE(Channels, MinBits, MaxBits, Subtype)                                    \
+#define AUDIO_RANGE(Channels, MinBits, MaxBits, MinRate, MaxRate, Subtype)                  \
     {                                                                                       \
         {                                                                                   \
             sizeof(KSDATARANGE_AUDIO),                                                      \
@@ -160,17 +159,17 @@ static MODE_AND_DEFAULT_FORMAT ModesCable[] = MODES_OF(FormatsCable);
         (Channels),                                                                         \
         (MinBits),                                                                          \
         (MaxBits),                                                                          \
-        44100,                                                                              \
-        48000                                                                               \
+        (MinRate),                                                                          \
+        (MaxRate)                                                                           \
     }
 
 #define RANGES_OF(Channels)                                                                 \
-    AUDIO_RANGE(Channels, 16, 24, PCM),                                                     \
-    AUDIO_RANGE(Channels, 32, 32, IEEE_FLOAT)
+    AUDIO_RANGE(Channels, 16, 24, 44100, 48000, PCM),                                       \
+    AUDIO_RANGE(Channels, 32, 32, 44100, 48000, IEEE_FLOAT)
 
 static KSDATARANGE_AUDIO Ranges71[] = { RANGES_OF(8) };
 static KSDATARANGE_AUDIO RangesStereo[] = { RANGES_OF(2) };
-static KSDATARANGE_AUDIO RangesCable[] = { RANGES_OF(2), RANGES_OF(1) };
+static KSDATARANGE_AUDIO RangesCable[] = { AUDIO_RANGE(2, 24, 24, 48000, 48000, PCM) };
 
 // Cada faixa é seguida da lista de atributos.
 #define RANGE_POINTERS(Ranges, I)                                                           \
@@ -188,8 +187,7 @@ static PKSDATARANGE RangePointersStereo[] =
 
 static PKSDATARANGE RangePointersCable[] =
 {
-    RANGE_POINTERS(RangesCable, 0), RANGE_POINTERS(RangesCable, 1),
-    RANGE_POINTERS(RangesCable, 2), RANGE_POINTERS(RangesCable, 3)
+    RANGE_POINTERS(RangesCable, 0)
 };
 
 //=============================================================================
