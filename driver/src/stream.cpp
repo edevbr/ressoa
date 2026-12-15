@@ -471,6 +471,7 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::SetState(_In_ KSSTATE State)
     else if (State == KSSTATE_RUN && old != KSSTATE_RUN)
     {
         m_LastHns = NowHns();
+        m_NextTick = m_LastHns + PeriodHns();
     }
 
     KeReleaseSpinLock(&m_Lock, irql);
@@ -485,8 +486,10 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::SetState(_In_ KSSTATE State)
         if (m_Notify || m_Kind != EndpointDiscard)
         {
             // Sem notificação e sem cabo, a posição é calculada sob demanda: nem precisa de timer.
-            LONGLONG period = m_Notify ? m_PeriodMs : RA_POLL_MS;
-            ExSetTimer(m_pTimer, -(period * 10000), period, NULL);
+            // O ExSetTimer conta em unidades de 100 ns (DueTime relativo é negativo). O timer é de um disparo só e o
+            // OnTimer o rearma pelo calendário (m_NextTick): o período do timer do Windows conta a partir do disparo
+            // real e acumula o atraso de cada um, o que atrasava o relógio em uns 3 %.
+            ExSetTimer(m_pTimer, -(LONGLONG)PeriodHns(), 0, NULL);
         }
     }
     else if (old == KSSTATE_RUN && State != KSSTATE_RUN)
@@ -510,7 +513,10 @@ VOID CMiniportWaveRTStream::OnTimer()
 
     if (m_State == KSSTATE_RUN)
     {
-        Advance(NowHns());
+        ULONGLONG now = NowHns();
+        ULONGLONG period = PeriodHns();
+
+        Advance(now);
 
         if (m_Notify)
         {
@@ -522,6 +528,14 @@ VOID CMiniportWaveRTStream::OnTimer()
                 }
             }
         }
+
+        // Próximo tick: o do calendário que ainda está no futuro (tick perdido por atraso é pulado, a posição não).
+        m_NextTick += period;
+        if (m_NextTick <= now)
+        {
+            m_NextTick += ((now - m_NextTick) / period + 1) * period;
+        }
+        ExSetTimer(m_pTimer, -(LONGLONG)(m_NextTick - now), 0, NULL);
     }
 
     KeReleaseSpinLock(&m_Lock, irql);

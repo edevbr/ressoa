@@ -46,6 +46,7 @@ private:
     VOID Advance(_In_ ULONGLONG NowHns);
     VOID MoveBytes(_In_ ULONG Offset, _In_ ULONG Bytes);
     ULONGLONG NowHns();
+    ULONGLONG PeriodHns() const { return (ULONGLONG)(m_Notify ? m_PeriodMs : RA_POLL_MS) * 10000; }
     NTSTATUS MapBuffer(_In_ ULONG RequestedSize, _Out_ PMDL * Mdl, _Out_ ULONG * ActualSize);
     VOID UnmapBuffer(_In_opt_ PMDL Mdl);
 
@@ -61,7 +62,7 @@ private:
     // Buffer do cliente.
     PUCHAR                  m_pDma = nullptr;
     ULONG                   m_DmaSize = 0;
-    ULONG                   m_PeriodMs = 0;         // período do timer (intervalo de notificação)
+    ULONG                   m_PeriodMs = 0;         // intervalo de notificação do cliente, em ms
     BOOLEAN                 m_Notify = FALSE;       // cliente usa eventos de notificação
 
     // Relógio simulado; tudo abaixo é protegido por m_Lock.
@@ -70,6 +71,7 @@ private:
     PEX_TIMER               m_pTimer = nullptr;
     LARGE_INTEGER           m_QpcFrequency = {};
     ULONGLONG               m_LastHns = 0;
+    ULONGLONG               m_NextTick = 0;         // instante (100 ns, QPC) do próximo disparo do timer
     ULONGLONG               m_FrameRemainder = 0;   // resto de (hns * taxa) entre dois avanços
     ULONGLONG               m_LinearPosition = 0;   // bytes desde o último STOP
     PKEVENT                 m_Events[RA_MAX_EVENTS] = {};
