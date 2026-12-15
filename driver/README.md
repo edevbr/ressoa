@@ -26,8 +26,10 @@ volume/mudo na topologia: o volume é o do próprio Windows.
 
 O nome de cada endpoint é o do pino do jack da topologia (`KSPIN_DESCRIPTOR.Name`): um GUID por endpoint (`endpoints.cpp`), com o texto
 gravado pelo INF em `HKR\MediaCategories` (seção `[Strings]`, `GUID.Name.*`: o INF e o `endpoints.cpp` têm de bater). Duas regras do Windows:
-- o nome "Alto-falantes" é fixo para a categoria `KSNODETYPE_SPEAKER` e o `Name` é ignorado; por isso as saídas usam
-  `KSNODETYPE_LINE_CONNECTOR` (endpoint de linha); o microfone usa `KSNODETYPE_MICROPHONE`;
+- o nome "Alto-falantes" é fixo para a categoria `KSNODETYPE_SPEAKER` e o `Name` é ignorado; por isso as saídas usam as categorias de
+  um mixer de fone, as mesmas do driver do Sonar: Jogo, Mídia e Aux em `KSNODETYPE_HEADPHONES` (forma 3, ícone `mmres.dll,-3011`), Chat em
+  `KSNODETYPE_HEADSET` (forma 5, ícone `-3015`), a entrada do cabo em `KSNODETYPE_LINE_CONNECTOR` (forma 2, interna) e o microfone em
+  `KSNODETYPE_MICROPHONE` (forma 4);
 - o nome vale só na primeira criação do endpoint: ao trocar o driver num PC que já o tinha, o nome antigo continua até
   `ressoa driver uninstall` e `install`.
 
@@ -36,12 +38,22 @@ o `driver_name` de `names.rs` repete os nomes do INF, e a entrada do cabo (papel
 
 ### O cabo
 
-A saída "entrada do motor" e a captura "Ressoa Microfone" se ligam por um buffer circular do driver (`src/cable.cpp`):
+A saída "entrada do cabo" e a captura "Ressoa Microfone" se ligam por um buffer circular do driver (`src/cable.cpp`):
 spinlock, buffer estático de 128 KiB (nada é alocado no caminho do áudio), excesso descartado, silêncio quando não há som.
 Sem conversão no kernel: os dois pinos aceitam **um formato só** (48 kHz, estéreo, PCM 24 bits), então os dois lados são sempre
 iguais, no modo compartilhado e no exclusivo. Tem de ser PCM inteiro: medido na VM, um endpoint cujo único formato é float 32
 fica "não presente" (o Windows não monta o formato de dispositivo). Sem a captura aberta, o que toca na saída é descartado.
-A captura só começa a ler depois de 20 ms de pré-enchimento (absorve a fase entre os dois relógios), então o cabo soma de 10 a 20 ms de atraso.
+A captura só começa a ler depois de um pré-enchimento de um pacote da saída mais um da captura (o intervalo de notificação de cada
+stream): 20 ms com os dois em 10 ms (o padrão), 5,3 ms com os dois em 128 quadros, 12,7 ms com a saída em 10 ms e a captura em 128.
+O Fill sobe em degraus do pacote da saída; com menos que isso a leitura acha o cabo vazio quando a saída é mais lenta que a captura.
+
+### O pacote mínimo
+
+Os seis filtros wave declaram `DEVPKEY_KsAudio_PacketSize_Constraints2` (INF, `AddProperty` na seção de cada interface wave; o blob de 40 bytes
+é um `KSAUDIO_PACKETSIZE_CONSTRAINTS2`: 2 ms de período mínimo e, no modo DEFAULT, 128 quadros). O engine do Windows continua em 10 ms (480
+quadros) enquanto ninguém pedir menos; quem pedir (`IAudioClient3`, ou o modo exclusivo) pode ir a 128 quadros. O `probe` mostra
+`device period: min 2.00 ms` e `shared engine period: min 128`. O período de notificação do stream é calculado em 100 ns (2,667 ms não
+cabe em milissegundos inteiros).
 
 ### O relógio
 
@@ -71,6 +83,7 @@ abre a chave da interface (`SetupDiOpenDeviceInterfaceRegKey`) e lê `EP\0` (val
 powershell -ExecutionPolicy Bypass -File scripts\gerar-driver.ps1            # restaura o kit, compila, InfVerif, catálogo, assina
 powershell -ExecutionPolicy Bypass -File scripts\gerar-driver.ps1 -Analise   # idem, com a análise de código do WDK (DriverRecommendedRules)
 powershell -ExecutionPolicy Bypass -File scripts\gerar-driver.ps1 -Amostra   # compila o SimpleAudioSample da Microsoft sem mudança (prova do kit)
+powershell -ExecutionPolicy Bypass -File scripts\gerar-driver.ps1 -Diagnostico   # RA_DIAG: estatísticas dos streams no registro, só para a VM
 ```
 
 Sem administrador. Tudo pesado fica em `%USERPROFILE%\omplice-build` (E: está quase cheio): `wdk\` (pacotes NuGet), `tools\nuget.exe`,
