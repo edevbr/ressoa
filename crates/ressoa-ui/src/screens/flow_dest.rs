@@ -573,11 +573,7 @@ fn voices(app: &App, ui: &mut Ui, r: Rect, (narrow, dense): (bool, bool)) {
     let pad = if narrow { 11.0 } else { 14.0 };
     let width = r.right() - 10.0 - (r.left() + pad);
     let mut x = r.left() + pad;
-    let top = if dense {
-        r.top() + 10.0
-    } else {
-        r.top() + 22.0
-    };
+    let top = if dense { r.top() + 7.0 } else { r.top() + 22.0 };
     if !narrow {
         let tile = Rect::from_min_size(pos2(x, top), vec2(22.0, 22.0));
         kit::tile(p, tile, ph::USERS, INK);
