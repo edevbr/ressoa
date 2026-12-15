@@ -31,8 +31,8 @@ O Ressoa traz o próprio driver de áudio e deixa de depender do SteelSeries Son
 ## 5. Fases
 - F1: kit de driver e exemplo da Microsoft compilando (CA1).
 - F2: `RessoaAudio` (CA2).
-- F3: motor sem Sonar e `ressoa driver install/uninstall`.
-- F4: testes na VM (CA3, CA4). Precisa da Plataforma do Hipervisor do Windows ligada (administrador e reinício) e do QEMU.
+- F3 (feita, no branch `driver-proprio`): motor sem Sonar e `ressoa driver install/uninstall`.
+- F4: testes na VM (CA3, CA4), pelo roteiro `docs/roteiros/vm-driver.md`. Precisa da Plataforma do Hipervisor do Windows ligada (administrador e reinício) e do QEMU.
 - F5: certificado EV do MEI (SSL.com, EV para empresário individual, assinatura em nuvem), conta no programa de hardware da Microsoft, envio por atestação, instalador final (CA5).
 
 ## 6. Riscos
