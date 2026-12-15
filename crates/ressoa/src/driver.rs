@@ -24,6 +24,7 @@ use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, HWND, WAIT_TIMEOU
 use windows::Win32::System::Com::{
     CoInitializeEx, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
 };
+use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows::Win32::System::Threading::{
     GetExitCodeProcess, WaitForSingleObject, CREATE_NO_WINDOW,
 };
@@ -196,11 +197,11 @@ fn delete_args(published: &str) -> Vec<OsString> {
         .to_vec()
 }
 
-/// Output of `pnputil` (text; the names it prints are ASCII whatever the language). By its absolute path: this
-/// process may be elevated.
+/// Output of `pnputil` (text; the names it prints are ASCII whatever the language). From the system folder the
+/// Windows API reports, never from `%SystemRoot%`: this process may be elevated, and the environment comes from the
+/// user, so a changed variable would run someone else's `pnputil` as administrator.
 fn pnputil(args: &[OsString]) -> Result<String, String> {
-    let root = env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-    let out = Command::new(PathBuf::from(root).join(r"System32\pnputil.exe"))
+    let out = Command::new(system_dir()?.join("pnputil.exe"))
         .args(args)
         .creation_flags(CREATE_NO_WINDOW.0)
         .output()
@@ -215,6 +216,16 @@ fn pnputil(args: &[OsString]) -> Result<String, String> {
             text.trim()
         ))
     }
+}
+/// `C:\Windows\System32` as Windows reports it.
+fn system_dir() -> Result<PathBuf, String> {
+    let mut buf = [0u16; 260];
+    // SAFETY: the buffer outlives the call; the returned length is checked against its size.
+    let len = unsafe { GetSystemDirectoryW(Some(&mut buf)) } as usize;
+    if len == 0 || len >= buf.len() {
+        return Err("pasta de sistema do Windows desconhecida".to_string());
+    }
+    Ok(PathBuf::from(String::from_utf16_lossy(&buf[..len])))
 }
 
 /// The package must be in the driver store afterwards, whatever code `pnputil` ends with (it is not the same
