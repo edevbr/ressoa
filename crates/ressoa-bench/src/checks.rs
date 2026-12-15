@@ -1,6 +1,6 @@
 //! Design checks that decide engine behaviour on this machine:
 //! - `loopvol`: does the loopback of a virtual endpoint already carry its Windows volume / mute?
-//! - `miclink`: does an exclusive render into "Ressoa Microfone (entrada do motor)" come out of its capture side?
+//! - `miclink`: does an exclusive render into "Ressoa entrada do microfone" come out of the "Ressoa Microfone" capture?
 use crate::sig::{find, level, tone};
 use ressoa_win::devices::{Flow, ROLE_MIC};
 use ressoa_win::stream::{self, Capture};

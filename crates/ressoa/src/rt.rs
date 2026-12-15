@@ -1,6 +1,6 @@
 //! Real-time threads. Output (T1): wakes on the headset's render event, drains the loopback of every
 //! virtual channel into its FIFO, corrects clock drift, applies the channel EQ and gain, sums, limits and
-//! writes. Mic (T2): wakes on the render event of "Ressoa Microfone (entrada do motor)" and relays the physical mic into it.
+//! writes. Mic (T2): wakes on the render event of "Ressoa entrada do microfone" and relays the physical mic into it.
 //! Nothing here allocates, frees or locks after setup; retired EQ chains go back to the control thread.
 use crate::fifo::Fifo;
 use ressoa_config::Spatial;
@@ -508,7 +508,7 @@ impl MicShared {
     }
 }
 
-/// Mic relay: physical capture (mono) into the "Ressoa Microfone (entrada do motor)" render endpoint, through the optional
+/// Mic relay: physical capture (mono) into the "Ressoa entrada do microfone" render endpoint, through the optional
 /// voice chain, then the boost gain and a limiter so a boosted voice does not clip.
 pub struct Mic {
     pub cap: Capture,

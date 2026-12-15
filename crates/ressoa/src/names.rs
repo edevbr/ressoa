@@ -263,12 +263,7 @@ mod tests {
             current(CHAT, Flow::Render, 1, "Ressoa Chat"),
             current(MEDIA, Flow::Render, 5, "Ressoa Mídia"),
             current(MIC, Flow::Capture, 3, "Ressoa Microfone"),
-            current(
-                MIC_IN,
-                Flow::Render,
-                3,
-                "Ressoa Microfone (entrada do motor)",
-            ),
+            current(MIC_IN, Flow::Render, 3, "Ressoa entrada do microfone"),
         ]
     }
 
@@ -329,7 +324,7 @@ mod tests {
         assert_eq!(sys.descs[GAME], "Ressoa: PRO X 2 LIGHTSPEED");
         assert_eq!(sys.descs[CHAT], "Ressoa Chat: PRO X 2 LIGHTSPEED");
         assert_eq!(sys.descs[MIC], "Ressoa: PRO X 2 LIGHTSPEED");
-        assert_eq!(sys.descs[MIC_IN], "Ressoa Microfone (entrada do motor)");
+        assert_eq!(sys.descs[MIC_IN], "Ressoa entrada do microfone");
         assert_eq!(
             sys.sync(FONE, Some(MIC_NAME)),
             Plan::default(),
