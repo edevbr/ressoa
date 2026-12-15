@@ -330,10 +330,12 @@ static PKSDATARANGE TopoBridgeDataRangePointers[] =
 // Nome do endpoint = nome do pino do jack (KSPIN_DESCRIPTOR.Name): um GUID por endpoint, e o INF grava o texto de
 // cada GUID em HKR\MediaCategories (RessoaAudio.inx, seção [Strings], GUID.Name.*: os dois arquivos têm de bater).
 // Sem Name, o Windows usaria o nome da categoria ("Alto-falantes", "Microfone") em todos os endpoints.
-// O Windows fixa o nome "Alto-falantes" para a categoria KSNODETYPE_SPEAKER e ignora o Name; por isso as saídas
-// usam KSNODETYPE_LINE_CONNECTOR (endpoint de linha), e o microfone, KSNODETYPE_MICROPHONE. O nome só vale na
-// primeira criação do endpoint: depois de trocar o driver de um PC que já o tinha, o nome antigo continua até
-// reinstalar o dispositivo (ressoa driver uninstall e install).
+// O Windows fixa o nome "Alto-falantes" para a categoria KSNODETYPE_SPEAKER e ignora o Name; por isso as saídas de
+// canal usam as categorias de um mixer de fone (KSNODETYPE_HEADPHONES, e KSNODETYPE_HEADSET para o Chat, as mesmas
+// do driver do Sonar; o ícone do endpoint é de fone), a entrada do cabo usa KSNODETYPE_LINE_CONNECTOR (endpoint de
+// linha, interno) e o microfone, KSNODETYPE_MICROPHONE. O nome só vale na primeira criação do endpoint: depois de
+// trocar o driver de um PC que já o tinha, o nome antigo continua até reinstalar o dispositivo
+// (ressoa driver uninstall e install).
 static const GUID NameGame  = { 0x20c0194a, 0x7cea, 0x4d33, { 0x92, 0xec, 0xc9, 0x5f, 0x0b, 0x7a, 0xdf, 0xe0 } };
 static const GUID NameChat  = { 0x4b7c283c, 0x2de1, 0x41ba, { 0x87, 0xeb, 0xba, 0x31, 0xf3, 0x5e, 0x44, 0xaa } };
 static const GUID NameMedia = { 0x12bc9ead, 0x0268, 0x4db0, { 0xb9, 0x13, 0x51, 0xd2, 0xfd, 0xbf, 0x17, 0x99 } };
@@ -353,11 +355,11 @@ static const GUID NameMic   = { 0x90ba60ae, 0x406b, 0x4362, { 0x95, 0xb5, 0xa4, 
     }
 
 // Saída: pino 0 vem da ponte do filtro wave, pino 1 é o jack (o que leva o nome do endpoint).
-#define TOPO_RENDER_PINS(Pins, EndpointName)                                                \
+#define TOPO_RENDER_PINS(Pins, EndpointName, Category)                                      \
     static PCPIN_DESCRIPTOR Pins[] =                                                        \
     {                                                                                       \
         TOPO_PIN(KSPIN_DATAFLOW_IN, &KSCATEGORY_AUDIO, NULL),                               \
-        TOPO_PIN(KSPIN_DATAFLOW_OUT, &KSNODETYPE_LINE_CONNECTOR, &EndpointName)             \
+        TOPO_PIN(KSPIN_DATAFLOW_OUT, &Category, &EndpointName)                              \
     }
 
 // Captura: pino 0 é o microfone (o que leva o nome do endpoint), pino 1 vai para a ponte do filtro wave.
@@ -368,11 +370,11 @@ static const GUID NameMic   = { 0x90ba60ae, 0x406b, 0x4362, { 0x95, 0xb5, 0xa4, 
         TOPO_PIN(KSPIN_DATAFLOW_OUT, &KSCATEGORY_AUDIO, NULL)                               \
     }
 
-TOPO_RENDER_PINS(TopoPinsGame, NameGame);
-TOPO_RENDER_PINS(TopoPinsChat, NameChat);
-TOPO_RENDER_PINS(TopoPinsMedia, NameMedia);
-TOPO_RENDER_PINS(TopoPinsAux, NameAux);
-TOPO_RENDER_PINS(TopoPinsMicIn, NameMicIn);
+TOPO_RENDER_PINS(TopoPinsGame, NameGame, KSNODETYPE_HEADPHONES);
+TOPO_RENDER_PINS(TopoPinsChat, NameChat, KSNODETYPE_HEADSET);
+TOPO_RENDER_PINS(TopoPinsMedia, NameMedia, KSNODETYPE_HEADPHONES);
+TOPO_RENDER_PINS(TopoPinsAux, NameAux, KSNODETYPE_HEADPHONES);
+TOPO_RENDER_PINS(TopoPinsMicIn, NameMicIn, KSNODETYPE_LINE_CONNECTOR);
 TOPO_CAPTURE_PINS(TopoPinsMic, NameMic);
 
 static PCCONNECTION_DESCRIPTOR TopoConnections[] =
