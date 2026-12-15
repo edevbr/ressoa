@@ -54,6 +54,13 @@ windows = { version = "0.62", features = [
     "Win32_System_SystemInformation",
     "Win32_System_IO",
     "Win32_System_JobObjects",
+    # Atualização automática: download (WinHTTP), SHA-256 e assinatura ECDSA (CNG), notificação do Windows (WinRT)
+    # e o AppUserModelID gravado no atalho.
+    "Win32_Networking_WinHttp",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_EnhancedStorage",
+    "UI_Notifications",
+    "Data_Xml_Dom",
 ] }
 windows-core = "0.62"
 rtrb = "0.3"

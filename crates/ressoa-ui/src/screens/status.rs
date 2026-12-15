@@ -6,7 +6,9 @@ use crate::audio::pick;
 use crate::engine::{Counters, EngineView, STATE_DEGRADED, STATE_RUNNING};
 use crate::fmt;
 use crate::hslider::{self, HSlider};
-use crate::theme::{self, alpha, DESK_HI, INK, INK_DIM, LIVE, MUTE, RULE, RULE_SOFT, WARN};
+use crate::theme::{
+    self, alpha, DESK_HI, INK, INK_DIM, INK_OFF, LIVE, MUTE, RULE, RULE_SOFT, WARN,
+};
 use crate::widgets::{self, Tone};
 use egui::{
     vec2, Align, Align2, Area, Color32, Context, DragValue, Frame, Id, Layout, Margin, Order,
@@ -43,7 +45,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     }
 }
 
-/// Itens da direita: o botão de ligar ou desligar e, só com falhas, o selo de falhas. Retorna `true` se o botão foi clicado.
+/// Itens da direita: o botão de ligar ou desligar, só com falhas o selo de falhas e, mais à esquerda, a versão
+/// do Ressoa, discreta. Retorna `true` se o botão foi clicado.
 fn right(app: &App, ui: &mut Ui) -> bool {
     let busy = app.engine_busy();
     let running = app.engine.is_some();
@@ -59,6 +62,10 @@ fn right(app: &App, ui: &mut Ui) -> bool {
     if let Some(view) = app.engine.as_ref().filter(|v| v.counters.total() > 0) {
         counters_chip(ui, &view.counters);
     }
+    ui.label(status_text(
+        &format!("Ressoa {}", ressoa_config::VERSAO),
+        INK_OFF,
+    ));
     clicked && !busy
 }
 

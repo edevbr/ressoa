@@ -1,6 +1,7 @@
 //! ressoa.exe: supervisor (no arguments), audio engine (`engine`) and command line. Owner: supervisor/CLI task.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod atualizacao;
 mod checks;
 mod cli;
 mod config_cmd;

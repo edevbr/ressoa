@@ -27,6 +27,8 @@ Uso: ressoa [comando]
 Sem comando, o Ressoa roda em segundo plano (supervisor).
 
 Comandos:
+  --version, -V               mostra a versão
+  atualizacao                 procura versão nova agora (avisa e grava o estado, como o supervisor)
   status                      mostra o estado do motor
   set <caminho> <valor>       altera a configuração (ex.: channels.game.sound.bass_db 3)
   preset <canal> <nome>       aplica um preset ao canal (game, chat, media ou aux)
@@ -72,6 +74,8 @@ pub fn run(args: &[String]) -> i32 {
     attach_console();
     let rest: Vec<&str> = args[1..].iter().map(String::as_str).collect();
     let result = match (args[0].as_str(), rest.as_slice()) {
+        ("--version" | "-V", []) => Some(version_command()),
+        ("atualizacao", []) => Some(crate::atualizacao::checar_agora()),
         ("status", []) => Some(status_command()),
         ("stop", []) => Some(stop_engine()),
         ("restore-defaults", []) => Some(restore_defaults()),
@@ -88,6 +92,11 @@ pub fn run(args: &[String]) -> i32 {
             2
         }
     }
+}
+
+fn version_command() -> Result<(), String> {
+    println!("Ressoa {}", ressoa_config::VERSAO);
+    Ok(())
 }
 
 fn restore_defaults() -> Result<(), String> {

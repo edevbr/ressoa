@@ -14,11 +14,14 @@ use std::process::Command;
 use std::time::Duration;
 use std::{env, fs, io};
 use windows::core::{Interface, HSTRING};
+use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
 };
 use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -257,11 +260,14 @@ fn create_shortcuts(dir: &Path) -> Result<(), String> {
         &dir.join(EXE),
         "restore-defaults",
         "Restaurar o som do Windows",
+        None,
     )
     .map_err(|e| e.to_string())?;
     let ui = dir.join(UI_EXE);
     if ui.is_file() {
-        shortcut(&menu.join(APP_LINK), &ui, "", "Ressoa").map_err(|e| e.to_string())?;
+        // The AppUserModelID ties the Windows notifications (`ressoa_win::notificacao`) to this shortcut.
+        let app_id = Some(ressoa_win::notificacao::AUMID);
+        shortcut(&menu.join(APP_LINK), &ui, "", "Ressoa", app_id).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -271,6 +277,7 @@ fn shortcut(
     target: &Path,
     args: &str,
     description: &str,
+    app_id: Option<&str>,
 ) -> windows::core::Result<()> {
     // SAFETY: COM calls on an initialized apartment with valid wide strings that outlive each call.
     unsafe {
@@ -281,8 +288,22 @@ fn shortcut(
         if let Some(parent) = target.parent() {
             link.SetWorkingDirectory(&HSTRING::from(parent.to_string_lossy().as_ref()))?;
         }
+        if let Some(id) = app_id {
+            set_app_id(&link, id)?;
+        }
         link.cast::<IPersistFile>()?
             .Save(&HSTRING::from(link_file.to_string_lossy().as_ref()), true)
+    }
+}
+
+/// Writes the AppUserModelID into the shortcut's property store: Windows ties the notifications of that ID to the
+/// shortcut (its name is shown as the source of the notification).
+fn set_app_id(link: &IShellLinkW, id: &str) -> windows::core::Result<()> {
+    let store: IPropertyStore = link.cast()?;
+    // SAFETY: COM calls on a valid object; the key and the value outlive the call.
+    unsafe {
+        store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(id))?;
+        store.Commit()
     }
 }
 
@@ -303,7 +324,7 @@ fn write_uninstall_entry(key_path: &str, dir: &Path) -> windows::core::Result<()
         ("DisplayName", "Ressoa".to_string()),
         ("DisplayIcon", icon.display().to_string()),
         ("Publisher", "Evandro".to_string()),
-        ("DisplayVersion", env!("CARGO_PKG_VERSION").to_string()),
+        ("DisplayVersion", ressoa_config::VERSAO.to_string()),
         ("InstallLocation", dir.display().to_string()),
         (
             "UninstallString",
@@ -338,6 +359,8 @@ fn dir_size(dir: &Path) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::core::BSTR;
+    use windows::Win32::System::Com::STGM_READ;
 
     #[test]
     fn copy_tree_copies_nested_files() {
@@ -356,6 +379,83 @@ mod tests {
         assert!(same_dir(&from, &from.join("games").join("..")));
         assert!(!same_dir(&from, &to));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    fn init_com() {
+        // SAFETY: COM apartment for this test thread.
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap() };
+    }
+
+    /// The AppUserModelID stored in a shortcut file, read back the way the shell reads it.
+    fn app_id_of(link_file: &Path) -> String {
+        // SAFETY: COM calls on an initialized apartment with valid wide strings that outlive each call.
+        unsafe {
+            let link: IShellLinkW =
+                CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).unwrap();
+            let file = link.cast::<IPersistFile>().unwrap();
+            file.Load(
+                &HSTRING::from(link_file.to_string_lossy().as_ref()),
+                STGM_READ,
+            )
+            .unwrap();
+            let value = link
+                .cast::<IPropertyStore>()
+                .unwrap()
+                .GetValue(&PKEY_AppUserModel_ID)
+                .unwrap();
+            BSTR::try_from(&value).unwrap().to_string()
+        }
+    }
+
+    #[test]
+    fn the_shortcut_keeps_the_app_user_model_id_windows_reads() {
+        init_com();
+        let dir = env::temp_dir().join(format!("ressoa-lnk-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (with, without) = (dir.join("com.lnk"), dir.join("sem.lnk"));
+        let exe = env::current_exe().unwrap();
+        shortcut(
+            &with,
+            &exe,
+            "",
+            "teste",
+            Some(ressoa_win::notificacao::AUMID),
+        )
+        .unwrap();
+        shortcut(&without, &exe, "", "teste", None).unwrap();
+        assert_eq!(app_id_of(&with), ressoa_win::notificacao::AUMID);
+        assert_eq!(app_id_of(&without), "");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Spike by hand (someone has to look at the screen): `RESSOA_UI_EXE=<debug ressoa-ui.exe> cargo test -p ressoa
+    /// shows_a_real -- --ignored --nocapture`. Creates a test shortcut with the real AppUserModelID in the Start menu
+    /// (it opens the interface without taking focus), shows a notification, waits `RESSOA_SPIKE_SEGUNDOS` (default
+    /// 25) for a click and deletes the shortcut. Run it only while no installed Ressoa has that ID.
+    #[test]
+    #[ignore = "mostra uma notificação de verdade"]
+    fn shows_a_real_notification_for_a_test_shortcut() {
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = fs::remove_file(&self.0);
+            }
+        }
+        init_com();
+        let ui = PathBuf::from(env::var_os("RESSOA_UI_EXE").expect("RESSOA_UI_EXE"));
+        assert!(ui.is_file(), "compile o ressoa-ui antes: {}", ui.display());
+        let link = start_menu_dir().unwrap().join("Ressoa-teste-aumid.lnk");
+        let _cleanup = Cleanup(link.clone());
+        let id = Some(ressoa_win::notificacao::AUMID);
+        shortcut(&link, &ui, "--sem-foco", "Teste do AppUserModelID", id).unwrap();
+        // The shell takes a moment to index the new shortcut.
+        std::thread::sleep(Duration::from_secs(3));
+        ressoa_win::notificacao::mostrar("Ressoa", "Teste de notificação").unwrap();
+        println!("notificação enviada");
+        let wait = env::var("RESSOA_SPIKE_SEGUNDOS")
+            .ok()
+            .and_then(|v| v.parse().ok());
+        std::thread::sleep(Duration::from_secs(wait.unwrap_or(25)));
     }
 
     #[test]

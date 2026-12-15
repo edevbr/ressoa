@@ -5,6 +5,7 @@ use crate::cli::Args;
 use crate::engine::{self, EngineView};
 use crate::fader;
 use crate::meter::Ballistic;
+use crate::screens::atualizacao::{self, AtualizacaoState};
 use crate::screens::{eq::EqState, flow, presets::PresetsState, status, voice::VoiceState};
 use crate::sync::ConfigSync;
 use crate::theme;
@@ -67,6 +68,8 @@ pub struct App {
     pub known: HashMap<String, String>,
     /// Textura de 16 px do fundo pontilhado do diagrama.
     pub dots: TextureHandle,
+    /// Versão nova lida do estado gravado pelo supervisor.
+    pub atualizacao: AtualizacaoState,
 }
 
 impl App {
@@ -98,6 +101,7 @@ impl App {
             base_preset,
             known: HashMap::new(),
             dots: flow::dots_texture(&cc.egui_ctx),
+            atualizacao: AtualizacaoState::default(),
         };
         if let Some(warning) = loaded.warning {
             app.toast_error(warning);
@@ -375,6 +379,7 @@ impl App {
     fn begin_frame(&mut self) {
         self.pump_background();
         self.poll_engine();
+        self.atualizacao.reler();
         // Janela visível: medidores e nomes dos apps sempre acompanhados.
         self.audio.set_watch(Watch {
             mixer: true,
@@ -436,9 +441,18 @@ impl eframe::App for App {
             .exact_size(status::BAR_HEIGHT)
             .frame(Frame::new().fill(theme::BASE))
             .show(ui, |ui| status::show(self, ui));
+        self.topo_atualizacao(ui);
+        // Na atualização obrigatória a tela inteira é o aviso: o mixer só volta depois de atualizar.
+        let obrigatoria = self.atualizacao.obrigatoria();
         egui::CentralPanel::no_frame()
             .frame(Frame::new().fill(theme::BASE))
-            .show(ui, |ui| flow::show(self, ui));
+            .show(ui, |ui| {
+                if obrigatoria {
+                    atualizacao::tela(self, ui);
+                } else {
+                    flow::show(self, ui);
+                }
+            });
         status::toast(self, &ctx);
         self.end_frame(&ctx);
     }
@@ -450,5 +464,24 @@ impl eframe::App for App {
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         theme::BASE.to_normalized_gamma_f32()
+    }
+}
+
+impl App {
+    /// Faixa de versão nova (e a lista de novidades, quando aberta) no topo da janela.
+    fn topo_atualizacao(&mut self, ui: &mut egui::Ui) {
+        let altura = atualizacao::altura_topo(self);
+        if altura == 0.0 || self.atualizacao.obrigatoria() {
+            return;
+        }
+        egui::Panel::top("atualizacao")
+            .exact_size(altura)
+            .frame(Frame::new().fill(theme::DESK))
+            .show(ui, |ui| atualizacao::faixa(self, ui));
+        if atualizacao::notas_abertas(self) {
+            egui::Panel::top("atualizacao-notas")
+                .frame(Frame::new().fill(theme::DESK))
+                .show(ui, |ui| atualizacao::notas(self, ui));
+        }
     }
 }

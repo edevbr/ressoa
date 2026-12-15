@@ -2,6 +2,7 @@
 //! modo) e a barra de estado. Cada módulo desenha sua parte e altera o estado de `App`.
 
 pub mod apps;
+pub mod atualizacao;
 pub mod chatmix;
 pub mod devices;
 pub mod drawer;

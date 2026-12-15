@@ -60,6 +60,7 @@ pub fn run() -> i32 {
     };
     restore_if_pointed(); // a previous process tree died with the defaults pointed at the virtual endpoints
     std::thread::spawn(message_loop);
+    crate::atualizacao::iniciar(&exe);
     // SAFETY: registering a handler that only touches atomics and the status event.
     let _ = unsafe { SetConsoleCtrlHandler(Some(on_console_event), true) };
     let job = kill_on_close_job()

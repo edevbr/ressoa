@@ -1802,6 +1802,8 @@ dependencies = [
 name = "ressoa-win"
 version = "0.1.0"
 dependencies = [
+ "ressoa-config",
+ "serde_json",
  "windows",
  "windows-core",
 ]

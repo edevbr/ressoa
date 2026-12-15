@@ -13,6 +13,9 @@ SetCompressorDictSize 64
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
+!insertmacro GetParameters
+!insertmacro GetOptions
 
 Name "Ressoa"
 OutFile "${OUTFILE}"
@@ -65,6 +68,15 @@ Section "Ressoa"
   ; O motor sobe fora da pasta temporária, que o instalador apaga ao fechar.
   SetOutPath "$INSTDIR"
   Exec '"$INSTDIR\ressoa.exe"'
+  ; "/abrir" (atualização automática): no modo silencioso não existe a página final com "Abrir o Ressoa", então a
+  ; interface abre aqui. Com a janela do instalador a página final já oferece abrir, e abrir dos dois lados duplicaria.
+  ${If} ${Silent}
+    ${GetParameters} $0
+    ${GetOptions} $0 "/abrir" $0
+    ${IfNot} ${Errors}
+      Exec '"$INSTDIR\ressoa-ui.exe"'
+    ${EndIf}
+  ${EndIf}
   SetDetailsPrint textonly
   DetailPrint "Pronto."
 SectionEnd

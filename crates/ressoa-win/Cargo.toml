@@ -11,3 +11,6 @@ workspace = true
 [dependencies]
 windows.workspace = true
 windows-core.workspace = true
+# Só para o manifesto de atualização (tipos, decisão e chaves; sem rede nem Windows).
+ressoa-config.workspace = true
+serde_json.workspace = true
