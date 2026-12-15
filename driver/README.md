@@ -27,7 +27,7 @@ Sem conversão no kernel: **os dois lados precisam estar no mesmo formato** (tax
 forem diferentes, a captura recebe silêncio. Sem a captura aberta, o que toca na saída é descartado. A captura só começa
 a ler depois de 20 ms de pré-enchimento (absorve a fase entre os dois relógios), então o cabo soma de 10 a 20 ms de atraso.
 
-## Propriedade de papel (para o motor, F3)
+## Propriedade de papel (lida pelo motor)
 
 Propriedade de endpoint própria do Ressoa, gravada pelo INF em `EP\0` da interface de topologia de cada endpoint:
 
@@ -38,9 +38,10 @@ Propriedade de endpoint própria do Ressoa, gravada pelo INF em `EP\0` da interf
 | tipo         | `VT_UI4` (valor do papel: 1 Chat, 2 Jogo, 3 Microfone, 5 Mídia, 6 Aux) |
 
 Em C: `DEFINE_PROPERTYKEY(PKEY_Ressoa_Role, 0x8bb51d52, 0xcdc3, 0x49f2, 0xb5, 0xc0, 0xf0, 0x05, 0xdb, 0x62, 0x9f, 0x79, 1);`.
-Leitura no motor: `IMMDevice::OpenPropertyStore(STGM_READ)` e `GetValue(PKEY_Ressoa_Role)`. Se o Windows não repassar
-a propriedade ao repositório do endpoint (só a VM prova), a alternativa é abrir a chave da interface de topologia
-(`SetupDiOpenDeviceInterfaceRegKey`) e ler `EP\0` (valor `{8BB51D52-...},1`, REG_DWORD).
+Leitura no motor (`ressoa-win`, `devices.rs` e `role.rs`): `IMMDevice::OpenPropertyStore(STGM_READ)` e `GetValue(PKEY_Ressoa_Role)`.
+Se o repositório do endpoint não trouxer a propriedade (só a VM prova se o Windows a repassa) e o nome do endpoint terminar
+em "(Ressoa Audio)", o motor chega ao filtro de topologia do adaptador (`IDeviceTopology`, conector 0, `IPart::GetTopologyObject`),
+abre a chave da interface (`SetupDiOpenDeviceInterfaceRegKey`) e lê `EP\0` (valor `{8BB51D52-...},1`, REG_DWORD).
 
 ## Compilar e assinar (de teste)
 

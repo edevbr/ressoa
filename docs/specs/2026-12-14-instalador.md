@@ -1,5 +1,5 @@
 # Instalador do Ressoa
-**Autor:** Evandro · **Data:** 2026-12-14 · **Porte:** médio · **Status:** concluída
+**Autor:** Evandro · **Data:** 2026-12-14 · **Porte:** médio · **Status:** concluída; a troca do Sonar (CA2, CA3) foi substituída pelo driver próprio em `docs/specs/2026-12-14-driver-proprio.md`
 
 ## 1. Objetivo
 Um arquivo `Ressoa-Instalador-<versão>.exe` que um amigo baixa pelo Discord e instala com dois cliques, sem Python, sem PowerShell e sem administrador. Hoje a instalação pede o `trocar-sonar.ps1` (que exige Python 3) e o `ressoa install` na linha de comando.
