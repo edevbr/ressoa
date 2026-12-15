@@ -102,6 +102,12 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRT::GetDeviceDescription(_Out_ PDEVICE_DESC
     return STATUS_SUCCESS;
 }
 
+//
+// Interseção de uma faixa do cliente com uma faixa do pino de host: devolve, entre os formatos de dispositivo
+// do endpoint, o de melhor qualidade que cabe nas duas (mais bits, depois mais taxa). O formato sai como
+// WAVEFORMATEXTENSIBLE com a máscara de canais da tabela: a interseção padrão do PortCls não sabe a máscara de
+// um formato de mais de dois canais (7.1 = 0x63F), e o Windows não monta o formato do endpoint sem ela.
+//
 STDMETHODIMP_(NTSTATUS) CMiniportWaveRT::DataRangeIntersection(
     _In_  ULONG         PinId,
     _In_  PKSDATARANGE  ClientDataRange,
@@ -111,11 +117,12 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRT::DataRangeIntersection(
           PVOID         ResultantFormat,
     _Out_ PULONG        ResultantFormatLength)
 {
-    UNREFERENCED_PARAMETER(PinId);
-    UNREFERENCED_PARAMETER(ResultantFormat);
     PAGED_CODE();
 
-    if (!IsEqualGUIDAligned(ClientDataRange->Specifier, KSDATAFORMAT_SPECIFIER_WAVEFORMATEX))
+    if (PinId != HostPin() ||
+        !IsEqualGUIDAligned(ClientDataRange->Specifier, KSDATAFORMAT_SPECIFIER_WAVEFORMATEX) ||
+        ClientDataRange->FormatSize < sizeof(KSDATARANGE_AUDIO) ||
+        MyDataRange->FormatSize < sizeof(KSDATARANGE_AUDIO))
     {
         return STATUS_NOT_IMPLEMENTED;
     }
@@ -123,22 +130,68 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRT::DataRangeIntersection(
     // Só informa o tamanho do resultado, se for isso que o chamador quer.
     if (OutputBufferLength == 0)
     {
-        *ResultantFormatLength = sizeof(KSDATAFORMAT_WAVEFORMATEX);
+        *ResultantFormatLength = sizeof(KSDATAFORMAT_WAVEFORMATEXTENSIBLE);
         return STATUS_BUFFER_OVERFLOW;
     }
-    if (OutputBufferLength < sizeof(KSDATAFORMAT_WAVEFORMATEX))
+    if (OutputBufferLength < sizeof(KSDATAFORMAT_WAVEFORMATEXTENSIBLE))
     {
         return STATUS_BUFFER_TOO_SMALL;
     }
 
-    // Há uma faixa de dados por número de canais: só casa com a mesma.
-    if (reinterpret_cast<PKSDATARANGE_AUDIO>(MyDataRange)->MaximumChannels !=
-        reinterpret_cast<PKSDATARANGE_AUDIO>(ClientDataRange)->MaximumChannels)
+    const KSDATARANGE_AUDIO * client = reinterpret_cast<const KSDATARANGE_AUDIO *>(ClientDataRange);
+    const KSDATARANGE_AUDIO * mine = reinterpret_cast<const KSDATARANGE_AUDIO *>(MyDataRange);
+
+    // Subtipo igual ao da faixa do pino (GUID nulo no cliente é curinga). Há uma faixa por número de canais:
+    // só casa com a mesma.
+    if ((!IsEqualGUIDAligned(client->DataRange.SubFormat, GUID_NULL) &&
+         !IsEqualGUIDAligned(client->DataRange.SubFormat, mine->DataRange.SubFormat)) ||
+        client->MaximumChannels != mine->MaximumChannels)
     {
         return STATUS_NO_MATCH;
     }
 
-    return STATUS_NOT_IMPLEMENTED;  // o PortCls faz o resto da interseção
+    // Faixa comum aos dois lados.
+    const ULONG minBits = max(client->MinimumBitsPerSample, mine->MinimumBitsPerSample);
+    const ULONG maxBits = min(client->MaximumBitsPerSample, mine->MaximumBitsPerSample);
+    const ULONG minRate = max(client->MinimumSampleFrequency, mine->MinimumSampleFrequency);
+    const ULONG maxRate = min(client->MaximumSampleFrequency, mine->MaximumSampleFrequency);
+
+    const KSDATAFORMAT_WAVEFORMATEXTENSIBLE * best = NULL;
+    ULONG bestBits = 0;
+    ULONG bestRate = 0;
+    const HOST_PIN_FORMATS & host = m_pEndpoint->Host;
+
+    for (ULONG i = 0; i < host.FormatCount; i++)
+    {
+        const KSDATAFORMAT_WAVEFORMATEXTENSIBLE & fmt = host.Formats[i];
+        const ULONG bits = fmt.WaveFormatExt.Format.wBitsPerSample;
+        const ULONG rate = fmt.WaveFormatExt.Format.nSamplesPerSec;
+
+        if (!IsEqualGUIDAligned(fmt.DataFormat.SubFormat, mine->DataRange.SubFormat) ||
+            static_cast<ULONG>(fmt.WaveFormatExt.Format.nChannels) != mine->MaximumChannels ||
+            bits < minBits || bits > maxBits || rate < minRate || rate > maxRate)
+        {
+            continue;
+        }
+
+        if (best == NULL || bits > bestBits || (bits == bestBits && rate > bestRate))
+        {
+            best = &fmt;
+            bestBits = bits;
+            bestRate = rate;
+        }
+    }
+
+    if (best == NULL)
+    {
+        return STATUS_NO_MATCH;
+    }
+
+    RtlCopyMemory(ResultantFormat, best, sizeof(KSDATAFORMAT_WAVEFORMATEXTENSIBLE));
+    static_cast<PKSDATAFORMAT>(ResultantFormat)->SampleSize = best->WaveFormatExt.Format.nBlockAlign;
+    *ResultantFormatLength = sizeof(KSDATAFORMAT_WAVEFORMATEXTENSIBLE);
+
+    return STATUS_SUCCESS;
 }
 
 //
