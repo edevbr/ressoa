@@ -1,6 +1,6 @@
 //! `latency <origem> <destino>`: clicks played on render endpoint `origem`; loopbacks of `origem` and `destino`
 //! are captured together and click onsets compared by packet QPC timestamps. Measures the delay a mixer adds
-//! between a virtual endpoint and the device (Sonar's APO path, P6 baseline).
+//! between a virtual endpoint and the device (P6 baseline).
 use crate::sig::find;
 use ressoa_win::devices::Flow;
 use ressoa_win::stream::{Capture, Render};

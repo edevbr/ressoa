@@ -329,6 +329,16 @@ impl App {
         }
     }
 
+    /// "Instalar o driver do Ressoa": o Windows pede a permissão de administrador; o motor, em espera, liga
+    /// sozinho quando os dispositivos do driver aparecem.
+    pub fn install_driver(&mut self) {
+        match engine::install_driver() {
+            Ok(()) => self
+                .toast_ok("O Windows vai pedir permissão de administrador para instalar o driver."),
+            Err(message) => self.toast_error(message),
+        }
+    }
+
     fn update_meters(&mut self) -> bool {
         let now = Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32().min(0.1);

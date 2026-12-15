@@ -1,7 +1,7 @@
 //! Engine control thread (T0): preflight, graph build, config hot reload, channel mute, mic gating,
-//! Windows defaults, coexistence watch and rebuild on device failure. The audio itself runs in `rt`.
+//! Windows defaults and rebuild on device failure. The audio itself runs in `rt`.
 use crate::rt::{self, Lane, Mic, MicShared, Output, Shared, Source, ToRt, FS, MAX_FRAMES};
-use crate::{checks, defaults, guard, log, names, voice};
+use crate::{defaults, guard, log, names, voice};
 use ressoa_config::{paths, store, ChannelId, Config, FilterKind, Input, Sound, Spatial};
 use ressoa_dsp::chain::Chain;
 use ressoa_dsp::limiter::Limiter;
@@ -21,7 +21,7 @@ use std::time::{Duration, Instant, SystemTime};
 const TICK_MS: u32 = 250;
 const LOOPBACK_BUFFER_HNS: i64 = 500_000;
 const MIC_BUFFER_HNS: i64 = 200_000;
-/// Ticks without anyone recording from "Sonar - Microphone" before the physical mic is closed.
+/// Ticks without anyone recording from "Ressoa Microfone" before the physical mic is closed.
 const MIC_IDLE_TICKS: u32 = 20;
 
 fn kind(k: FilterKind) -> Kind {
@@ -136,7 +136,7 @@ fn open_lane(
     target: usize,
 ) -> Result<Option<(Lane, LaneInfo)>, String> {
     let ch = cfg.channels.get(id);
-    let found = find_virtual(Flow::Render, id.vad_role()).map_err(|e| e.to_string())?;
+    let found = find_virtual(Flow::Render, id.role()).map_err(|e| e.to_string())?;
     let Some(ep) = found.filter(|_| ch.enabled) else {
         return Ok(None);
     };
@@ -216,7 +216,7 @@ pub fn master_gain(scalar: f32, muted: bool) -> f32 {
 
 /// Why a graph ended.
 enum Exit {
-    Stop(i32),
+    Stop,
     Rebuild,
 }
 
@@ -240,6 +240,8 @@ struct Control<'w> {
     watch: Option<DefaultWatcher>,
     /// Headset and microphone (friendly names) the virtual endpoint names were last set for in this graph.
     named: Option<(String, Option<String>)>,
+    /// The driver's endpoints were found missing and that was logged (cleared when they appear).
+    no_driver: bool,
 }
 
 fn mtime() -> Option<SystemTime> {
@@ -296,7 +298,7 @@ fn open_mic(cfg: &Config) -> Result<Option<Mic>, String> {
     Ok(Some(Mic::new(cap, r, chain)))
 }
 
-/// Someone records from "Sonar - Microphone" (capture id looked up once per graph).
+/// Someone records from "Ressoa Microfone" (capture id looked up once per graph).
 fn recording_from_virtual_mic(capture_id: Option<&str>) -> bool {
     capture_id.is_some_and(|id| sessions::active_sessions(id).unwrap_or(0) > 0)
 }
@@ -314,6 +316,7 @@ impl<'w> Control<'w> {
             mic_hold: 0,
             watch: watcher(),
             named: None,
+            no_driver: false,
         };
         c.load();
         c
@@ -383,18 +386,6 @@ impl<'w> Control<'w> {
         if let Some(Ok((v, m))) = g.master.as_ref().map(Volume::get) {
             let _ = tx.push(ToRt::Master(master_gain(v, m)));
         }
-    }
-
-    /// Exit code when Sonar or its stream redirection came back while running (checked every 10 s: the
-    /// APO check walks every store in the registry and the Sonar check lists every process).
-    fn coexistence(&self) -> Option<i32> {
-        if self.tick.is_multiple_of(40) && checks::apo_redirecting() {
-            return Some(6);
-        }
-        if self.tick % 40 == 20 && checks::sonar_running() {
-            return Some(3);
-        }
-        None
     }
 
     /// The preferred output came back (or appeared): rebuild to move to it. Checked every 5 s.
@@ -494,7 +485,7 @@ struct GraphInfo {
     /// The output is open in exclusive mode: Windows must not keep it as a default device.
     output_exclusive: bool,
     master: Option<Volume>,
-    /// "Sonar - Microphone" capture endpoint, whose sessions gate the mic relay.
+    /// "Ressoa Microfone" capture endpoint, whose sessions gate the mic relay.
     mic_capture: Option<String>,
 }
 
@@ -608,7 +599,7 @@ impl<'w> Control<'w> {
         'w: 'e,
     {
         if self.w.wait_stop(TICK_MS) {
-            return Some(Exit::Stop(0));
+            return Some(Exit::Stop);
         }
         self.tick = self.tick.wrapping_add(1);
         while run.retired.pop().is_ok() {}
@@ -618,9 +609,6 @@ impl<'w> Control<'w> {
                 sh.failed.load(Ordering::Acquire) as u32
             ));
             return Some(Exit::Rebuild);
-        }
-        if let Some(code) = self.coexistence() {
-            return Some(Exit::Stop(code));
         }
         self.after_start(sh);
         if self.config_changed() && !self.apply_config(run) {
@@ -698,24 +686,19 @@ fn stop_mic(m: Option<MicRun<'_>>) {
     }
 }
 
-/// Sonar hides its virtual endpoints when it exits cleanly. Show the ones `cfg` uses and hide Media and Aux
-/// while their channels are off, like Sonar (called at start and before every graph build, so toggling a
-/// channel in the UI takes effect without a restart).
+/// Show the virtual endpoints `cfg` uses and hide Media and Aux while their channels are off (called at start and
+/// before every graph build, so toggling a channel in the UI takes effect without a restart).
 fn sync_virtual_endpoints(cfg: &Config) {
     let (on, off): (Vec<ChannelId>, Vec<ChannelId>) = ChannelId::ALL
         .into_iter()
         .partition(|id| cfg.channels.get(*id).enabled);
-    let mut show: Vec<u32> = on.iter().map(|id| id.vad_role()).collect();
-    show.extend([
-        ChannelId::Chat.vad_role(),
-        ChannelId::Game.vad_role(),
-        ROLE_MIC,
-    ]);
+    let mut show: Vec<u32> = on.iter().map(|id| id.role()).collect();
+    show.extend([ChannelId::Chat.role(), ChannelId::Game.role(), ROLE_MIC]);
     // Game and Chat stay visible even when off: apps keep them as their device.
     let hide: Vec<u32> = off
         .iter()
         .filter(|id| matches!(id, ChannelId::Media | ChannelId::Aux))
-        .map(|id| id.vad_role())
+        .map(|id| id.role())
         .collect();
     for (roles, visible) in [(show, true), (hide, false)] {
         match ressoa_win::policy::set_virtual_visible(&roles, visible) {
@@ -731,36 +714,51 @@ fn sync_virtual_endpoints(cfg: &Config) {
 
 /// Exit code when the engine must not start.
 fn preflight() -> Option<i32> {
-    if ressoa_win::security::is_elevated().unwrap_or(false) {
-        return Some(4);
-    }
-    if checks::sonar_running() {
-        return Some(3);
-    }
-    sync_virtual_endpoints(&store::load(&paths::config_file()).config);
-    if !matches!(
-        find_virtual(Flow::Render, ChannelId::Game.vad_role()),
-        Ok(Some(_))
-    ) {
-        return Some(5);
-    }
-    checks::apo_redirecting().then_some(6)
+    ressoa_win::security::is_elevated()
+        .unwrap_or(false)
+        .then_some(4)
 }
 
-fn control(w: &StatusWriter) -> i32 {
+/// What the status and the log say while the driver has no endpoints (the UI offers to install it).
+const NO_DRIVER: &str = "driver do Ressoa não encontrado";
+
+/// The driver's endpoints are there: the Game one is in every setup.
+fn driver_ready() -> bool {
+    matches!(
+        find_virtual(Flow::Render, ChannelId::Game.role()),
+        Ok(Some(_))
+    )
+}
+
+/// The graph for the current config, or why there is none. Without the driver's endpoints the engine stays
+/// degraded, with the flag the UI turns into an install button and one log line, until they appear.
+fn build_graph(c: &mut Control<'_>) -> Result<Graph, String> {
+    let ready = driver_ready();
+    c.w.set_flag(flags::DRIVER_MISSING, !ready);
+    if ready {
+        c.no_driver = false;
+        return Graph::build(&c.cfg).inspect_err(|e| log::warn(e));
+    }
+    if !std::mem::replace(&mut c.no_driver, true) {
+        log::warn(NO_DRIVER);
+    }
+    Err(NO_DRIVER.to_string())
+}
+
+fn control(w: &StatusWriter) {
     let mut c = Control::new(w);
     let mut backoff = 0usize;
     loop {
         w.set_state(State::Starting);
         c.named = None;
         sync_virtual_endpoints(&c.cfg);
-        match Graph::build(&c.cfg) {
+        match build_graph(&mut c) {
             Ok(g) => {
                 w.set_output_name(&g.output_name);
                 w.set_message("");
                 let ran = Instant::now();
                 match c.run_graph(g) {
-                    Exit::Stop(code) => return finish(&c, code),
+                    Exit::Stop => return finish(&c),
                     Exit::Rebuild => w.set_state(State::Reconfiguring),
                 }
                 // A graph that fails right after it opens must not rebuild in a tight loop.
@@ -769,7 +767,6 @@ fn control(w: &StatusWriter) -> i32 {
                 }
             }
             Err(e) => {
-                log::warn(&e);
                 w.set_state(State::Degraded);
                 w.set_message(&e);
             }
@@ -777,24 +774,22 @@ fn control(w: &StatusWriter) -> i32 {
         let wait = [100u32, 1000, 2000, 5000][backoff.min(3)];
         backoff += 1;
         if w.wait_stop(wait) {
-            return finish(&c, 0);
+            return finish(&c);
         }
         c.load();
     }
 }
 
-fn finish(c: &Control, code: i32) -> i32 {
+fn finish(c: &Control) {
     c.w.set_state(State::Stopping);
     if c.pointed || defaults::marker_present() {
         if let Err(e) = defaults::restore() {
             log::warn(&format!("restaurar padrões: {e}"));
         }
     }
-    code
 }
 
-/// `ressoa engine`: exit codes 0 ok, 3 Sonar running, 4 elevated, 5 driver missing, 6 APO redirecting,
-/// 7 already running, 1 failure.
+/// `ressoa engine`: exit codes 0 ok, 4 elevated, 7 already running, 1 failure.
 pub fn run() -> i32 {
     if ressoa_win::com::init_mta().is_err() {
         return 1;
@@ -803,7 +798,10 @@ pub fn run() -> i32 {
         return code;
     }
     match StatusWriter::create() {
-        Ok(Created::Ok(w)) => control(&w),
+        Ok(Created::Ok(w)) => {
+            control(&w);
+            0
+        }
         Ok(Created::AlreadyRunning) => 7,
         Err(e) => {
             log::warn(&format!("status: {e}"));

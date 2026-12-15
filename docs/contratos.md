@@ -55,7 +55,7 @@ chrome = "media"                                  # nome do programa sem .exe (o
 
 [channels.game]                                   # também chat, media, aux
 enabled = true
-role = 2                                          # PKEY_SS_VAD_ROLE: chat 1, game 2, media 5, aux 6
+role = 2                                          # PKEY_Ressoa_Role: chat 1, game 2, media 5, aux 6
 preset = "Escape from Tarkov: Arena"              # nome do preset aplicado (informativo; "" = personalizado)
 [channels.game.sound]
 gain_db = 0.0                                     # 0..12

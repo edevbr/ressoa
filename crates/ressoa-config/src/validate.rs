@@ -152,10 +152,10 @@ fn check_role(errs: &mut Vec<String>, path: &str, id: ChannelId, role: u32) {
         errs.push(format!(
             "{path}.role: {role} inválido, esperado 1, 2, 5 ou 6"
         ));
-    } else if role != id.vad_role() {
+    } else if role != id.role() {
         errs.push(format!(
             "{path}.role: {role} não corresponde ao canal (esperado {})",
-            id.vad_role()
+            id.role()
         ));
     }
 }

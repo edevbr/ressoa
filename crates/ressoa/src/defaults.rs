@@ -1,4 +1,4 @@
-//! Windows default endpoints: point them at the Sonar virtual endpoints and restore the user's physical
+//! Windows default endpoints: point them at the Ressoa virtual endpoints and restore the user's physical
 //! defaults (state kept in `%LOCALAPPDATA%\Ressoa\state.toml`, together with the original names of the virtual
 //! endpoints, see `names`). Owner: supervisor/CLI task.
 //!
@@ -77,7 +77,7 @@ pub fn routing(cfg: &Config) -> [bool; 3] {
 
 /// Save the current physical defaults (never a virtual endpoint) and point the defaults at the virtual
 /// endpoints of the channels that are on: Game for console and multimedia render, Chat for communications render,
-/// "Sonar - Microphone" capture for both capture roles. A slot whose channel is off goes back to its saved
+/// "Ressoa Microfone" capture for both capture roles. A slot whose channel is off goes back to its saved
 /// physical device. Idempotent. Writes the `running` marker.
 pub fn point_to_virtual(cfg: &Config) -> Result<(), String> {
     let _ = com::init_mta();
@@ -162,20 +162,20 @@ fn virtual_id(on: bool, flow: Flow, role: u32, label: &str) -> Result<Option<Str
     }
     let found = devices::find_virtual(flow, role).map_err(err)?;
     found.map(|e| Some(e.id)).ok_or_else(|| {
-        format!("endpoint virtual \"{label}\" não encontrado (driver da SteelSeries ausente?)")
+        format!("endpoint virtual \"{label}\" não encontrado (driver do Ressoa ausente?)")
     })
 }
 
 /// Virtual endpoint per slot for the channels that are on, in `SLOTS` order.
 pub fn virtual_targets(cfg: &Config) -> Result<Wanted, String> {
     let [game, chat, mic] = routing(cfg);
-    let game = virtual_id(game, Flow::Render, ChannelId::Game.vad_role(), "Game")?;
-    let chat = virtual_id(chat, Flow::Render, ChannelId::Chat.vad_role(), "Chat")?;
+    let game = virtual_id(game, Flow::Render, ChannelId::Game.role(), "Game")?;
+    let chat = virtual_id(chat, Flow::Render, ChannelId::Chat.role(), "Chat")?;
     let mic = virtual_id(mic, Flow::Capture, devices::ROLE_MIC, "Microphone")?;
     Ok([game.clone(), game, chat, mic.clone(), mic])
 }
 
-/// Ids of the active SteelSeries virtual endpoints and of the active physical ones, both flows.
+/// Ids of the active Ressoa virtual endpoints and of the active physical ones, both flows.
 fn endpoint_ids() -> Result<(HashSet<String>, HashSet<String>), String> {
     let (mut virtuals, mut physical) = (HashSet::new(), HashSet::new());
     for flow in [Flow::Render, Flow::Capture] {
@@ -382,7 +382,7 @@ mod tests {
                 "{0.0.1.00000000}.{c}",
             ],
             &[
-                ("{0.0.0.00000000}.{game}", "SteelSeries Sonar - Gaming"),
+                ("{0.0.0.00000000}.{game}", "Ressoa Jogo"),
                 ("{0.0.1.00000000}.{mic}", "Mic \"raro\" \\ com aspas"),
             ],
         );

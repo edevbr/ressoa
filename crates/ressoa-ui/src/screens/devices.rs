@@ -329,7 +329,7 @@ mod tests {
             id: "a".into(),
             name: "Fone A".into(),
             flow: ressoa_win::Flow::Render,
-            vad_role: None,
+            role: None,
         }];
         let mut known = HashMap::new();
         known.insert("b".to_owned(), "Fone B".to_owned());

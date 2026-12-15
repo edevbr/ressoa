@@ -1,11 +1,12 @@
 //! `install`, `uninstall` and the internal `finish-uninstall`. Owner: supervisor/CLI task.
-//! Per-user only: files in `%LOCALAPPDATA%\Programs\Ressoa`, the `HKCU` Run value, Start menu shortcuts and the
-//! entry of Windows' installed apps. `install` also switches the Sonar off and `uninstall` gives it back (`sonar`).
-//! No scheduled task and no admin rights.
+//! Per-user files in `%LOCALAPPDATA%\Programs\Ressoa`, the `HKCU` Run value, Start menu shortcuts and the entry of
+//! Windows' installed apps. The audio driver (`driver`) is the one step that needs administrator rights: `install`
+//! adds it when the PC has no Ressoa endpoints and `uninstall` removes it, each with one UAC prompt.
+//! No scheduled task.
 
 use crate::cli::{self, io_text};
 use crate::reg::{self, Key};
-use crate::{defaults, log, proc, sonar};
+use crate::{defaults, driver, log, proc};
 use ressoa_config::paths;
 use ressoa_config::presets::LIBRARY_FILE;
 use std::os::windows::process::CommandExt;
@@ -28,7 +29,6 @@ const UI_EXE: &str = "ressoa-ui.exe";
 const RESTORE_LINK: &str = "Restaurar som.lnk";
 const APP_LINK: &str = "Ressoa.lnk";
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Ressoa";
-const NO_DRIVER: &str = "O Ressoa precisa do driver de áudio do SteelSeries Sonar. Instale o SteelSeries GG (steelseries.com/gg), abra o Sonar uma vez e rode o instalador de novo.";
 /// The interface gets this long to close on its own before it is ended.
 const UI_GRACE: Duration = Duration::from_secs(4);
 /// The engine and its supervisor get this long to exit after the stop signal.
@@ -47,9 +47,10 @@ pub fn dispatch(cmd: &str, args: &[&str]) -> Option<Result<(), String>> {
     })
 }
 
-/// Checks the Sonar driver, stops what runs from an earlier install and switches the Sonar off (nothing is copied
-/// before this succeeds), then copies the exe, `ressoa-ui.exe` (when it sits next to it) and `assets` into the
-/// install directory and registers the autostart value, the Start menu shortcuts and the installed apps entry.
+/// Installs the driver when the PC does not have it and stops what runs from an earlier install (nothing is copied
+/// before this succeeds), then copies the exe, `ressoa-ui.exe` (when it sits next to it), `assets` and the driver
+/// package into the install directory and registers the autostart value, the Start menu shortcuts and the
+/// installed apps entry.
 fn install() -> Result<(), String> {
     prepare()?;
     let exe = env::current_exe()
@@ -87,17 +88,14 @@ fn register(dir: &Path) -> Result<(), String> {
 }
 
 fn prepare() -> Result<(), String> {
-    if !sonar::driver_present() {
-        return Err(NO_DRIVER.to_string());
-    }
-    stop_running()?;
-    sonar::switch()
+    driver::ensure()?;
+    stop_running()
 }
 
 /// Stops what runs from an earlier install, so the copy finds no locked file: the interface (asked to close, ended
 /// after `UI_GRACE`) and the engine with its supervisor.
 fn stop_running() -> Result<(), String> {
-    proc::close_windows(&proc::pids(UI_EXE), None);
+    proc::close_windows(&proc::pids(UI_EXE));
     if !proc::wait_gone(UI_EXE, UI_GRACE) {
         proc::pids(UI_EXE).into_iter().for_each(proc::terminate);
     }
@@ -112,7 +110,7 @@ fn stop_running() -> Result<(), String> {
     }
 }
 
-/// Stops the engine and the interface, restores the Windows defaults and the Sonar, removes the autostart value, the
+/// Stops the engine and the interface, restores the Windows defaults, removes the driver, the autostart value, the
 /// shortcuts and the installed apps entry, then hands the deletion of the install directory to a copy of this exe in
 /// `%TEMP%` (a running exe cannot delete itself).
 fn uninstall() -> Result<(), String> {
@@ -144,14 +142,14 @@ fn uninstall() -> Result<(), String> {
     Ok(())
 }
 
-/// Gives back what the install changed outside its directory: the Windows defaults and the Sonar. A failure is
-/// shown, not fatal: the rest of the uninstall must still run.
+/// Gives back what the install changed outside its directory: the Windows defaults (and the original names of the
+/// endpoints), then the driver. A failure is shown, not fatal: the rest of the uninstall must still run.
 fn restore_system() {
     if let Err(e) = defaults::restore() {
         warn(&e);
     }
-    if let Err(e) = sonar::restore() {
-        warn(&format!("falha ao devolver o Sonar: {e}"));
+    if let Err(e) = driver::uninstall() {
+        warn(&format!("falha ao remover o driver do Ressoa: {e}"));
     }
 }
 
@@ -224,6 +222,10 @@ fn copy_payload(exe: &Path, src: &Path, dir: &Path) -> io::Result<()> {
     let assets = paths::assets_dir();
     if assets.join(LIBRARY_FILE).is_file() {
         copy_tree(&assets, &dir.join("assets"))?;
+    }
+    let package = src.join(driver::PACKAGE_DIR);
+    if package.is_dir() {
+        copy_tree(&package, &dir.join(driver::PACKAGE_DIR))?;
     }
     Ok(())
 }
@@ -376,16 +378,19 @@ mod tests {
         fs::write(root.join("assets").join("x.toml"), vec![0u8; 2500]).unwrap();
         let key_path = format!(r"Software\RessoaTest-install-{}", std::process::id());
         write_uninstall_entry(&key_path, &root).unwrap();
-        let key = Key::open_read(HKEY_CURRENT_USER, &key_path).unwrap();
-        assert_eq!(key.dword("NoModify"), Some(1));
-        assert_eq!(key.dword("NoRepair"), Some(1));
-        assert_eq!(key.dword("EstimatedSize"), Some(5));
-        let out = Command::new("reg")
-            .args(["query", &format!(r"HKCU\{key_path}")])
-            .creation_flags(CREATE_NO_WINDOW.0)
-            .output()
-            .unwrap();
+        let query = || {
+            Command::new("reg")
+                .args(["query", &format!(r"HKCU\{key_path}")])
+                .creation_flags(CREATE_NO_WINDOW.0)
+                .output()
+                .unwrap()
+        };
+        let out = query();
+        assert!(out.status.success());
         let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains("NoModify    REG_DWORD    0x1"));
+        assert!(text.contains("NoRepair    REG_DWORD    0x1"));
+        assert!(text.contains("EstimatedSize    REG_DWORD    0x5"));
         assert!(text.contains(&format!("\"{}\" uninstall", root.join(EXE).display())));
         assert!(text.contains(&format!("InstallLocation    REG_SZ    {}", root.display())));
         assert!(text.contains("DisplayName    REG_SZ    Ressoa"));
@@ -394,9 +399,8 @@ mod tests {
             "DisplayIcon    REG_SZ    {}",
             root.join(EXE).display()
         )));
-        drop(key);
         reg::delete_tree(HKEY_CURRENT_USER, &key_path);
-        assert!(Key::open_read(HKEY_CURRENT_USER, &key_path).is_none());
+        assert!(!query().status.success());
         let _ = fs::remove_dir_all(&root);
     }
 }

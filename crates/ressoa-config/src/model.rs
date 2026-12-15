@@ -59,8 +59,8 @@ impl ChannelId {
         ChannelId::Aux,
     ];
 
-    /// Value of `PKEY_SS_VAD_ROLE` on the SteelSeries virtual endpoint for this channel.
-    pub fn vad_role(self) -> u32 {
+    /// Value of the role property (`PKEY_Ressoa_Role`) of the virtual endpoint for this channel.
+    pub fn role(self) -> u32 {
         match self {
             ChannelId::Chat => 1,
             ChannelId::Game => 2,
@@ -245,7 +245,7 @@ impl Default for Config {
     fn default() -> Self {
         let ch = |id: ChannelId, enabled: bool| Channel {
             enabled,
-            role: id.vad_role(),
+            role: id.role(),
             preset: String::new(),
             boost: 1.0,
             sound: Sound::flat(),

@@ -33,6 +33,8 @@ pub mod flags {
     pub const OUTPUT_EXCLUSIVE: u32 = 1;
     pub const MIC_ACTIVE: u32 = 2;
     pub const MIC_EXCLUSIVE: u32 = 4;
+    /// The Ressoa driver has no endpoints: the engine is degraded until the driver is installed.
+    pub const DRIVER_MISSING: u32 = 8;
 }
 
 /// Shared layout. Counters only grow; text fields are UTF-16, NUL-terminated, stored as atomics so the

@@ -115,6 +115,18 @@ fn left(app: &mut App, ui: &mut Ui) {
     if let Some(view) = app.engine.as_ref().filter(|v| !v.message.is_empty()) {
         ui.label(status_text(&view.message, WARN));
     }
+    let driver_missing = app.engine.as_ref().is_some_and(EngineView::driver_missing);
+    if driver_missing
+        && widgets::button_small(
+            ui,
+            Tone::Primary,
+            Some(ph::DOWNLOAD_SIMPLE),
+            "Instalar o driver do Ressoa",
+        )
+        .clicked()
+    {
+        app.install_driver();
+    }
 }
 
 /// Fone em uso: o que o motor informa; com o motor parado, o primeiro ativo da lista.

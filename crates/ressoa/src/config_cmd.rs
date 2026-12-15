@@ -435,7 +435,7 @@ mod tests {
             id: id.to_string(),
             name: name.to_string(),
             flow: Flow::Render,
-            vad_role: None,
+            role: None,
         }
     }
 

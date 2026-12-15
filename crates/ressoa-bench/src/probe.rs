@@ -11,8 +11,8 @@ fn describe(e: &Endpoint) {
         e.name,
         e.id
     );
-    if let Some(r) = e.vad_role {
-        println!("  vad_role={r}");
+    if let Some(r) = e.role {
+        println!("  role={r}");
     }
     match stream::mix_format(&e.id) {
         Ok(f) => println!(
@@ -99,7 +99,7 @@ pub fn run() -> i32 {
     println!("\n== Loopback dos endpoints virtuais de render");
     for e in all
         .iter()
-        .filter(|e| e.flow == Flow::Render && e.is_virtual() && e.vad_role != Some(3))
+        .filter(|e| e.flow == Flow::Render && e.is_virtual() && e.role != Some(3))
     {
         println!("{}:", e.name);
         println!("  sem keepalive: {}", loopback_stats(&e.id, 2.0));

@@ -2,7 +2,7 @@
 //! e a divisão do valor entre volume do endpoint do Windows (até 100%) e reforço do Ressoa (acima de 100%).
 //!
 //! Escala de reforço (canais e microfone, 0% a 400%): até a unidade (75% do curso) o valor é linear, de 0 a 100%,
-//! como o Windows e o Sonar; acima, cresce de forma exponencial: 100%, 200% no meio da zona de reforço, 400% no topo.
+//! como o Windows; acima, cresce de forma exponencial: 100%, 200% no meio da zona de reforço, 400% no topo.
 //! Escala unitária (Fone, 0% a 100%): linear em todo o curso.
 
 /// Fração do curso em que o valor chega a 100% na escala de reforço.

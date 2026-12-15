@@ -178,7 +178,7 @@ fn edge_values_survive_a_save_load_cycle() {
         gain_db: -12.0,
         q: 10.0,
     };
-    c.channels.media.role = ChannelId::Media.vad_role();
+    c.channels.media.role = ChannelId::Media.role();
     let dir = TempDir::new("edges");
     let path = dir.join("config.toml");
     save(&path, &c).expect("save");

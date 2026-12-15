@@ -15,7 +15,7 @@ const RIGHT: f32 = 16.0;
 const TOP: f32 = 12.0;
 const BOTTOM: f32 = 28.0;
 const HANDLE_RADIUS: f32 = 9.0;
-/// Largura em pixels do arco de Q: 150 px em Q 0,5 e 30 px em Q 10, linear (igual ao Sonar).
+/// Largura em pixels do arco de Q: 150 px em Q 0,5 e 30 px em Q 10, linear.
 const Q_WIDTH_WIDE: f32 = 150.0;
 const Q_WIDTH_NARROW: f32 = 30.0;
 
@@ -287,7 +287,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn q_width_matches_sonar_endpoints() {
+    fn q_width_matches_the_endpoints() {
         assert!((q_to_width(0.5) - 150.0).abs() < 1e-4);
         assert!((q_to_width(10.0) - 30.0).abs() < 1e-4);
         assert!(q_to_width(1.0) > q_to_width(2.0));

@@ -1,10 +1,10 @@
 //! ressoa.exe: supervisor (no arguments), audio engine (`engine`) and command line. Owner: supervisor/CLI task.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
-mod checks;
 mod cli;
 mod config_cmd;
 mod defaults;
+mod driver;
 mod engine;
 mod fifo;
 mod ghub_import;
@@ -15,7 +15,6 @@ mod names;
 mod proc;
 mod reg;
 mod rt;
-mod sonar;
 mod supervisor;
 mod voice;
 

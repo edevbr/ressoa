@@ -1,5 +1,5 @@
 //! Default audio endpoints, endpoint visibility and endpoint names through the undocumented `IPolicyConfig`
-//! (stable since Windows 7; same interface the SteelSeries Sonar backend uses). Only `SetDefaultEndpoint`,
+//! (stable since Windows 7; EarTrumpet uses it too). Only `SetDefaultEndpoint`,
 //! `SetEndpointVisibility` and `SetPropertyValue` (the endpoint description) are called; read-back goes through
 //! the documented `IMMDeviceEnumerator`.
 use crate::devices::{default_id, Flow, Role};
@@ -52,9 +52,8 @@ fn policy() -> crate::Result<IPolicyConfig> {
     unsafe { CoCreateInstance(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL) }
 }
 
-/// Show (`visible`) the disabled, or hide the active, SteelSeries virtual endpoints whose role is in `roles`
-/// (render and capture). Returns how many changed. Sonar hides them all on a clean exit and hides the
-/// Media and Aux endpoints while those channels are off.
+/// Show (`visible`) the disabled, or hide the active, Ressoa virtual endpoints whose role is in `roles`
+/// (render and capture). Returns how many changed.
 pub fn set_virtual_visible(roles: &[u32], visible: bool) -> crate::Result<usize> {
     let list = if visible {
         crate::devices::list_disabled
@@ -67,7 +66,7 @@ pub fn set_virtual_visible(roles: &[u32], visible: bool) -> crate::Result<usize>
     let mut n = 0;
     for ep in eps
         .iter()
-        .filter(|e| e.vad_role.is_some_and(|r| roles.contains(&r)))
+        .filter(|e| e.role.is_some_and(|r| roles.contains(&r)))
     {
         let wid = HSTRING::from(ep.id.as_str());
         // SAFETY: same interface as below; `SetEndpointVisibility` follows `SetDefaultEndpoint` in the vtable.
@@ -82,8 +81,8 @@ pub fn set_virtual_visible(roles: &[u32], visible: bool) -> crate::Result<usize>
 
 /// Make `id` the default endpoint for `role`, then read it back.
 pub fn set_default(id: &str, flow: Flow, role: Role) -> crate::Result<()> {
-    // SAFETY: undocumented but stable COM interface; vtable layout matches Windows 7..11 (Sonar and
-    // EarTrumpet use the same). Only `set_default_endpoint` and `set_endpoint_visibility` are invoked.
+    // SAFETY: undocumented but stable COM interface; vtable layout matches Windows 7..11 (EarTrumpet uses
+    // the same). Only `set_default_endpoint` and `set_endpoint_visibility` are invoked.
     unsafe {
         let pc = policy()?;
         let wid = HSTRING::from(id);

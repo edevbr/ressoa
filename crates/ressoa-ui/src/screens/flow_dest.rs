@@ -621,7 +621,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             flow: ressoa_win::Flow::Render,
-            vad_role: None,
+            role: None,
         }
     }
 

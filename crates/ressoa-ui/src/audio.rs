@@ -601,8 +601,8 @@ impl Worker {
         for slot in Slot::ALL {
             let found = match slot {
                 Slot::Master => pick(&physical_out, &self.output_priority),
-                Slot::Mic => capture.iter().find(|e| e.vad_role == Some(ROLE_MIC)),
-                other => render.iter().find(|e| e.vad_role == Some(role_of(other))),
+                Slot::Mic => capture.iter().find(|e| e.role == Some(ROLE_MIC)),
+                other => render.iter().find(|e| e.role == Some(role_of(other))),
             };
             self.bind(slot, found.cloned());
         }
@@ -665,10 +665,10 @@ fn misplaced<'a>(
 
 fn role_of(slot: Slot) -> u32 {
     match slot {
-        Slot::Game => ChannelId::Game.vad_role(),
-        Slot::Chat => ChannelId::Chat.vad_role(),
-        Slot::Media => ChannelId::Media.vad_role(),
-        Slot::Aux => ChannelId::Aux.vad_role(),
+        Slot::Game => ChannelId::Game.role(),
+        Slot::Chat => ChannelId::Chat.role(),
+        Slot::Media => ChannelId::Media.role(),
+        Slot::Aux => ChannelId::Aux.role(),
         Slot::Mic => ROLE_MIC,
         Slot::Master => 0,
     }
@@ -683,7 +683,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             flow: Flow::Render,
-            vad_role: None,
+            role: None,
         }
     }
 

@@ -1,7 +1,7 @@
 //! Command line (`ressoa <comando>`): dispatch, console attachment and the engine control commands.
 //! Owner: supervisor/CLI task. Configuration commands are in `config_cmd`, install/uninstall in `install`.
 
-use crate::{checks, config_cmd, defaults, install, log};
+use crate::{config_cmd, defaults, driver, install, log};
 use ressoa_win::status::{self, State, StatusReader};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -37,8 +37,10 @@ Comandos:
   import <configs.json>       importa os presets do Sonar
   restore-defaults            devolve os padrões de áudio do Windows aos dispositivos físicos
   stop                        para o motor
-  install                     instala para o usuário atual (sem administrador)
-  uninstall                   desinstala";
+  install                     instala para o usuário atual (o driver pede administrador uma vez)
+  uninstall                   desinstala o Ressoa e o driver
+  driver install              instala o driver de áudio do Ressoa (pede administrador)
+  driver uninstall            remove o driver de áudio do Ressoa (pede administrador)";
 
 /// The exe is a windows-subsystem program: connect it to the console of the shell that started it, if any.
 /// Redirected standard handles are left alone.
@@ -75,7 +77,9 @@ pub fn run(args: &[String]) -> i32 {
         ("status", []) => Some(status_command()),
         ("stop", []) => Some(stop_engine()),
         ("restore-defaults", []) => Some(restore_defaults()),
-        (cmd, rest) => config_cmd::dispatch(cmd, rest).or_else(|| install::dispatch(cmd, rest)),
+        (cmd, rest) => config_cmd::dispatch(cmd, rest)
+            .or_else(|| install::dispatch(cmd, rest))
+            .or_else(|| driver::dispatch(cmd, rest)),
     };
     match result {
         Some(Ok(())) => 0,
@@ -150,14 +154,7 @@ fn engine_alive() -> bool {
 fn status_command() -> Result<(), String> {
     match live_engine() {
         Some(reader) => print!("{}", describe(&reader)),
-        None => {
-            println!("parado");
-            println!("Sonar em execução: {}", yes_no(checks::sonar_running()));
-            println!(
-                "APO da SteelSeries redirecionando: {}",
-                yes_no(checks::apo_redirecting())
-            );
-        }
+        None => println!("parado"),
     }
     Ok(())
 }
@@ -202,14 +199,6 @@ fn describe(reader: &StatusReader) -> String {
         out.push_str(&format!("Mensagem: {message}\n"));
     }
     out
-}
-
-fn yes_no(v: bool) -> &'static str {
-    if v {
-        "sim"
-    } else {
-        "não"
-    }
 }
 
 fn state_name(raw: u32) -> &'static str {

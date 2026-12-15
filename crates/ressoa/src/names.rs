@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 const BRAND: &str = "Ressoa";
 
-/// The name an endpoint (SteelSeries role on a flow) must have.
+/// The name an endpoint (Ressoa role on a flow) must have.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Named {
     pub flow: Flow,
@@ -55,7 +55,7 @@ pub fn virtual_names(fone: &str, mic: Option<&str>) -> Vec<Named> {
             ChannelId::Game => BRAND.to_string(),
             _ => format!("{BRAND} {}", id.label()),
         };
-        (Flow::Render, id.vad_role(), brand, fone)
+        (Flow::Render, id.role(), brand, fone)
     });
     let mic = mic.map(|m| (Flow::Capture, ROLE_MIC, BRAND.to_string(), short_name(m)));
     channels
@@ -76,15 +76,15 @@ fn is_ours(desc: &str) -> bool {
         .is_some_and(|rest| rest.starts_with([':', ' ']))
 }
 
-/// The SteelSeries driver's own name for a role: the original of an endpoint that is already renamed when the
-/// state with its real original is gone.
+/// The driver's own name for a role (the names in its INF): the original of an endpoint that is already renamed
+/// when the state with its real original is gone.
 fn driver_name(role: u32) -> &'static str {
     match role {
-        1 => "SteelSeries Sonar - Chat",
-        2 => "SteelSeries Sonar - Gaming",
-        3 => "SteelSeries Sonar - Microphone",
-        5 => "SteelSeries Sonar - Media",
-        _ => "SteelSeries Sonar - Aux",
+        1 => "Ressoa Chat",
+        2 => "Ressoa Jogo",
+        3 => "Ressoa Microfone",
+        5 => "Ressoa Mídia",
+        _ => "Ressoa Aux",
     }
 }
 
@@ -122,7 +122,7 @@ fn read_current() -> Result<Vec<Current>, String> {
     let mut out = Vec::new();
     for flow in [Flow::Render, Flow::Capture] {
         for e in devices::list(flow).map_err(err)? {
-            if let Some(role) = e.vad_role {
+            if let Some(role) = e.role {
                 let desc = devices::device_desc(&e.id).map_err(err)?;
                 out.push(Current {
                     id: e.id,
@@ -184,6 +184,7 @@ mod tests {
     const CHAT: &str = "{0.0.0.00000000}.{chat}";
     const MEDIA: &str = "{0.0.0.00000000}.{media}";
     const MIC: &str = "{0.0.1.00000000}.{mic}";
+    const MIC_IN: &str = "{0.0.0.00000000}.{mic-in}";
     const FONE: &str = "Speakers (PRO X 2 LIGHTSPEED)";
     const MIC_NAME: &str = "Microphone (PRO X 2 LIGHTSPEED)";
 
@@ -258,15 +259,15 @@ mod tests {
     /// The system as the driver installed it.
     fn system() -> Vec<Current> {
         vec![
-            current(GAME, Flow::Render, 2, "SteelSeries Sonar - Gaming"),
-            current(CHAT, Flow::Render, 1, "SteelSeries Sonar - Chat"),
-            current(MEDIA, Flow::Render, 5, "SteelSeries Sonar - Media"),
-            current(MIC, Flow::Capture, 3, "SteelSeries Sonar - Microphone"),
+            current(GAME, Flow::Render, 2, "Ressoa Jogo"),
+            current(CHAT, Flow::Render, 1, "Ressoa Chat"),
+            current(MEDIA, Flow::Render, 5, "Ressoa Mídia"),
+            current(MIC, Flow::Capture, 3, "Ressoa Microfone"),
             current(
-                "{0.0.0.00000000}.{stream}",
+                MIC_IN,
                 Flow::Render,
-                4,
-                "SteelSeries Sonar - Stream",
+                3,
+                "Ressoa Microfone (entrada do motor)",
             ),
         ]
     }
@@ -321,17 +322,14 @@ mod tests {
         assert_eq!(
             first.remember.len(),
             4,
-            "Stream is not named, so it is not remembered"
+            "the engine's microphone input is not named, so it is not remembered"
         );
-        assert_eq!(sys.state[GAME], "SteelSeries Sonar - Gaming");
-        assert_eq!(sys.state[MIC], "SteelSeries Sonar - Microphone");
+        assert_eq!(sys.state[GAME], "Ressoa Jogo");
+        assert_eq!(sys.state[MIC], "Ressoa Microfone");
         assert_eq!(sys.descs[GAME], "Ressoa: PRO X 2 LIGHTSPEED");
         assert_eq!(sys.descs[CHAT], "Ressoa Chat: PRO X 2 LIGHTSPEED");
         assert_eq!(sys.descs[MIC], "Ressoa: PRO X 2 LIGHTSPEED");
-        assert_eq!(
-            sys.descs["{0.0.0.00000000}.{stream}"],
-            "SteelSeries Sonar - Stream"
-        );
+        assert_eq!(sys.descs[MIC_IN], "Ressoa Microfone (entrada do motor)");
         assert_eq!(
             sys.sync(FONE, Some(MIC_NAME)),
             Plan::default(),
@@ -371,7 +369,7 @@ mod tests {
         sys.descs.insert(GAME.to_string(), "Meu jogo".to_string());
         sys.restore();
         assert_eq!(sys.descs[GAME], "Meu jogo");
-        assert_eq!(sys.descs[CHAT], "SteelSeries Sonar - Chat");
+        assert_eq!(sys.descs[CHAT], "Ressoa Chat");
         assert_eq!(restore_target("Ressoa: X", "Original"), Some("Original"));
         assert_eq!(restore_target("Original", "Original"), None);
     }
@@ -384,8 +382,8 @@ mod tests {
         // Already renamed, nothing saved: the driver's own names are remembered, even for a name that is right.
         let plan = sys.sync(FONE, Some(MIC_NAME));
         assert!(plan.rename.is_empty());
-        assert_eq!(sys.state[GAME], "SteelSeries Sonar - Gaming");
-        assert_eq!(sys.state[MEDIA], "SteelSeries Sonar - Media");
+        assert_eq!(sys.state[GAME], "Ressoa Jogo");
+        assert_eq!(sys.state[MEDIA], "Ressoa Mídia");
         sys.restore();
         assert_eq!(sys.seen(), system());
     }
@@ -395,7 +393,7 @@ mod tests {
         assert!(is_ours("Ressoa: PRO X"));
         assert!(is_ours("Ressoa Chat: PRO X"));
         assert!(!is_ours("Ressoar"));
-        assert!(!is_ours("SteelSeries Sonar - Gaming"));
+        assert!(is_ours("Ressoa Jogo"));
         assert!(!is_ours(""));
     }
 }

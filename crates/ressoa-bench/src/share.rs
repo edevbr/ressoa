@@ -1,4 +1,4 @@
-//! `share-test` (CA15): with Ressoa running, a process playing "call voices" on Sonar - Chat must be absent
+//! `share-test` (CA15): with Ressoa running, a process playing "call voices" on "Ressoa Chat" must be absent
 //! from a process-loopback capture that EXCLUDES that process tree (what Discord does when sharing the
 //! entire screen), while game audio from another process stays present; and nothing Ressoa itself plays
 //! (output relay, mic relay) may be visible to process loopback at all.
@@ -84,7 +84,7 @@ pub fn run() -> i32 {
         eprintln!("endpoints virtuais ausentes");
         return 2;
     };
-    // Record from "Sonar - Microphone" like Discord does, so the engine opens the mic relay during the test.
+    // Record from "Ressoa Microfone" like Discord does, so the engine opens the mic relay during the test.
     let vmic = find_virtual(Flow::Capture, 3).ok().flatten();
     let mic = vmic.and_then(|m| Capture::open_input(&m.id, 48_000, 2, 200_000, false).ok());
     if let Some(m) = &mic {
@@ -116,7 +116,7 @@ pub fn run() -> i32 {
     let _ = gameplay.wait();
     if let Some(m) = &mic {
         println!(
-            "sinal no 'Sonar - Microphone' (o mic físico chegando): {:.1} dBFS RMS",
+            "sinal no 'Ressoa Microfone' (o mic físico chegando): {:.1} dBFS RMS",
             rms_db(&record(m, 1.0))
         );
     }

@@ -138,6 +138,11 @@ impl EngineView {
     pub fn exclusive_output(&self) -> bool {
         self.flags & flags::OUTPUT_EXCLUSIVE != 0
     }
+
+    /// O motor está parado por falta do driver de áudio do Ressoa: a barra oferece instalá-lo.
+    pub fn driver_missing(&self) -> bool {
+        self.flags & flags::DRIVER_MISSING != 0
+    }
 }
 
 /// Lê o estado do motor. `None` quando não há motor rodando.
@@ -175,6 +180,16 @@ pub fn stop() -> bool {
 
 /// Inicia o `ressoa.exe` que está na mesma pasta da interface, sem janela e sem argumentos.
 pub fn start() -> Result<(), String> {
+    run_ressoa(&[], "Não consegui iniciar o motor")
+}
+
+/// Pede ao `ressoa.exe` que instale o driver de áudio. O Windows mostra o pedido de permissão de administrador;
+/// o motor, em espera, passa a rodar sozinho quando os dispositivos do driver aparecem.
+pub fn install_driver() -> Result<(), String> {
+    run_ressoa(&["driver", "install"], "Não consegui instalar o driver")
+}
+
+fn run_ressoa(args: &[&str], failure: &str) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     use std::process::{Command, Stdio};
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -186,13 +201,14 @@ pub fn start() -> Result<(), String> {
         return Err("Não encontrei o ressoa.exe na pasta do programa.".to_owned());
     }
     Command::new(exe)
+        .args(args)
         .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Não consegui iniciar o motor: {e}"))
+        .map_err(|e| format!("{failure}: {e}"))
 }
 
 #[cfg(test)]
@@ -235,5 +251,12 @@ mod tests {
             ..EngineView::default()
         }
         .in_transition());
+        let waiting = EngineView {
+            state: STATE_DEGRADED,
+            flags: flags::DRIVER_MISSING,
+            ..EngineView::default()
+        };
+        assert!(waiting.driver_missing() && waiting.is_running());
+        assert!(!v.driver_missing());
     }
 }

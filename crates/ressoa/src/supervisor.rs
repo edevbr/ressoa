@@ -28,8 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WINDOW_EX_STYLE, WINDOW_STYLE, WM_ENDSESSION, WNDCLASSW,
 };
 
-/// Engine exit codes the supervisor never retries (`engine.rs`): 3 Sonar running, 4 elevated, 5 driver missing,
-/// 6 APO redirecting, 7 already running.
+/// Engine exit codes the supervisor never retries (`engine.rs`): 4 elevated, 7 already running.
 const EXIT_ELEVATED: i32 = 4;
 const EXIT_ALREADY_RUNNING: i32 = 7;
 /// Abnormal exits tolerated inside the window before the supervisor restores the defaults and stops.
@@ -97,7 +96,7 @@ fn next_step(code: i32, stopping: bool, failures: &mut Failures, now: Instant) -
         0 => Step::Finish(0),
         // Another engine owns the defaults: leave them alone.
         EXIT_ALREADY_RUNNING => Step::Finish(code),
-        3..=6 => Step::RestoreAndFinish(code),
+        EXIT_ELEVATED => Step::RestoreAndFinish(code),
         _ if failures.record(now) => Step::RestoreAndFinish(code),
         _ => Step::Restart,
     }
@@ -344,12 +343,10 @@ mod tests {
         let now = Instant::now();
         let mut f = Failures::default();
         assert_eq!(next_step(0, false, &mut f, now), Step::Finish(0));
-        for code in [3, 4, 5, 6] {
-            assert_eq!(
-                next_step(code, false, &mut f, now),
-                Step::RestoreAndFinish(code)
-            );
-        }
+        assert_eq!(
+            next_step(EXIT_ELEVATED, false, &mut f, now),
+            Step::RestoreAndFinish(EXIT_ELEVATED)
+        );
         assert_eq!(
             next_step(7, false, &mut f, now),
             Step::Finish(7),

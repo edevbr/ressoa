@@ -1,5 +1,5 @@
 //! Matemática do equalizador na interface: eixos do gráfico, soma da curva e regras de arraste.
-//! Constantes de visualização iguais às do Sonar (docs/parts/C-ui-funcionalidades.md §4.2).
+//! Constantes de visualização do equalizador (docs/parts/C-ui-funcionalidades.md §4.2).
 
 use egui::{pos2, Pos2, Rect};
 use ressoa_config::{EqBand, FilterKind, Sound};

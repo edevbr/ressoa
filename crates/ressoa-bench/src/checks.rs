@@ -1,6 +1,6 @@
 //! Design checks that decide engine behaviour on this machine:
 //! - `loopvol`: does the loopback of a virtual endpoint already carry its Windows volume / mute?
-//! - `miclink`: does an exclusive render into "Sonar - Microphone" come out of its capture side?
+//! - `miclink`: does an exclusive render into "Ressoa Microfone (entrada do motor)" come out of its capture side?
 use crate::sig::{find, level, tone};
 use ressoa_win::devices::{Flow, ROLE_MIC};
 use ressoa_win::stream::{self, Capture};
@@ -46,7 +46,7 @@ pub fn miclink() -> i32 {
         .ok()
         .flatten();
     let (Some(r), Some(c)) = (render, capture) else {
-        eprintln!("Sonar - Microphone nao encontrado");
+        eprintln!("Ressoa Microfone nao encontrado");
         return 2;
     };
     let fmt = match stream::exclusive_format(&r.id) {

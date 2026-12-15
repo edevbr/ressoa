@@ -193,8 +193,8 @@ pub fn channel_of(row: usize) -> ChannelId {
     ChannelId::ALL[row.min(3)]
 }
 
-/// Nome de um endpoint virtual sem o driver entre parênteses no fim: "Ressoa: PRO X 2 LIGHTSPEED (SteelSeries Sonar
-/// Virtual Audio Device)" vira "Ressoa: PRO X 2 LIGHTSPEED". Só para endpoints virtuais; os físicos ficam inteiros.
+/// Nome de um endpoint virtual sem o driver entre parênteses no fim: "Ressoa: PRO X 2 LIGHTSPEED (Ressoa Audio)"
+/// vira "Ressoa: PRO X 2 LIGHTSPEED". Só para endpoints virtuais; os físicos ficam inteiros.
 pub fn virtual_name(name: &str) -> &str {
     if !name.ends_with(')') {
         return name;
@@ -220,7 +220,7 @@ mod tests {
 
     #[test]
     fn the_driver_in_parentheses_leaves_the_virtual_name() {
-        let full = "Ressoa: PRO X 2 LIGHTSPEED (SteelSeries Sonar Virtual Audio Device)";
+        let full = "Ressoa: PRO X 2 LIGHTSPEED (Ressoa Audio)";
         assert_eq!(virtual_name(full), "Ressoa: PRO X 2 LIGHTSPEED");
         assert_eq!(
             virtual_name("Ressoa Chat: Fone (Driver (WDM))"),

@@ -6,6 +6,7 @@ pub mod com;
 pub mod devices;
 pub mod notify;
 pub mod policy;
+mod role;
 pub mod security;
 pub mod sessions;
 pub mod status;

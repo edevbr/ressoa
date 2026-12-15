@@ -1,4 +1,4 @@
-//! Process helpers shared by `checks`, `sonar` and `install`: find by exe name, ask windows to close, terminate, wait.
+//! Process helpers for `install`: find by exe name, ask windows to close, terminate, wait.
 
 use std::time::{Duration, Instant};
 use windows::core::BOOL;
@@ -8,7 +8,7 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassNameW, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
+    EnumWindows, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
 };
 
 const POLL: Duration = Duration::from_millis(100);
@@ -49,8 +49,6 @@ fn is_exe(exe_file: &[u16], exe: &str) -> bool {
 /// Windows of `pids` that `close_windows` posts `WM_CLOSE` to.
 struct Target<'a> {
     pids: &'a [u32],
-    /// Only windows of this class; `None`: every top-level window of those processes.
-    class: Option<&'a str>,
 }
 
 unsafe extern "system" fn close_if_target(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -59,21 +57,16 @@ unsafe extern "system" fn close_if_target(hwnd: HWND, lparam: LPARAM) -> BOOL {
         let target = &*(lparam.0 as *const Target);
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        let mut class = [0u16; 64];
-        let len = GetClassNameW(hwnd, &mut class).max(0) as usize;
-        let wanted = target
-            .class
-            .is_none_or(|c| String::from_utf16_lossy(&class[..len]) == c);
-        if wanted && target.pids.contains(&pid) {
+        if target.pids.contains(&pid) {
             let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
         }
     }
     BOOL(1)
 }
 
-/// Posts `WM_CLOSE` to the top-level windows of `pids` (only the ones of `class` when given): the polite way out.
-pub fn close_windows(pids: &[u32], class: Option<&str>) {
-    let target = Target { pids, class };
+/// Posts `WM_CLOSE` to the top-level windows of `pids`: the polite way out.
+pub fn close_windows(pids: &[u32]) {
+    let target = Target { pids };
     // SAFETY: the callback only reads `target`, which outlives the call.
     let _ = unsafe {
         EnumWindows(
@@ -121,12 +114,12 @@ mod tests {
 
     #[test]
     fn matches_the_exe_case_insensitively_up_to_the_nul() {
-        let sonar = "SteelSeriesSonar.exe";
-        assert!(is_exe(&wide("SteelSeriesSonar.exe"), sonar));
-        assert!(is_exe(&wide("steelseriessonar.EXE"), sonar));
-        assert!(!is_exe(&wide("SteelSeriesGG.exe"), sonar));
-        assert!(!is_exe(&wide("SteelSeriesSonar.exe.bak"), sonar));
-        assert!(is_exe(&wide("SteelSeriesSonar.exe")[..20], sonar));
+        let exe = "ressoa-ui.exe";
+        assert!(is_exe(&wide("ressoa-ui.exe"), exe));
+        assert!(is_exe(&wide("RESSOA-UI.EXE"), exe));
+        assert!(!is_exe(&wide("ressoa.exe"), exe));
+        assert!(!is_exe(&wide("ressoa-ui.exe.bak"), exe));
+        assert!(is_exe(&wide("ressoa-ui.exe")[..13], exe));
     }
 
     #[test]

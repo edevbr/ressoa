@@ -1,5 +1,6 @@
-//! Audio endpoint enumeration and lookup (by id, by SteelSeries virtual-device role, defaults).
+//! Audio endpoint enumeration and lookup (by id, by the role of the Ressoa virtual devices, defaults).
 use crate::com::take_pwstr;
+use crate::role;
 use windows::core::{GUID, HSTRING};
 use windows::Win32::Devices::FunctionDiscovery::{
     PKEY_Device_DeviceDesc, PKEY_Device_FriendlyName,
@@ -15,12 +16,15 @@ use windows::Win32::System::Com::StructuredStorage::{
 };
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL, STGM_READ};
 
-/// `PKEY_SS_VAD_ROLE` written by the SteelSeries Sonar VAD INF on each virtual endpoint (chat 1, game 2,
-/// chat capture 3, stream 4, media 5, aux 6).
-pub const PKEY_SS_VAD_ROLE: PROPERTYKEY = PROPERTYKEY {
-    fmtid: GUID::from_u128(0xf141e7cc_921b_466d_802f_879d6d4aec17),
-    pid: 0,
+/// `PKEY_Ressoa_Role` written by the RessoaAudio INF on each virtual endpoint (VT_UI4: chat 1, game 2,
+/// microphone 3, media 5, aux 6). Same key as in `driver/README.md`.
+pub const PKEY_RESSOA_ROLE: PROPERTYKEY = PROPERTYKEY {
+    fmtid: GUID::from_u128(0x8bb51d52_cdc3_49f2_b5c0_f005db629f79),
+    pid: 1,
 };
+/// What Windows shows in parentheses after the endpoint name: the device name of the driver (`Ressoa Audio` in
+/// its INF). Only endpoints with it are looked up in the registry when the property store has no role.
+const ADAPTER_SUFFIX: &str = "(Ressoa Audio)";
 /// Microphone loop endpoint (render side and capture side share this role).
 pub const ROLE_MIC: u32 = 3;
 
@@ -61,13 +65,13 @@ pub struct Endpoint {
     pub id: String,
     pub name: String,
     pub flow: Flow,
-    /// `Some(role)` for SteelSeries virtual endpoints, `None` for physical devices.
-    pub vad_role: Option<u32>,
+    /// `Some(role)` for the Ressoa virtual endpoints, `None` for physical devices.
+    pub role: Option<u32>,
 }
 
 impl Endpoint {
     pub fn is_virtual(&self) -> bool {
-        self.vad_role.is_some()
+        self.role.is_some()
     }
 }
 
@@ -104,14 +108,19 @@ fn read_endpoint(dev: &IMMDevice, flow: Flow) -> crate::Result<Endpoint> {
             .map(take_pwstr)
             .unwrap_or_default();
         let _ = PropVariantClear(&mut name);
-        let mut role: PROPVARIANT = store.GetValue(&PKEY_SS_VAD_ROLE)?;
-        let vad_role = PropVariantToUInt32(&role).ok().filter(|r| *r != 0);
-        let _ = PropVariantClear(&mut role);
+        let mut prop: PROPVARIANT = store.GetValue(&PKEY_RESSOA_ROLE)?;
+        let stored = PropVariantToUInt32(&prop).ok().filter(|r| *r != 0);
+        let _ = PropVariantClear(&mut prop);
+        let role = stored.or_else(|| {
+            text.ends_with(ADAPTER_SUFFIX)
+                .then(|| role::from_topology(dev))
+                .flatten()
+        });
         Ok(Endpoint {
             id,
             name: text,
             flow,
-            vad_role,
+            role,
         })
     }
 }
@@ -135,14 +144,14 @@ pub fn list(flow: Flow) -> crate::Result<Vec<Endpoint>> {
     list_state(flow, DEVICE_STATE_ACTIVE)
 }
 
-/// Disabled endpoints of one flow (Sonar disables its virtual endpoints when it shuts down cleanly).
+/// Disabled endpoints of one flow (a virtual endpoint the user or `policy::set_virtual_visible` turned off).
 pub fn list_disabled(flow: Flow) -> crate::Result<Vec<Endpoint>> {
     list_state(flow, DEVICE_STATE_DISABLED)
 }
 
-/// Active SteelSeries virtual endpoint with the given role.
+/// Active Ressoa virtual endpoint with the given role.
 pub fn find_virtual(flow: Flow, role: u32) -> crate::Result<Option<Endpoint>> {
-    Ok(list(flow)?.into_iter().find(|e| e.vad_role == Some(role)))
+    Ok(list(flow)?.into_iter().find(|e| e.role == Some(role)))
 }
 
 /// First active physical endpoint from `priority`; falls back to the first active physical endpoint.

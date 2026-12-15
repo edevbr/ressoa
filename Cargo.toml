@@ -54,6 +54,7 @@ windows = { version = "0.62", features = [
     "Win32_System_SystemInformation",
     "Win32_System_IO",
     "Win32_System_JobObjects",
+    "Win32_Devices_DeviceAndDriverInstallation",
 ] }
 windows-core = "0.62"
 rtrb = "0.3"
