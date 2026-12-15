@@ -29,6 +29,8 @@ pub enum Drawer {
     Voice,
     /// Lista de fones de saída (na janela estreita ela não cabe no Destino).
     Phones,
+    /// Em qual canal cada programa toca.
+    Apps,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -75,6 +77,7 @@ impl App {
         let cfg = loaded.config;
         let audio = Audio::spawn(cc.egui_ctx.clone());
         audio.set_priority(&cfg.output.priority, &cfg.input.priority);
+        audio.set_apps(&cfg.apps);
         let base_preset = ChannelId::ALL.map(|ch| cfg.channels.get(ch).preset.clone());
         let mut app = App {
             sync: ConfigSync::new(path, cc.egui_ctx.clone()),
@@ -209,6 +212,19 @@ impl App {
             .set_priority(&self.cfg.output.priority, &self.cfg.input.priority);
     }
 
+    /// O usuário escolheu o canal de um programa (`None`: volta ao padrão do Windows): grava em `[apps]` e aponta
+    /// os processos dele que estão abertos. Os que abrirem depois seguem a escolha que o Windows guarda.
+    pub fn set_app_channel(&mut self, name: &str, to: Option<ChannelId>) {
+        match to {
+            Some(channel) => self.cfg.apps.insert(name.to_owned(), channel),
+            None => self.cfg.apps.remove(name),
+        };
+        self.dirty = true;
+        self.audio.set_apps(&self.cfg.apps);
+        let pids = self.audio.state.pids_of(name);
+        self.audio.route(name, pids, to);
+    }
+
     /// Edição manual do som de um canal: deixa de ser o preset aplicado.
     pub fn touch_sound(&mut self, ch: ChannelId) {
         self.cfg.channels.get_mut(ch).preset.clear();
@@ -265,8 +281,12 @@ impl App {
             self.cfg = loaded.config;
             self.audio
                 .set_priority(&self.cfg.output.priority, &self.cfg.input.priority);
+            self.audio.set_apps(&self.cfg.apps);
         }
         self.audio.sync(self.dragging);
+        for message in self.audio.take_errors() {
+            self.toast_error(message);
+        }
         self.remember_names();
     }
 

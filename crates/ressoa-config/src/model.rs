@@ -3,6 +3,7 @@
 
 use crate::voice::VoiceSettings;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 pub const CONFIG_VERSION: u32 = 1;
 pub const EQ_BANDS: usize = 10;
@@ -180,6 +181,10 @@ pub struct Config {
     pub input: Input,
     pub chatmix: ChatMix,
     pub channels: Channels,
+    /// Canal em que cada programa toca, pelo nome do executável sem `.exe` (o de `active_apps`). Programa fora da
+    /// lista toca onde o Windows mandar (o padrão é o Jogo).
+    #[serde(default)]
+    pub apps: BTreeMap<String, ChannelId>,
 }
 
 /// A library entry (`assets/presets.toml` or the user's `presets.toml`).
@@ -269,6 +274,7 @@ impl Default for Config {
                 media: ch(ChannelId::Media, false),
                 aux: ch(ChannelId::Aux, false),
             },
+            apps: BTreeMap::new(),
         }
     }
 }

@@ -1,10 +1,10 @@
-//! Gaveta de detalhe, embaixo do diagrama. Fechada, é a faixa tracejada com os atalhos; aberta, mostra um de quatro
-//! modos: Equalizador, Presets, Cadeia de voz (com a lista de microfones) ou Fones (só na janela estreita).
+//! Gaveta de detalhe, embaixo do diagrama. Fechada, é a faixa tracejada com os atalhos; aberta, mostra um de cinco
+//! modos: Equalizador, Presets, Cadeia de voz (com a lista de microfones), Fones (só na janela estreita) ou Apps por canal.
 
 use super::devices::{self, Part};
 use super::flow_kit::{self as kit, place};
 use super::flow_layout::FlowLayout;
-use super::{eq, presets, voice};
+use super::{apps, eq, presets, voice};
 use crate::app::{App, Drawer};
 use crate::theme::{self, color_of_channel, DESK, DESK_HI, INK, INK_DIM, INK_OFF, MIC, RULE};
 use crate::widgets::{self, Tone};
@@ -31,13 +31,14 @@ fn accent(app: &App, mode: Drawer) -> Color32 {
         Drawer::Equalizer => color_of_channel(app.eq.channel),
         Drawer::Presets => color_of_channel(app.presets.channel),
         Drawer::Voice => MIC,
-        Drawer::Phones => INK,
+        Drawer::Phones | Drawer::Apps => INK,
     }
 }
 
 // Gaveta fechada.
 
-/// Atalhos da faixa, na ordem em que aparecem da esquerda para a direita.
+/// Atalhos da faixa, na ordem em que aparecem da esquerda para a direita. A lista de microfones fica na gaveta da
+/// cadeia de voz, que o atalho "Cadeia de voz" já abre.
 const SHORTCUTS: [(&str, &str, Drawer); 4] = [
     (
         "Equalizador completo",
@@ -46,7 +47,7 @@ const SHORTCUTS: [(&str, &str, Drawer); 4] = [
     ),
     ("Presets com capas", ph::IMAGE, Drawer::Presets),
     ("Cadeia de voz", ph::WAVEFORM, Drawer::Voice),
-    ("Lista de microfones", ph::MICROPHONE, Drawer::Voice),
+    ("Apps por canal", ph::APP_WINDOW, Drawer::Apps),
 ];
 
 fn closed(app: &mut App, ui: &mut Ui, bar: Rect) {
@@ -135,6 +136,7 @@ fn open(app: &mut App, ui: &mut Ui, rect: Rect) {
         Drawer::Presets => presets::show_body(app, &mut child),
         Drawer::Voice => voice_body(app, &mut child),
         Drawer::Phones => phones_body(app, &mut child),
+        Drawer::Apps => apps::show_body(app, &mut child),
     }
 }
 
@@ -185,7 +187,7 @@ fn header_row(app: &mut App, ui: &mut Ui, header: Rect, mode: Drawer, color: Col
                 widgets::search_field(ui, &mut app.presets.query, "Buscar preset", 230.0);
             }
             Drawer::Voice => voice_switch(app, ui),
-            Drawer::Phones => {}
+            Drawer::Phones | Drawer::Apps => {}
         }
     });
     place(ui, header, Layout::left_to_right(Align::Center), |ui| {
@@ -205,14 +207,18 @@ fn voice_switch(app: &mut App, ui: &mut Ui) {
     }
 }
 
-fn title(app: &mut App, ui: &mut Ui, mode: Drawer) {
-    let text = match mode {
+fn name(mode: Drawer) -> &'static str {
+    match mode {
         Drawer::Equalizer => "Equalizador",
         Drawer::Presets => "Presets",
         Drawer::Voice => "Cadeia de voz do Microfone",
         Drawer::Phones => "Fones de saída",
-    };
-    ui.label(theme::title(text));
+        Drawer::Apps => "Apps por canal",
+    }
+}
+
+fn title(app: &mut App, ui: &mut Ui, mode: Drawer) {
+    ui.label(theme::title(name(mode)));
     match mode {
         Drawer::Equalizer => eq_subtitle(app, ui),
         Drawer::Presets => {
@@ -232,6 +238,7 @@ fn title(app: &mut App, ui: &mut Ui, mode: Drawer) {
         Drawer::Phones => {
             ui.label(theme::dim("O motor toca no primeiro ativo"));
         }
+        Drawer::Apps => {}
     }
 }
 

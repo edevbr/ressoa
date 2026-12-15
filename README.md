@@ -11,7 +11,7 @@ Ao compartilhar a tela inteira, o Discord captura o áudio de todos os processos
 | Executável | Papel |
 |---|---|
 | `ressoa.exe` | sem argumentos: supervisor que mantém o motor rodando e devolve o som aos dispositivos físicos se ele cair; `ressoa engine`: o motor; demais comandos: linha de comando (`ressoa ajuda`) |
-| `ressoa-ui.exe` | interface em uma tela só, o caminho do som (Origem, Tratamento, Mistura e Destino) com a gaveta de detalhe embaixo: Equalizador, Presets (com a arte de cada jogo), Cadeia de voz do microfone e Fones. Só existe enquanto a janela está aberta |
+| `ressoa-ui.exe` | interface em uma tela só, o caminho do som (Origem, Tratamento, Mistura e Destino) com a gaveta de detalhe embaixo: Equalizador, Presets (com a arte de cada jogo), Cadeia de voz do microfone, Fones e Apps por canal. Só existe enquanto a janela está aberta |
 | `ressoa-bench.exe` | medições (latência, continuidade, compartilhamento de tela, sondagem da plataforma). Fora do produto |
 
 Configuração: `%LOCALAPPDATA%\Ressoa\config.toml` (o motor relê ao salvar). Presets do usuário: `%LOCALAPPDATA%\Ressoa\presets.toml`. Log: `%LOCALAPPDATA%\Ressoa\engine.log`.
@@ -34,6 +34,11 @@ Sem som e com pressa: atalho "Restaurar som" (`ressoa restore-defaults`) devolve
 Com a saída exclusiva, nenhum outro app abre o fone que o Ressoa segura. Se o padrão do Windows (qualquer papel) passar a ser esse fone, ou o microfone físico que o Ressoa lê, o motor devolve o padrão ao endpoint virtual em até 1 s (Console e Multimídia para o Jogo, Comunicações para o Chat, captura para o Microphone) e registra a causa no `engine.log`.
 
 Os endpoints virtuais aparecem como `Ressoa: <fone>` (Jogo), `Ressoa Chat: <fone>`, `Ressoa Mídia: <fone>`, `Ressoa Aux: <fone>` e `Ressoa: <microfone>` (o Windows mantém o nome do driver entre parênteses). Os nomes originais ficam em `%LOCALAPPDATA%\Ressoa\state.toml` e voltam com `ressoa restore-defaults`, `ressoa uninstall` ou ao fechar o motor.
+
+## Apps por canal
+A gaveta "Apps por canal" (abre pelo "Tocando:" de um canal na Origem ou pelo atalho da faixa de baixo) lista os programas com som no Ressoa e deixa escolher em qual canal cada um toca: Jogo, Chat, Mídia ou Aux. O equalizador do canal passa a valer para o programa. "Padrão" tira o programa da lista e o devolve ao padrão do Windows (o Jogo).
+
+A escolha fica em `[apps]` do `config.toml` (nome do programa sem `.exe` e o canal: `game`, `chat`, `media` ou `aux`) e é aplicada pela mesma chamada do Mixer de volume do Windows 11 (`Windows.Media.Internal.AudioPolicyConfig`, não documentada, a mesma que o EarTrumpet usa). O Windows guarda a escolha por programa e a segue nas próximas aberturas. Com a janela aberta, o Ressoa reaplica a escolha a quem aparecer tocando em outro canal, uma vez por processo. Um programa que não reabre o som quando o padrão muda só troca de canal na próxima vez que abrir o áudio. Se o Windows mudar essa interface, a gaveta mostra o erro e o resto do Ressoa segue igual.
 
 ## Som espacial (7.1 virtual e Super Stereo)
 Para fone. Os dois vêm desligados e o motor aplica a mudança ao salvar a configuração, sem reiniciar:

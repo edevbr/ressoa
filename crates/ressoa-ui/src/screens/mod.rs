@@ -1,6 +1,7 @@
 //! Telas da interface: a tela única em fluxo de sinal (`flow*`), a gaveta de detalhe (`drawer` e os módulos de cada
 //! modo) e a barra de estado. Cada módulo desenha sua parte e altera o estado de `App`.
 
+pub mod apps;
 pub mod chatmix;
 pub mod devices;
 pub mod drawer;

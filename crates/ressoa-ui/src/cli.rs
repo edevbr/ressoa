@@ -1,4 +1,4 @@
-//! Argumentos de linha de comando do `ressoa-ui`: `--gaveta equalizador|presets|voz|fones` abre a janela já com essa
+//! Argumentos de linha de comando do `ressoa-ui`: `--gaveta equalizador|presets|voz|fones|apps` abre a janela já com essa
 //! gaveta aberta (atalho) e `--sem-foco` abre a janela sem pegar o foco do teclado. Qualquer outro argumento é ignorado.
 
 use crate::app::Drawer;
@@ -15,6 +15,7 @@ fn parse_drawer(text: &str) -> Option<Drawer> {
         "presets" => Some(Drawer::Presets),
         "voz" => Some(Drawer::Voice),
         "fones" => Some(Drawer::Phones),
+        "apps" => Some(Drawer::Apps),
         _ => None,
     }
 }
@@ -49,6 +50,7 @@ mod tests {
         assert_eq!(args(&["--gaveta", "PRESETS"]).drawer, Some(Drawer::Presets));
         assert_eq!(args(&["--gaveta", "Voz"]).drawer, Some(Drawer::Voice));
         assert_eq!(args(&["--gaveta", "fones"]).drawer, Some(Drawer::Phones));
+        assert_eq!(args(&["--gaveta", "Apps"]).drawer, Some(Drawer::Apps));
     }
 
     #[test]

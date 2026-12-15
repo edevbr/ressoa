@@ -4,8 +4,9 @@
 use egui::Context;
 use ressoa_config::ChannelId;
 use ressoa_win::devices::{self, Endpoint, Flow, ROLE_MIC};
-use ressoa_win::sessions;
 use ressoa_win::volume::{self, Meter};
+use ressoa_win::{app_route, sessions};
+use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
@@ -57,6 +58,11 @@ impl Slot {
         }
     }
 
+    /// Coluna de um canal de reprodução.
+    pub fn of(channel: ChannelId) -> Slot {
+        Slot::ALL[channel as usize]
+    }
+
     /// Nome da coluna como aparece no Mixer.
     pub fn label(self) -> &'static str {
         match self {
@@ -85,12 +91,39 @@ pub struct Devices {
     pub inputs: Vec<Endpoint>,
 }
 
+/// Um processo com sessão num dos canais de reprodução, tocando ou pausado. Logo depois de trocar de canal o mesmo
+/// processo tem uma sessão parada no canal antigo e outra tocando no novo.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Program {
+    pub name: String,
+    pub pid: u32,
+    pub channel: ChannelId,
+    pub active: bool,
+}
+
 #[derive(Clone, Default, PartialEq, Debug)]
 pub struct AudioState {
     pub slots: [SlotState; SLOTS],
     pub devices: Devices,
     /// Primeira leitura concluída.
     pub ready: bool,
+    /// Programas com sessão nos quatro canais de reprodução, tocando ou pausados.
+    pub programs: Vec<Program>,
+}
+
+impl AudioState {
+    /// Processos abertos do programa `name`, sem repetir.
+    pub fn pids_of(&self, name: &str) -> Vec<u32> {
+        let mut pids: Vec<u32> = self
+            .programs
+            .iter()
+            .filter(|p| p.name == name)
+            .map(|p| p.pid)
+            .collect();
+        pids.sort_unstable();
+        pids.dedup();
+        pids
+    }
 }
 
 /// O que cada tela precisa que a thread acompanhe.
@@ -108,6 +141,12 @@ enum Cmd {
         input: Vec<String>,
     },
     Watch(Watch),
+    Apps(BTreeMap<String, ChannelId>),
+    Route {
+        program: String,
+        pids: Vec<u32>,
+        to: Option<ChannelId>,
+    },
     Quit,
 }
 
@@ -115,6 +154,8 @@ struct Shared {
     state: Mutex<AudioState>,
     version: AtomicU64,
     peaks: [AtomicU32; SLOTS],
+    /// Avisos da thread de áudio para a interface (a escolha de canal que o Windows recusou).
+    errors: Mutex<Vec<String>>,
 }
 
 /// Lado da interface: estado local otimista, envio de comandos e leitura dos picos.
@@ -132,6 +173,7 @@ impl Audio {
             state: Mutex::new(AudioState::default()),
             version: AtomicU64::new(0),
             peaks: Default::default(),
+            errors: Mutex::default(),
         });
         let (tx, rx) = channel();
         let worker_shared = shared.clone();
@@ -166,6 +208,30 @@ impl Audio {
             s.volume = local.volume;
             s.muted = local.muted;
         }
+    }
+
+    /// Avisos da thread de áudio desde a última chamada.
+    pub fn take_errors(&self) -> Vec<String> {
+        self.shared
+            .errors
+            .lock()
+            .map(|mut errors| std::mem::take(&mut *errors))
+            .unwrap_or_default()
+    }
+
+    /// Canal escolhido de cada programa: a thread reaplica a escolha em quem toca em outro canal.
+    pub fn set_apps(&self, apps: &BTreeMap<String, ChannelId>) {
+        let _ = self.tx.send(Cmd::Apps(apps.clone()));
+    }
+
+    /// Aponta os processos do programa para o canal; `None` devolve ao padrão do Windows. Um erro volta por
+    /// `take_errors`.
+    pub fn route(&self, program: &str, pids: Vec<u32>, to: Option<ChannelId>) {
+        let _ = self.tx.send(Cmd::Route {
+            program: program.to_owned(),
+            pids,
+            to,
+        });
     }
 
     /// Pico mais recente (0..1) do endpoint da coluna.
@@ -216,6 +282,10 @@ struct Worker {
     grace: [Option<Instant>; SLOTS],
     peaks: [f32; SLOTS],
     last_apps: Instant,
+    /// Canal escolhido de cada programa (`[apps]` da configuração).
+    wanted: BTreeMap<String, ChannelId>,
+    /// Processos que já receberam uma tentativa de canal; a reconciliação não insiste neles.
+    tried: HashSet<u32>,
 }
 
 /// Primeiro dispositivo físico da lista de prioridade que esteja ativo; senão o primeiro físico.
@@ -243,6 +313,8 @@ impl Worker {
             last_apps: Instant::now()
                 .checked_sub(APPS_PERIOD)
                 .unwrap_or_else(Instant::now),
+            wanted: BTreeMap::new(),
+            tried: HashSet::new(),
         }
     }
 
@@ -324,6 +396,14 @@ impl Worker {
                 let changed = watch != self.watch;
                 self.watch = watch;
                 changed
+            }
+            Cmd::Apps(wanted) => {
+                self.wanted = wanted;
+                false
+            }
+            Cmd::Route { program, pids, to } => {
+                self.route(&program, &pids, to);
+                false
             }
             Cmd::Volume(..) | Cmd::Quit => false,
         }
@@ -409,21 +489,102 @@ impl Worker {
         changed
     }
 
-    /// Lê os apps de cada canal e do microfone (o fone fica vazio). Retorna `true` se alguma lista mudou.
+    /// Lê os apps de cada canal e do microfone (o fone fica vazio) e a lista de programas dos canais de reprodução;
+    /// depois reaplica a escolha de quem toca fora dela. Retorna `true` se alguma lista mudou.
     fn read_apps(&mut self) -> bool {
         let mut changed = false;
+        let mut programs = Vec::new();
         for slot in Slot::ALL.into_iter().filter(|&s| s != Slot::Master) {
             let i = slot.index();
             let Some(id) = &self.ids[i] else { continue };
-            let Ok(apps) = sessions::active_apps(id) else {
+            let channel = slot.channel();
+            let Ok(found) = sessions::apps(id, channel.is_some()) else {
+                // Leitura falhou: fica o que já se sabia deste canal.
+                programs.extend(self.channel_programs(channel));
                 continue;
             };
+            let apps = sessions::active_names(&found);
             if self.state.slots[i].apps != apps {
                 self.state.slots[i].apps = apps;
                 changed = true;
             }
+            if let Some(channel) = channel {
+                programs.extend(found.into_iter().map(|s| Program {
+                    name: s.name,
+                    pid: s.pid,
+                    channel,
+                    active: s.active,
+                }));
+            }
         }
+        if self.state.programs != programs {
+            self.state.programs = programs;
+            changed = true;
+        }
+        self.reconcile();
         changed
+    }
+
+    fn channel_programs(&self, channel: Option<ChannelId>) -> Vec<Program> {
+        let same = |p: &&Program| Some(p.channel) == channel;
+        self.state.programs.iter().filter(same).cloned().collect()
+    }
+
+    /// Aponta de novo para o canal escolhido os programas que tocam em outro. No máximo uma tentativa por processo
+    /// (enquanto ele existe), para não insistir se o Windows recusar.
+    fn reconcile(&mut self) {
+        let programs = &self.state.programs;
+        self.tried
+            .retain(|pid| programs.iter().any(|p| p.pid == *pid));
+        let todo: Vec<(String, u32, ChannelId)> = misplaced(programs, &self.wanted)
+            .into_iter()
+            // `insert` só é verdadeiro na primeira vez: um processo com sessões ativas em vários canais conta uma vez.
+            .filter(|(_, pid, _)| self.tried.insert(*pid))
+            .map(|(name, pid, channel)| (name.to_owned(), pid, channel))
+            .collect();
+        for (name, pid, channel) in todo {
+            self.route(&name, &[pid], Some(channel));
+        }
+    }
+
+    /// Aponta os processos de `program` para o canal (com `None`, de volta ao padrão do Windows). Um erro vira aviso
+    /// para a interface.
+    fn route(&mut self, program: &str, pids: &[u32], to: Option<ChannelId>) {
+        self.tried.extend(pids);
+        if let Err(why) = self.set_outputs(pids, to) {
+            let what = match to {
+                Some(channel) => format!("mover {program} para {}", channel.label()),
+                None => format!("devolver {program} ao padrão do Windows"),
+            };
+            self.report(format!("Não consegui {what}: {why}"));
+        }
+    }
+
+    /// Só é erro se o Windows recusou todos os processos (um que acabou de fechar não conta).
+    fn set_outputs(&self, pids: &[u32], to: Option<ChannelId>) -> Result<(), String> {
+        let id = match to {
+            Some(channel) => self.ids[Slot::of(channel).index()]
+                .as_deref()
+                .ok_or_else(|| format!("o canal {} não está disponível", channel.label()))?,
+            None => "",
+        };
+        let results: Vec<_> = pids
+            .iter()
+            .map(|&pid| app_route::set_output(pid, id))
+            .collect();
+        match results.iter().find_map(|r| r.as_ref().err()) {
+            Some(first) if results.iter().all(Result::is_err) => Err(first.to_string()),
+            _ => Ok(()),
+        }
+    }
+
+    fn report(&self, message: String) {
+        if let Ok(mut errors) = self.shared.errors.lock() {
+            if !errors.contains(&message) {
+                errors.push(message);
+            }
+        }
+        self.ctx.request_repaint();
     }
 
     /// Procura de novo os endpoints (canais virtuais, saída e entrada físicas) e reabre os medidores que mudaram.
@@ -487,6 +648,21 @@ impl Worker {
     }
 }
 
+/// Processos ativos de programas escolhidos que tocam em outro canal que o escolhido: (programa, pid, canal escolhido).
+fn misplaced<'a>(
+    programs: &'a [Program],
+    wanted: &BTreeMap<String, ChannelId>,
+) -> Vec<(&'a str, u32, ChannelId)> {
+    programs
+        .iter()
+        .filter(|p| p.active)
+        .filter_map(|p| {
+            let want = *wanted.get(&p.name)?;
+            (want != p.channel).then_some((p.name.as_str(), p.pid, want))
+        })
+        .collect()
+}
+
 fn role_of(slot: Slot) -> u32 {
     match slot {
         Slot::Game => ChannelId::Game.vad_role(),
@@ -535,5 +711,56 @@ mod tests {
         assert_eq!(role_of(Slot::Game), 2);
         assert_eq!(role_of(Slot::Mic), ROLE_MIC);
         assert_eq!(Slot::ALL[Slot::Master.index()], Slot::Master);
+    }
+
+    fn program(name: &str, pid: u32, channel: ChannelId, active: bool) -> Program {
+        Program {
+            name: name.into(),
+            pid,
+            channel,
+            active,
+        }
+    }
+
+    #[test]
+    fn only_active_processes_on_another_channel_are_misplaced() {
+        let wanted = BTreeMap::from([
+            ("chrome".to_owned(), ChannelId::Media),
+            ("Discord".to_owned(), ChannelId::Chat),
+        ]);
+        let programs = [
+            program("chrome", 10, ChannelId::Game, true),
+            program("chrome", 11, ChannelId::Media, true),
+            program("chrome", 12, ChannelId::Game, false),
+            program("Discord", 20, ChannelId::Chat, true),
+            program("steam", 30, ChannelId::Game, true),
+        ];
+        assert_eq!(
+            misplaced(&programs, &wanted),
+            [("chrome", 10, ChannelId::Media)]
+        );
+        assert!(misplaced(&programs, &BTreeMap::new()).is_empty());
+    }
+
+    #[test]
+    fn pids_of_a_program_come_sorted_without_repeats() {
+        let state = AudioState {
+            programs: vec![
+                program("chrome", 12, ChannelId::Game, false),
+                program("chrome", 10, ChannelId::Media, true),
+                program("chrome", 12, ChannelId::Media, true),
+                program("steam", 3, ChannelId::Game, true),
+            ],
+            ..AudioState::default()
+        };
+        assert_eq!(state.pids_of("chrome"), [10, 12]);
+        assert!(state.pids_of("nada").is_empty());
+    }
+
+    #[test]
+    fn a_channel_has_its_own_column() {
+        for channel in ChannelId::ALL {
+            assert_eq!(Slot::of(channel).channel(), Some(channel));
+        }
     }
 }

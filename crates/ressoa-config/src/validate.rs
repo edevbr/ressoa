@@ -2,9 +2,13 @@
 //! e.g. `channels.game.sound.eq[3].q: 12 fora de 0,5..10`.
 
 use crate::model::{Channel, ChannelId, Config, EqBand, Sound, EQ_BANDS};
+use std::collections::BTreeMap;
 
 pub const MAX_ENDPOINT_ID_CHARS: usize = 256;
 pub const MAX_ENDPOINT_IDS: usize = 16;
+/// Programas na tabela `[apps]` e tamanho do nome de um programa (limite de nome de arquivo do Windows).
+pub const MAX_APPS: usize = 256;
+pub const MAX_APP_NAME_CHARS: usize = 255;
 
 pub(crate) type Range = (f64, f64);
 
@@ -35,6 +39,7 @@ pub fn validate(c: &Config) -> Result<(), Vec<String>> {
     for id in ChannelId::ALL {
         check_channel(&mut errs, id, c.channels.get(id));
     }
+    check_apps(&mut errs, &c.apps);
     finish(errs)
 }
 
@@ -90,6 +95,22 @@ pub(crate) fn check_range(errs: &mut Vec<String>, path: &str, v: f64, (lo, hi): 
             num(lo),
             num(hi)
         ));
+    }
+}
+
+/// O canal de cada programa já foi checado ao ler o TOML (`game`, `chat`, `media` ou `aux`); aqui ficam o número de
+/// programas e o nome de cada um.
+fn check_apps(errs: &mut Vec<String>, apps: &BTreeMap<String, ChannelId>) {
+    if apps.len() > MAX_APPS {
+        errs.push(format!("apps: {} programas, máximo {MAX_APPS}", apps.len()));
+    }
+    for name in apps.keys().take(MAX_APPS) {
+        let chars = name.chars().count();
+        if chars == 0 || chars > MAX_APP_NAME_CHARS {
+            errs.push(format!(
+                "apps: nome de programa com {chars} caracteres, esperado de 1 a {MAX_APP_NAME_CHARS}"
+            ));
+        }
     }
 }
 

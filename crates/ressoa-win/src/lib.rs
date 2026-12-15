@@ -1,5 +1,7 @@
 //! Thin Windows wrappers shared by the Ressoa engine and UI: COM init, audio endpoints, endpoint volume and
-//! meters, default-device policy (undocumented `IPolicyConfig`), engine status shared memory and security.
+//! meters, default-device policy (undocumented `IPolicyConfig`), per-program output device (undocumented
+//! `IAudioPolicyConfigFactory`), engine status shared memory and security.
+pub mod app_route;
 pub mod com;
 pub mod devices;
 pub mod notify;

@@ -50,6 +50,9 @@ inputGain = 1.0                                   # ganho linear na entrada da c
 [chatmix]
 balance = 0.0                                     # -1 (só Game) .. 1 (só Chat)
 
+[apps]                                            # canal em que cada programa toca; ausente = onde o Windows mandar (o Jogo)
+chrome = "media"                                  # nome do programa sem .exe (o de active_apps) = game | chat | media | aux
+
 [channels.game]                                   # também chat, media, aux
 enabled = true
 role = 2                                          # PKEY_SS_VAD_ROLE: chat 1, game 2, media 5, aux 6

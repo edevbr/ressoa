@@ -58,7 +58,7 @@ fn heading(ui: &Ui, r: Rect, slot: Slot, name: &str, tag: Option<&str>) {
     kit::text_fit(p, pos2(x, cy), name, theme::f_node(), INK, limit - x);
 }
 
-fn channel(app: &App, ui: &mut Ui, i: usize, r: Rect) {
+fn channel(app: &mut App, ui: &mut Ui, i: usize, r: Rect) {
     let slot = Slot::ALL[i];
     let state = &app.audio.state.slots[i];
     node(ui.painter(), r, Some(color_of_slot(slot)));
@@ -83,6 +83,10 @@ fn channel(app: &App, ui: &mut Ui, i: usize, r: Rect) {
         INK_DIM,
         width,
     );
+    let line = Rect::from_min_size(pos2(x, top + 41.5), vec2(width, 18.0));
+    if kit::hit(ui, line, ("origin-apps", i), "Abrir Apps por canal").clicked() {
+        app.open(Drawer::Apps);
+    }
 }
 
 fn microphone(app: &mut App, ui: &mut Ui, r: Rect) {
