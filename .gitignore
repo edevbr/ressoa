@@ -1,2 +1,5 @@
 target/
 *.bad
+
+# Site: repositório próprio no Gitea (ressoa-site), clonado aqui para o build ler assets/games
+/site/
