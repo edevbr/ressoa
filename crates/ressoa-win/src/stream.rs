@@ -608,18 +608,37 @@ unsafe impl Send for KeepAlive {}
 
 impl KeepAlive {
     pub fn open(id: &str) -> crate::Result<KeepAlive> {
+        Self::open_with(id, None)
+    }
+
+    /// Like [`KeepAlive::open`], but asks the shared engine for a period of `frames` (`IAudioClient3`). The first
+    /// stream of an endpoint sets its engine period; a later one asking for another gets
+    /// `AUDCLNT_E_ENGINE_PERIODICITY_LOCKED`, and one that does not ask follows the period already set.
+    pub fn open_period(id: &str, frames: u32) -> crate::Result<KeepAlive> {
+        Self::open_with(id, Some(frames))
+    }
+
+    fn open_with(id: &str, period: Option<u32>) -> crate::Result<KeepAlive> {
         let c = client(id)?;
         // SAFETY: mix format valid during init; the whole buffer is filled with silence once and the stream
         // is started. It is never fed again: an underrun of silence is harmless and keeps the engine pumping.
         unsafe {
             let p = c.GetMixFormat()?;
-            let r = c.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 1_000_000, 0, p, None);
+            let r = match period {
+                None => c.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 1_000_000, 0, p, None),
+                Some(frames) => c
+                    .cast::<IAudioClient3>()
+                    .and_then(|c3| c3.InitializeSharedAudioStream(0, frames, p, None)),
+            };
             CoTaskMemFree(Some(p as _));
             r?;
-            let render: IAudioRenderClient = c.GetService()?;
-            let n = c.GetBufferSize()?;
-            render.GetBuffer(n)?;
-            render.ReleaseBuffer(n, AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)?;
+            // A capture endpoint (the microphone) has no buffer to fill: starting the stream is enough to set its
+            // engine period.
+            if let Ok(render) = c.GetService::<IAudioRenderClient>() {
+                let n = c.GetBufferSize()?;
+                render.GetBuffer(n)?;
+                render.ReleaseBuffer(n, AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)?;
+            }
             c.Start()?;
         }
         Ok(KeepAlive { client: c })

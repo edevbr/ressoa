@@ -9,16 +9,17 @@ mod share;
 mod sig;
 
 const USAGE: &str = "uso: ressoa-bench <comando>
-  medições:     share-test | latency <origem> <destino> | continuity <origem> <destino> [s] | dspbench
+  medições:     share-test | latency <origem> <destino ou microfone> [s] | continuity <origem> <destino ou microfone> [s] | dspbench
   diagnósticos: probe | vol | defaults | loopvol <saída> | miclink | inlevel <entrada> | rec <saída> <s> <arquivo.wav>
-                tone <id> <s> <hz>";
+                tone <id> <s> <hz> | hold <quadros> <s> <endpoint>... (período curto do engine, antes de subir o motor)";
 
 /// Acceptance measurements (CA15, P6, continuity, CA1).
 fn measure(a: &[&str]) -> Option<i32> {
     Some(match a[0] {
         "share-test" => share::run(),
-        "latency" => latency::run(a[1], a[2]),
+        "latency" => latency::run(a[1], a[2], a[3].parse().unwrap_or(6.0)),
         "continuity" => continuity::run(a[1], a[2], a[3].parse().unwrap_or(60.0)),
+        "hold" => latency::hold(a[1], a[2], &a[3..]),
         "dspbench" => dspbench::run(),
         _ => return None,
     })

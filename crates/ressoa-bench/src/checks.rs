@@ -103,12 +103,10 @@ pub fn inlevel(needle: &str, raw: bool) -> i32 {
     0
 }
 
-/// Record `secs` of the loopback of render endpoint `needle` (channel 0) to a 32-bit float mono WAV at `path`.
+/// Record `secs` of the loopback of render endpoint `needle`, or of the input of a capture endpoint (channel 0), to
+/// a 32-bit float mono WAV at `path`.
 pub fn rec(needle: &str, secs: f64, path: &str) -> i32 {
-    let Some(ep) = find(Flow::Render, needle) else {
-        return 2;
-    };
-    let Ok(cap) = Capture::open_loopback(&ep.id, 48_000, 2, 500_000) else {
+    let Some((_, cap)) = crate::sig::open_dst(needle, 48_000) else {
         return 2;
     };
     let x = crate::sig::record(&cap, secs);

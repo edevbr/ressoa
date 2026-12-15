@@ -16,6 +16,21 @@ pub fn find(flow: Flow, needle: &str) -> Option<Endpoint> {
         .find(|e| e.name.to_lowercase().contains(&n) || e.id == needle)
 }
 
+/// The stream `latency` and `continuity` listen to at the destination: the loopback of the render endpoint `needle`
+/// (name or id) or, when there is none, the input of the capture endpoint (the virtual microphone, fed by the
+/// cable). Returns the endpoint name too.
+pub fn open_dst(needle: &str, rate: u32) -> Option<(String, Capture)> {
+    if let Some(e) = find(Flow::Render, needle) {
+        return Capture::open_loopback(&e.id, rate, 2, 500_000)
+            .ok()
+            .map(|c| (e.name, c));
+    }
+    let e = find(Flow::Capture, needle)?;
+    Capture::open_input(&e.id, rate, 2, 500_000, false)
+        .ok()
+        .map(|c| (e.name, c))
+}
+
 fn fill_sine(buf: &mut [f32], channels: usize, hz: f64, rate: f64, n: &mut u64) {
     for frame in buf.chunks_exact_mut(channels) {
         let s = ((2.0 * PI * hz * *n as f64 / rate).sin() * AMP) as f32;
