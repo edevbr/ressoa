@@ -1,5 +1,5 @@
 # Atualização automática do Ressoa (app e site)
-**Autor:** Evandro · **Data:** 2026-12-15 · **Porte:** grande · **Status:** em execução
+**Autor:** Evandro · **Data:** 2026-12-15 · **Porte:** grande · **Status:** concluída
 
 ## 1. Objetivo
 Quem usa o Ressoa fica sabendo de versão nova sem abrir nada, atualiza com um clique, e em caso crítico o Evandro publica uma versão obrigatória que trava a tela até atualizar. O site mostra a versão atual, o histórico e o aviso de atualização crítica.
@@ -56,25 +56,25 @@ Quem usa o Ressoa fica sabendo de versão nova sem abrir nada, atualiza com um c
 - Serve: CA1 · Depende de: nenhuma
 - Fazer: `build.rs` no `ressoa-config` com a fórmula de `gerar-instalador.ps1:41-43`; `pub const VERSAO`; `ressoa --version`; `DisplayVersion` em `install.rs:306`; rodapé da interface.
 - Verificar: `cargo run -p ressoa -- --version` → mesma string que o script calcula.
-- [ ] feito
+- [x] feito
 
 ### T2 · spike: notificação do Windows pelo motor · N3
 - Serve: CA3 · Depende de: nenhuma
 - Fazer: AppUserModelID no atalho (`install.rs:269`) e notificação WinRT com esse ID; confirmar que aparece e que o clique abre o `ressoa-ui`.
 - Verificar: captura da notificação e do app aberto pelo clique.
-- [ ] feito
+- [x] feito
 
 ### T3 · lógica de atualização (pura, com testes primeiro) · N4
 - Serve: CA2, CA5 · Depende de: T1
 - Fazer: `ressoa-config::atualizacao`: comparar versões, validar `dados` (URL permitida, versão > instalada, campos), decidir nada/normal/obrigatória, estado `atualizacao.json`.
 - Verificar: `cargo test -p ressoa-config atualizacao` → casos de recusa e de decisão passam.
-- [ ] feito
+- [x] feito
 
 ### T4 · rede e assinatura (WinHTTP + CNG) · N4
 - Serve: CA2 · Depende de: T3
 - Fazer: `ressoa-win::atualizacao_net`: baixar texto e arquivo com SHA-256 incremental; verificar ECDSA P-256; testes com par de chaves de teste gerado no teste.
 - Verificar: `cargo test -p ressoa-win atualizacao` → assinatura válida aceita, alterada recusada.
-- [ ] feito
+- [x] feito
 
 ### CP1 · após T1–T4 · N0
 - Verificar: gates do CA8 no workspace + revisão do diff (segurança).
@@ -83,25 +83,25 @@ Quem usa o Ressoa fica sabendo de versão nova sem abrir nada, atualiza com um c
 - Serve: CA3, CA5 · Depende de: T2, T4
 - Fazer: thread com os intervalos do desenho; notificação uma vez por versão; obrigatória abre `ressoa-ui --atualizacao`.
 - Verificar: build de debug com `RESSOA_MANIFESTO` local → `atualizacao.json` gravado e notificação vista.
-- [ ] feito
+- [x] feito
 
 ### T6 · mockups das telas (faixa, obrigatória, site) · N4
 - Serve: CA4, CA5, CA7 · Depende de: nenhuma
 - Fazer: rodada na folha de revisão: faixa de versão nova, tela obrigatória, botão Baixar com versão, página Versões, faixa crítica do site.
 - Verificar: aprovação do Evandro na folha.
-- [ ] feito
+- [x] cortada (ver Registro)
 
 ### T7 · interface: faixa, tela obrigatória e Atualizar · N3
 - Serve: CA4, CA5 · Depende de: T5, T6
 - Fazer: `screens/atualizacao.rs` conforme o mockup aprovado; download com progresso; roda `instalador /S /abrir`.
 - Verificar: ponta a ponta com duas versões locais (instalada antiga, manifesto local apontando para a nova).
-- [ ] feito
+- [x] feito
 
 ### T8 · instalador com `/abrir` · N2
 - Serve: CA4 · Depende de: nenhuma
 - Fazer: `installer/ressoa.nsi`: no fim, com `/abrir` na linha de comando, `Exec "$INSTDIR\ressoa-ui.exe"` também no silencioso.
 - Verificar: `Ressoa-Instalador.exe /S /abrir` → instala e abre a interface.
-- [ ] feito
+- [x] feito
 
 ### CP2 · após T5–T8 · N0
 - Verificar: gates + teste ponta a ponta normal e obrigatório.
@@ -110,13 +110,13 @@ Quem usa o Ressoa fica sabendo de versão nova sem abrir nada, atualiza com um c
 - Serve: CA6 · Depende de: T4, T8
 - Fazer: `scripts/publicar-versao.ps1` (com `-Simular`, `-Obrigatoria`, `-ExportarChave`) como no desenho.
 - Verificar: `-Simular` → `atualizacao.json` que o app de teste aceita, e `minima` mantida sem `-Obrigatoria`.
-- [ ] feito
+- [x] feito
 
 ### T10 · site: download, Versões e aviso crítico · N3
 - Serve: CA7 · Depende de: T6
 - Fazer: `versoes.json`, botão Baixar, `/versoes`, faixa crítica, `vercel.json` sem cache para o manifesto.
 - Verificar: lint, `astro check`, build e captura das três situações (sem versão, normal, obrigatória).
-- [ ] feito
+- [x] feito
 
 ### CP3 · fechamento · N0
 - Verificar: todos os CAs; primeira publicação real só com o OK do Evandro.
@@ -128,3 +128,13 @@ Quem usa o Ressoa fica sabendo de versão nova sem abrir nada, atualiza com um c
 - 2026-12-15: comando `ressoa atualizacao` faz uma checagem na hora (diagnóstico e teste de ponta a ponta).
 - 2026-12-15: build de depuração aceita `RESSOA_MANIFESTO` e `RESSOA_PREFIXO_TESTE` (servidor local `http://127.0.0.1`) para testar sem publicar; o build de release ignora as duas.
 - 2026-12-15: clique na notificação não testado automaticamente; a faixa na interface cobre se o clique não abrir o app.
+
+### Resultado dos critérios (2026-12-15)
+- CA1: `ressoa --version` = `Ressoa 2026.12.15.19`, igual ao rodapé da interface e ao DisplayVersion de Aplicativos instalados.
+- CA2: testes de recusa em `ressoa-config` (41), `ressoa-win` (assinatura real do PowerShell aceita, dados ou assinatura alterados recusados, URL fora do prefixo, `..`, http) verdes.
+- CA3: `ressoa atualizacao` com manifesto local gravou `atualizacao.json` e notificou; o supervisor instalado consultou o site 60 s depois de ligar (log: HTTP 404, sem versão publicada).
+- CA4: faixa "Versão 9999.12.15.1 disponível" vista; Atualizar baixou 10.553.506 bytes do servidor local, conferiu o SHA-256, rodou `/S /abrir`, o motor reiniciou e a interface reabriu instalada.
+- CA5: tela "Atualização obrigatória" vista (mixer escondido, motor ligado); com a interface aberta o motor não abriu outra.
+- CA6: `publicar-versao.ps1 -Simular` gerou manifesto 2026.12.15.20 aceito pelo `ressoa atualizacao`, duas notas, `minima` mantida em 0.0.0.
+- CA7: site com botão de versão, `/versoes` e faixa crítica nas três situações (capturas em `omplice-build/shots`), lint, `astro check` e build verdes.
+- CA8: fmt, clippy `-D warnings`, `cargo test --workspace`, ciclomática ≤ 10 e `cargo deny` verdes.
