@@ -1,10 +1,11 @@
 //! `install`, `uninstall` and the internal `finish-uninstall`. Owner: supervisor/CLI task.
-//! Per-user only: files in `%LOCALAPPDATA%\Programs\Ressoa`, the `HKCU` Run value and Start menu shortcuts.
+//! Per-user only: files in `%LOCALAPPDATA%\Programs\Ressoa`, the `HKCU` Run value, Start menu shortcuts and the
+//! entry of Windows' installed apps. `install` also switches the Sonar off and `uninstall` gives it back (`sonar`).
 //! No scheduled task and no admin rights.
 
 use crate::cli::{self, io_text};
-use crate::reg::Key;
-use crate::{defaults, log};
+use crate::reg::{self, Key};
+use crate::{defaults, log, proc, sonar};
 use ressoa_config::paths;
 use ressoa_config::presets::LIBRARY_FILE;
 use std::os::windows::process::CommandExt;
@@ -26,6 +27,12 @@ const EXE: &str = "ressoa.exe";
 const UI_EXE: &str = "ressoa-ui.exe";
 const RESTORE_LINK: &str = "Restaurar som.lnk";
 const APP_LINK: &str = "Ressoa.lnk";
+const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Ressoa";
+const NO_DRIVER: &str = "O Ressoa precisa do driver de áudio do SteelSeries Sonar. Instale o SteelSeries GG (steelseries.com/gg), abra o Sonar uma vez e rode o instalador de novo.";
+/// The interface gets this long to close on its own before it is ended.
+const UI_GRACE: Duration = Duration::from_secs(4);
+/// The engine and its supervisor get this long to exit after the stop signal.
+const EXIT_WAIT: Duration = Duration::from_secs(10);
 /// `finish-uninstall` retries for this long while the stopping processes release their files.
 const DELETE_TRIES: u32 = 50;
 const DELETE_PAUSE: Duration = Duration::from_millis(200);
@@ -40,9 +47,11 @@ pub fn dispatch(cmd: &str, args: &[&str]) -> Option<Result<(), String>> {
     })
 }
 
-/// Copies the exe, `ressoa-ui.exe` (when it sits next to it) and `assets` into the install directory, then
-/// registers the autostart value and the Start menu shortcuts.
+/// Checks the Sonar driver, stops what runs from an earlier install and switches the Sonar off (nothing is copied
+/// before this succeeds), then copies the exe, `ressoa-ui.exe` (when it sits next to it) and `assets` into the
+/// install directory and registers the autostart value, the Start menu shortcuts and the installed apps entry.
 fn install() -> Result<(), String> {
+    prepare()?;
     let exe = env::current_exe()
         .map_err(|e| format!("caminho do executável desconhecido: {}", io_text(&e)))?;
     let src = exe.parent().ok_or("caminho do executável inválido")?;
@@ -52,36 +61,67 @@ fn install() -> Result<(), String> {
     if !same_dir(src, &dir) {
         copy_payload(&exe, src, &dir).map_err(|e| {
             format!(
-                "falha ao copiar os arquivos para {}: {} (se o Ressoa está em execução, rode \"ressoa stop\" antes)",
+                "falha ao copiar os arquivos para {}: {}",
                 dir.display(),
                 io_text(&e)
             )
         })?;
     }
-    let target = dir.join(EXE);
-    Key::create(HKEY_CURRENT_USER, RUN_KEY)
-        .and_then(|k| k.set_string(RUN_VALUE, &format!("\"{}\"", target.display())))
-        .map_err(|e| format!("falha ao registrar a inicialização com o Windows: {e}"))?;
-    create_shortcuts(&dir).map_err(|e| format!("falha ao criar os atalhos: {e}"))?;
+    register(&dir)?;
     println!("Ressoa instalado em {}.", dir.display());
     println!(
         "Ele inicia junto com o Windows; para iniciar agora, execute {}.",
-        target.display()
+        dir.join(EXE).display()
     );
     Ok(())
 }
 
-/// Stops the engine, restores the Windows defaults, removes the autostart value and the shortcuts, then hands the
-/// deletion of the install directory to a copy of this exe in `%TEMP%` (a running exe cannot delete itself).
-fn uninstall() -> Result<(), String> {
-    cli::stop_engine()?;
-    if let Err(e) = defaults::restore() {
-        log::warn(&e);
-        eprintln!("ressoa: {e}");
+/// The autostart value, the Start menu shortcuts and the installed apps entry.
+fn register(dir: &Path) -> Result<(), String> {
+    Key::create(HKEY_CURRENT_USER, RUN_KEY)
+        .and_then(|k| k.set_string(RUN_VALUE, &format!("\"{}\"", dir.join(EXE).display())))
+        .map_err(|e| format!("falha ao registrar a inicialização com o Windows: {e}"))?;
+    create_shortcuts(dir).map_err(|e| format!("falha ao criar os atalhos: {e}"))?;
+    write_uninstall_entry(UNINSTALL_KEY, dir)
+        .map_err(|e| format!("falha ao registrar o Ressoa em Aplicativos instalados: {e}"))
+}
+
+fn prepare() -> Result<(), String> {
+    if !sonar::driver_present() {
+        return Err(NO_DRIVER.to_string());
     }
+    stop_running()?;
+    sonar::switch()
+}
+
+/// Stops what runs from an earlier install, so the copy finds no locked file: the interface (asked to close, ended
+/// after `UI_GRACE`) and the engine with its supervisor.
+fn stop_running() -> Result<(), String> {
+    proc::close_windows(&proc::pids(UI_EXE), None);
+    if !proc::wait_gone(UI_EXE, UI_GRACE) {
+        proc::pids(UI_EXE).into_iter().for_each(proc::terminate);
+    }
+    cli::stop_engine()?;
+    if proc::wait_gone(EXE, EXIT_WAIT) {
+        Ok(())
+    } else {
+        Err(format!(
+            "o Ressoa continua em execução depois de {} s; feche-o e tente de novo",
+            EXIT_WAIT.as_secs()
+        ))
+    }
+}
+
+/// Stops the engine and the interface, restores the Windows defaults and the Sonar, removes the autostart value, the
+/// shortcuts and the installed apps entry, then hands the deletion of the install directory to a copy of this exe in
+/// `%TEMP%` (a running exe cannot delete itself).
+fn uninstall() -> Result<(), String> {
+    stop_running()?;
+    restore_system();
     if let Ok(run) = Key::create(HKEY_CURRENT_USER, RUN_KEY) {
         run.delete_value(RUN_VALUE);
     }
+    reg::delete_tree(HKEY_CURRENT_USER, UNINSTALL_KEY);
     let menu = start_menu_dir()?;
     for link in [RESTORE_LINK, APP_LINK] {
         let _ = fs::remove_file(menu.join(link));
@@ -102,6 +142,17 @@ fn uninstall() -> Result<(), String> {
         dir.display()
     );
     Ok(())
+}
+
+/// Gives back what the install changed outside its directory: the Windows defaults and the Sonar. A failure is
+/// shown, not fatal: the rest of the uninstall must still run.
+fn restore_system() {
+    if let Err(e) = defaults::restore() {
+        warn(&e);
+    }
+    if let Err(e) = sonar::restore() {
+        warn(&format!("falha ao devolver o Sonar: {e}"));
+    }
 }
 
 /// Runs from `%TEMP%`: deletes the install directory, then its own exe. Only the real install directory is
@@ -235,6 +286,55 @@ fn shortcut(
     }
 }
 
+/// A step of the uninstall that failed but must not stop it: logged and shown.
+fn warn(msg: &str) {
+    log::warn(msg);
+    eprintln!("ressoa: {msg}");
+}
+
+/// The entry of Windows' installed apps (per user): `ressoa uninstall` is its uninstaller.
+fn write_uninstall_entry(key_path: &str, dir: &Path) -> windows::core::Result<()> {
+    let exe = dir.join(EXE);
+    let ui = dir.join(UI_EXE);
+    let icon = if ui.is_file() { &ui } else { &exe };
+    let kb = u32::try_from(dir_size(dir) / 1024).unwrap_or(u32::MAX);
+    let key = Key::create(HKEY_CURRENT_USER, key_path)?;
+    for (name, value) in [
+        ("DisplayName", "Ressoa".to_string()),
+        ("DisplayIcon", icon.display().to_string()),
+        ("Publisher", "Evandro".to_string()),
+        ("DisplayVersion", env!("CARGO_PKG_VERSION").to_string()),
+        ("InstallLocation", dir.display().to_string()),
+        (
+            "UninstallString",
+            format!("\"{}\" uninstall", exe.display()),
+        ),
+    ] {
+        key.set_string(name, &value)?;
+    }
+    for (name, value) in [("NoModify", 1), ("NoRepair", 1), ("EstimatedSize", kb)] {
+        key.set_dword(name, value)?;
+    }
+    Ok(())
+}
+
+/// Bytes of the files below `dir`.
+fn dir_size(dir: &Path) -> u64 {
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| Some((entry.path(), entry.metadata().ok()?)))
+        .map(|(path, meta)| {
+            if meta.is_dir() {
+                dir_size(&path)
+            } else {
+                meta.len()
+            }
+        })
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -265,5 +365,38 @@ mod tests {
         assert!(finish_uninstall(victim.to_str().unwrap()).is_err());
         assert!(victim.exists());
         let _ = fs::remove_dir_all(&victim);
+    }
+
+    #[test]
+    fn the_uninstall_entry_has_what_windows_needs_and_goes_away() {
+        let root = env::temp_dir().join(format!("ressoa-entry-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("assets")).unwrap();
+        fs::write(root.join(EXE), vec![0u8; 3000]).unwrap();
+        fs::write(root.join("assets").join("x.toml"), vec![0u8; 2500]).unwrap();
+        let key_path = format!(r"Software\RessoaTest-install-{}", std::process::id());
+        write_uninstall_entry(&key_path, &root).unwrap();
+        let key = Key::open_read(HKEY_CURRENT_USER, &key_path).unwrap();
+        assert_eq!(key.dword("NoModify"), Some(1));
+        assert_eq!(key.dword("NoRepair"), Some(1));
+        assert_eq!(key.dword("EstimatedSize"), Some(5));
+        let out = Command::new("reg")
+            .args(["query", &format!(r"HKCU\{key_path}")])
+            .creation_flags(CREATE_NO_WINDOW.0)
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains(&format!("\"{}\" uninstall", root.join(EXE).display())));
+        assert!(text.contains(&format!("InstallLocation    REG_SZ    {}", root.display())));
+        assert!(text.contains("DisplayName    REG_SZ    Ressoa"));
+        // No ressoa-ui.exe in the folder: the icon is the exe.
+        assert!(text.contains(&format!(
+            "DisplayIcon    REG_SZ    {}",
+            root.join(EXE).display()
+        )));
+        drop(key);
+        reg::delete_tree(HKEY_CURRENT_USER, &key_path);
+        assert!(Key::open_read(HKEY_CURRENT_USER, &key_path).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 }

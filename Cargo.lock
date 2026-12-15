@@ -1748,6 +1748,8 @@ dependencies = [
  "ressoa-win",
  "rtrb",
  "rusqlite",
+ "serde",
+ "serde_json",
  "toml 0.8.23",
  "windows",
  "windows-core",

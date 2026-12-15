@@ -17,11 +17,16 @@ Ao compartilhar a tela inteira, o Discord captura o áudio de todos os processos
 Configuração: `%LOCALAPPDATA%\Ressoa\config.toml` (o motor relê ao salvar). Presets do usuário: `%LOCALAPPDATA%\Ressoa\presets.toml`. Log: `%LOCALAPPDATA%\Ressoa\engine.log`.
 
 ## Instalar no lugar do Sonar
-1. `powershell -ExecutionPolicy Bypass -File scripts\trocar-sonar.ps1`: desliga o Sonar nas configurações do GG, fecha o GG, tira o início automático do GG e zera a redireção do APO do Sonar. Guarda o estado original em `%LOCALAPPDATA%\Ressoa\backup-sonar.json`.
-2. `ressoa install`: copia para `%LOCALAPPDATA%\Programs\Ressoa`, inicia com o Windows (HKCU Run, sem administrador) e cria os atalhos "Ressoa" e "Restaurar som" no menu Iniciar.
+Requisitos: SteelSeries GG com o Sonar instalado (o Ressoa usa o driver de áudio virtual dele). Não precisa de Python nem de administrador.
+
+Rode o `Ressoa-Instalador-<versão>.exe` (gerado por `scripts\gerar-instalador.ps1`) ou, com o `ressoa.exe` em mãos, `ressoa install`. Os dois fazem o mesmo, nesta ordem:
+1. Confere o driver virtual do Sonar. Sem ele, para antes de copiar qualquer coisa e diz o que instalar: o SteelSeries GG (steelseries.com/gg), abrindo o Sonar uma vez.
+2. Para o Ressoa e a interface, se estiverem rodando (numa atualização).
+3. Troca o Sonar: desliga o Sonar nas configurações do GG, fecha o GG, tira o início automático do GG e zera a redireção do APO do Sonar. Guarda o estado original em `%LOCALAPPDATA%\Ressoa\backup-sonar.json`, só na primeira troca; repetir é seguro.
+4. Copia para `%LOCALAPPDATA%\Programs\Ressoa`, inicia com o Windows (HKCU Run), cria os atalhos "Ressoa" e "Restaurar som" no menu Iniciar e registra o Ressoa em "Aplicativos instalados" do Windows.
 
 ## Voltar ao Sonar
-`powershell -ExecutionPolicy Bypass -File scripts\trocar-sonar.ps1 -Desfazer`: desinstala o Ressoa e devolve tudo o que o passo 1 mudou. O inicializador do GG roda elevado e fica residente; se o GG não abrir sozinho em 30 segundos, reinicie o Windows (ou saia e entre de novo) para o GG e o Sonar voltarem como antes.
+Desinstale o Ressoa em "Aplicativos instalados" do Windows (ou rode `ressoa uninstall`): para o Ressoa, devolve tudo o que a troca mudou a partir do backup (redireção do APO, início automático e Sonar ativado no GG), abre o GG e remove os arquivos e a entrada. O inicializador do GG roda elevado e fica residente; se o GG não abrir sozinho em 30 segundos, reinicie o Windows (ou saia e entre de novo) para o GG e o Sonar voltarem como antes.
 
 Sem som e com pressa: atalho "Restaurar som" (`ressoa restore-defaults`) devolve os padrões do Windows aos dispositivos físicos, com o motor parado ou não.
 

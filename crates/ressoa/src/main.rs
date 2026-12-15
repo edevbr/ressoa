@@ -12,8 +12,10 @@ mod guard;
 mod install;
 mod log;
 mod names;
+mod proc;
 mod reg;
 mod rt;
+mod sonar;
 mod supervisor;
 mod voice;
 
