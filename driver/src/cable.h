@@ -16,16 +16,17 @@ Abstract:
         consumidor têm sempre o mesmo formato: o cabo só copia bytes, sem conversão nem checagem de formato;
       - sem consumidor rodando, o som do produtor é descartado;
       - sem som no cabo (produtor parado, vazio ou ainda enchendo), o consumidor
-        recebe silêncio. O consumidor só começa a ler depois de um pré-enchimento
-        (RA_CABLE_PREFILL_MS), para absorver a diferença de fase entre os dois relógios.
+        recebe silêncio. O consumidor só começa a ler depois de um pré-enchimento de um pacote do produtor (o
+        intervalo de notificação da saída) mais um do consumidor (o da captura): os dois lados andam em relógios sem
+        relação de fase e cada um mexe no cabo um pacote por vez, então menos que isso deixa a leitura achar o cabo
+        vazio. Com os dois em 10 ms são 20 ms; com os dois em 128 quadros, 5,3 ms.
 --*/
 
 #pragma once
 
 #define RA_CABLE_SIZE           (128 * 1024)    // 455 ms (48 kHz, 2 canais, 24 bits)
-#define RA_CABLE_PREFILL_MS     20
 
-// O que o cabo precisa saber do formato do produtor: taxa (pré-enchimento) e tamanho do quadro (só quadros inteiros).
+// O que o cabo e o stream precisam saber do formato: taxa (relógio do stream) e tamanho do quadro (só quadros inteiros).
 typedef struct _CABLE_FORMAT
 {
     ULONG   SampleRate;
@@ -35,9 +36,10 @@ typedef struct _CABLE_FORMAT
 VOID CableInit();
 
 //
-// Chamadas de SetState: Start no RUN, Stop ao sair dele. Produtor = render.
+// Chamadas de SetState: Start no RUN, Stop ao sair dele. Produtor = render. PacketFrames é o pacote do stream (quadros
+// por intervalo de notificação); só a captura o usa, para o pré-enchimento.
 //
-VOID CableStart(_In_ BOOLEAN Producer, _In_ const CABLE_FORMAT * Format);
+VOID CableStart(_In_ BOOLEAN Producer, _In_ const CABLE_FORMAT * Format, _In_ ULONG PacketFrames);
 VOID CableStop(_In_ BOOLEAN Producer);
 
 //

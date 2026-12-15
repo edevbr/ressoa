@@ -474,7 +474,7 @@ STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::SetState(_In_ KSSTATE State)
     {
         if (m_Kind != EndpointDiscard)
         {
-            CableStart(!m_Capture, &m_Format);
+            CableStart(!m_Capture, &m_Format, PacketFrames());
         }
 
         if (m_Notify || m_Kind != EndpointDiscard)

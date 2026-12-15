@@ -20,7 +20,8 @@ typedef struct _CABLE
     ULONG           ReadPos;
     ULONG           WritePos;
     ULONG           Fill;
-    ULONG           Prefill;
+    ULONG           ProducerFrames;         // pacote (quadros por notificação) de cada lado, em RUN
+    ULONG           ConsumerFrames;
     BOOLEAN         ProducerRunning;
     BOOLEAN         ConsumerRunning;
     BOOLEAN         Primed;
@@ -44,7 +45,7 @@ VOID CableInit()
     KeInitializeSpinLock(&g_Cable.Lock);
 }
 
-VOID CableStart(_In_ BOOLEAN Producer, _In_ const CABLE_FORMAT * Format)
+VOID CableStart(_In_ BOOLEAN Producer, _In_ const CABLE_FORMAT * Format, _In_ ULONG PacketFrames)
 {
     KIRQL irql;
 
@@ -54,11 +55,12 @@ VOID CableStart(_In_ BOOLEAN Producer, _In_ const CABLE_FORMAT * Format)
     if (Producer)
     {
         g_Cable.Format = *Format;
-        g_Cable.Prefill = (ULONG)(((ULONGLONG)Format->SampleRate * RA_CABLE_PREFILL_MS / 1000) * Format->BlockAlign);
+        g_Cable.ProducerFrames = PacketFrames;
         g_Cable.ProducerRunning = TRUE;
     }
     else
     {
+        g_Cable.ConsumerFrames = PacketFrames;
         g_Cable.ConsumerRunning = TRUE;
     }
 
@@ -114,7 +116,14 @@ ULONG CableRead(_Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG By
 
     KeAcquireSpinLock(&g_Cable.Lock, &irql);
 
-    if (g_Cable.Primed || g_Cable.Fill >= g_Cable.Prefill)
+    // Pré-enchimento: o produtor entrega um pacote por vez e o consumidor leva um pacote por vez, em relógios sem
+    // relação de fase; com um pacote do produtor mais um do consumidor guardados, nenhuma leitura chega a achar o
+    // cabo vazio. O Fill sobe em degraus do pacote do produtor, então o que se espera na prática é o degrau acima.
+    // Nunca mais que metade do buffer, para o cabo sempre poder encher.
+    ULONG prefill = min((g_Cable.ProducerFrames + g_Cable.ConsumerFrames) * (ULONG)g_Cable.Format.BlockAlign,
+                        (ULONG)RA_CABLE_SIZE / 2);
+
+    if (g_Cable.Primed || g_Cable.Fill >= prefill)
     {
         g_Cable.Primed = TRUE;
 
