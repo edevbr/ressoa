@@ -33,13 +33,15 @@ O Ressoa traz o próprio driver de áudio e deixa de depender do SteelSeries Son
 - F2: `RessoaAudio` (CA2).
 - F3 (feita, no branch `driver-proprio`): motor sem Sonar e `ressoa driver install/uninstall`.
 - F4: testes na VM (CA3, CA4), pelo roteiro `docs/roteiros/vm-driver.md`. Precisa da Plataforma do Hipervisor do Windows ligada (administrador e reinício) e do QEMU.
-- F5: certificado EV do MEI (SSL.com, EV para empresário individual, assinatura em nuvem), conta no programa de hardware da Microsoft, envio por atestação, instalador final (CA5).
+- F5: certificado EV do MEI (SSL.com, EV para empresário individual, assinatura em nuvem), conta no programa de hardware da Microsoft, testes HLK e envio para certificação WHCP (a atestação serve só de etapa de teste), instalador final (CA5).
 
 ## 6. Riscos
 - Driver de kernel com erro dá tela azul: só na VM até a F4 passar.
 - A Microsoft pode demorar a aprovar a conta do programa de hardware; sem ela não há instalação em PC de terceiros.
 
 ## 7. Registro
+- 2026-12-15: Política de drivers do Windows (atualização de abril de 2026; https://support.microsoft.com/en-us/windows/hardware/drivers/the-windows-driver-policy e o anúncio de 26/03/2026): em modo de imposição só carregam drivers certificados pelo WHCP ou na lista de permissão; a Microsoft não diz se a assinatura por atestação vale (pergunta aberta nos comentários do anúncio). O driver do Sonar instalado no PC do Evandro tem a EKU 1.3.6.1.4.1.311.10.3.5 (Windows Hardware Driver Verification, certificação WHCP), não a de atestação. Decisão: a F5 mira a certificação WHCP (EV, conta no Hardware Dev Center, testes HLK com controlador em VM Windows Server de avaliação e a VM de testes como cliente); atestação só como etapa de teste.
+- 2026-12-15: Driver em C++ (PortCls agora; ACX fica para avaliar depois). O teste de ferramentas estáticas do WHCP exige CodeQL para C/C++ e não há caminho documentado para Rust (estudo em `C:\Users\Evandro\omplice-build\rust-driver\viabilidade.md`: um driver KMDF em Rust e os bindings do ACX compilam, mas o projeto da Microsoft ainda não é recomendado para produção). O motor continua em Rust.
 - 2026-12-14: F1 e F2 prontas. Kit WDK/SDK 10.0.26100.6584 por NuGet (o 28000 pede VS 2026) e toolset de driver do VSIX oficial com SHA-256 fixado, tudo em `%USERPROFILE%\omplice-build`, sem administrador. `RessoaAudio` em WDM puro: seis endpoints, papel em `{8BB51D52-CDC3-49F2-B5C0-F005DB629F79},1` (VT_UI4) no `EP\0` de cada endpoint, cabo do microfone com 20 ms de pré-enchimento e sem conversão de formato (formatos diferentes nos dois lados dão silêncio). Build sem avisos, HVCI ok, InfVerif ok, assinado com certificado de teste em memória. Guarda contra BlockAlign zero no cabo acrescentada na revisão.
 - 2026-12-14: F3 não entra no `main` instalado antes do driver assinado pela Microsoft: no PC do Evandro não dá para usar modo de teste (anti-cheat), então trocar o motor para o driver próprio antes disso o deixaria sem som. A F3 fica em branch até a F5.
 - 2026-12-14: o instalador anterior exigia o driver do Sonar; o Evandro corrigiu o conceito: o Ressoa é alternativa ao Sonar, não complemento.
