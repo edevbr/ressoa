@@ -1,6 +1,7 @@
-# Gera o instalador do Ressoa (Ressoa-Instalador-<versão>.exe) a partir do main, para mandar a quem não tem o repositório.
+﻿# Gera o instalador do Ressoa (Ressoa-Instalador-<versão>.exe) a partir do main, para mandar a quem não tem o repositório.
 # Uso: powershell -ExecutionPolicy Bypass -File scripts\gerar-instalador.ps1 [-Makensis <caminho do makensis.exe>]
 # O makensis vem do parâmetro, da variável MAKENSIS, do PATH ou de %USERPROFILE%\omplice-build\tools\nsis-3.13.
+# Gravado em UTF-8 com BOM: sem ele o PowerShell 5.1 lê os acentos das mensagens como ANSI.
 param([string]$Makensis)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
@@ -27,9 +28,9 @@ New-Item -ItemType Directory -Force -Path $payload | Out-Null
 Copy-Item (Join-Path $bin 'ressoa.exe'), (Join-Path $bin 'ressoa-ui.exe') $payload
 Copy-Item (Join-Path $repo 'assets') (Join-Path $payload 'assets') -Recurse
 
-# O ícone é o mesmo que o build do ressoa-ui embute (gerado em OUT_DIR).
-$icon = Get-ChildItem (Join-Path $bin 'build') -Recurse -Filter 'ressoa.ico' |
-    Where-Object { $_.FullName -like '*ressoa-ui-*' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+# O ícone é o mesmo que o build do ressoa-ui embute (gerado em release\build\ressoa-ui\<hash>\out).
+$icon = Get-ChildItem (Join-Path $bin 'build\ressoa-ui') -Recurse -Filter 'ressoa.ico' |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $icon) { throw 'ícone ressoa.ico não encontrado no build do ressoa-ui' }
 
 $commit = git -C $repo rev-parse --short HEAD
