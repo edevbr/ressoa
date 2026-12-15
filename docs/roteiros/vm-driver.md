@@ -29,7 +29,7 @@ pnputil /enum-drivers | findstr /i "ressoaaudio oem"
 Get-PnpDevice -Class MEDIA | Where-Object { $_.HardwareID -contains 'Root\RessoaAudio' } | Format-List Status, InstanceId
 Get-PnpDevice -Class AudioEndpoint | Where-Object FriendlyName -like '*Ressoa*' | Format-Table Status, FriendlyName
 ```
-Esperado: um pacote publicado, o dispositivo com `Status OK` e seis endpoints (Jogo, Chat, Mídia, Aux, entrada do motor e Microfone).
+Esperado: um pacote publicado, o dispositivo com `Status OK` e seis endpoints com nome próprio: "Ressoa Jogo", "Ressoa Chat", "Ressoa Mídia", "Ressoa Aux", "Ressoa entrada do microfone" e "Ressoa Microfone" (cada um seguido de "(Ressoa Audio)"). Com o motor rodando, Mídia e Aux aparecem como `Unknown`: o motor oculta esses dois canais enquanto estão desligados na configuração (o padrão); Jogo, Chat e o microfone ganham os nomes "Ressoa: <fone>" etc. e voltam aos nomes acima quando o motor para. O nome do INF só vale na primeira criação do endpoint: ao trocar o driver numa VM que já o tinha, rode `ressoa.exe driver uninstall` e `install` para ver os nomes novos.
 3. O papel de cada endpoint (propriedade do Ressoa). Se a coluna Papel vier vazia, o Windows não repassou a propriedade e o motor depende do `EP\0`:
 ```
 foreach ($fluxo in 'Render','Capture') {
@@ -47,12 +47,12 @@ Esperado: papéis 2, 1, 5, 6, 3 (render) e 3 (captura). O `reg query` mostra o `
 .\ressoa-bench.exe probe
 Get-Content "$env:LOCALAPPDATA\Ressoa\engine.log" -Tail 20
 ```
-Esperado: `Estado: rodando`, cada endpoint do Ressoa com `role=...` na sondagem e nenhuma linha "driver do Ressoa não encontrado" no log.
+Esperado: `Estado: rodando` sem mensagem, cada endpoint do Ressoa com `role=...` na sondagem, o Jogo com `mix: 48000 Hz, 8 ch, F32, mask=0x63f`, o loopback dos canais virtuais com taxa perto de 48000 Hz e intervalo (p50) perto de 10 ms, e nenhuma linha "driver do Ressoa não encontrado" nem `0x8889` no log.
 5. Idempotência: `ressoa.exe driver install` de novo (um pedido de administrador, termina sem erro e sem segundo dispositivo: o `Get-PnpDevice` acima continua com um só).
 
 ## 3. Som (CA3)
-1. Toque algo no "Ressoa Jogo" e no "Ressoa Chat" (Configurações, Sistema, Som, ou `ressoa-bench tone <id> 5 1000` com o id do `probe`). Deve sair no fone ou no dispositivo de saída da VM, tratado pelo motor.
-2. Cabo do microfone: `ressoa-bench miclink` deve passar (o tom entra na saída "entrada do motor" e sai no "Ressoa Microfone"). Se der silêncio, confira o formato dos dois lados (taxa, canais, bits).
+1. Toque algo no "Ressoa Jogo" e no "Ressoa Chat" (Configurações, Sistema, Som, ou `ressoa-bench tone <id> 5 1000` com o id do `probe`). Deve sair no fone ou no dispositivo de saída da VM, tratado pelo motor. Para medir, ponha o motor em modo compartilhado (`ressoa.exe set output.exclusive false`), toque o tom e grave o loopback do físico com `ressoa-bench rec "Alto-falantes" 5 arquivo.wav` (medido na VM: -12 dBFS com o tom de -12 dBFS, -240 dBFS sem tom); depois volte com `ressoa.exe set output.exclusive true`. Taxa do relógio do driver: `ressoa-bench rec "Ressoa Chat" 10 arquivo.wav` deve gravar 480000 amostras.
+2. Cabo do microfone: `ressoa-bench miclink` com o motor **parado** (`ressoa.exe stop`) deve passar, com o nível do tom no "Ressoa Microfone" (perto de -12 dBFS) no exclusivo e no compartilhado, e o formato do cabo é um só (48 kHz, estéreo, PCM 24 bits). Com o motor rodando, o relé do microfone abre a entrada do cabo em exclusivo e briga com o tom do teste (`mic: 0x8889000A` no log). A VM não tem sinal no microfone físico emulado: o nível do "Ressoa Microfone" no `share-test` é -240 dBFS e só prova que o relé abriu (`mic de passagem ativo: true`).
 3. `ressoa-bench share-test` deve mostrar as três linhas `[ok]`.
 
 ## 4. Sem o driver, com o botão (item 5 da F3)

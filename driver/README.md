@@ -13,19 +13,41 @@ Spec: `docs/specs/2026-12-14-driver-proprio.md`. Nome do dispositivo: "Ressoa Au
 | Ressoa Chat                                   | saída  | estéreo      | 1     | descarta o som                                     |
 | Ressoa Mídia                                  | saída  | estéreo      | 5     | descarta o som                                     |
 | Ressoa Aux                                    | saída  | estéreo      | 6     | descarta o som                                     |
-| Ressoa Microfone (entrada do motor)           | saída  | estéreo/mono | 3     | o que toca aqui sai em "Ressoa Microfone" (cabo)   |
-| Ressoa Microfone                              | captura| estéreo/mono | 3     | entrega o que está no cabo; silêncio se não houver |
+| Ressoa entrada do microfone                   | saída  | estéreo      | 3     | o que toca aqui sai em "Ressoa Microfone" (cabo)   |
+| Ressoa Microfone                              | captura| estéreo      | 3     | entrega o que está no cabo; silêncio se não houver |
 
-Formatos de todos: float 32 e PCM 24/16 bits, a 48 kHz (padrão: float 32, 48 kHz) e 44,1 kHz. Modos de sinal: padrão e RAW.
-Modo exclusivo permitido. Sem nós de volume/mudo na topologia: o volume é o do próprio Windows.
+O Windows mostra cada nome seguido do nome do dispositivo: "Ressoa Jogo (Ressoa Audio)".
+Formatos de Jogo, Chat, Mídia e Aux: float 32 e PCM 24/16 bits, a 48 kHz (padrão: float 32, 48 kHz) e 44,1 kHz; o Windows monta o
+formato do endpoint (PCM 24 bits, 48 kHz) pela interseção de faixas de `wave.cpp`, que devolve a máscara de canais certa (Jogo: 0x63F).
+Formato do cabo: um só, 48 kHz, estéreo, PCM 24 bits. Modos de sinal: padrão e RAW. Modo exclusivo permitido. Sem nós de
+volume/mudo na topologia: o volume é o do próprio Windows.
+
+### Nomes
+
+O nome de cada endpoint é o do pino do jack da topologia (`KSPIN_DESCRIPTOR.Name`): um GUID por endpoint (`endpoints.cpp`), com o texto
+gravado pelo INF em `HKR\MediaCategories` (seção `[Strings]`, `GUID.Name.*`: o INF e o `endpoints.cpp` têm de bater). Duas regras do Windows:
+- o nome "Alto-falantes" é fixo para a categoria `KSNODETYPE_SPEAKER` e o `Name` é ignorado; por isso as saídas usam
+  `KSNODETYPE_LINE_CONNECTOR` (endpoint de linha); o microfone usa `KSNODETYPE_MICROPHONE`;
+- o nome vale só na primeira criação do endpoint: ao trocar o driver num PC que já o tinha, o nome antigo continua até
+  `ressoa driver uninstall` e `install`.
+
+O motor também renomeia os endpoints ativos ("Ressoa: <fone>", "Ressoa Chat: <fone>" etc., `names.rs`) e devolve o nome do INF ao sair:
+o `driver_name` de `names.rs` repete os nomes do INF, e a entrada do cabo (papel 3 de saída) não é renomeada.
 
 ### O cabo
 
 A saída "entrada do motor" e a captura "Ressoa Microfone" se ligam por um buffer circular do driver (`src/cable.cpp`):
 spinlock, buffer estático de 128 KiB (nada é alocado no caminho do áudio), excesso descartado, silêncio quando não há som.
-Sem conversão no kernel: **os dois lados precisam estar no mesmo formato** (taxa, canais, bits e float/PCM); se
-forem diferentes, a captura recebe silêncio. Sem a captura aberta, o que toca na saída é descartado. A captura só começa
-a ler depois de 20 ms de pré-enchimento (absorve a fase entre os dois relógios), então o cabo soma de 10 a 20 ms de atraso.
+Sem conversão no kernel: os dois pinos aceitam **um formato só** (48 kHz, estéreo, PCM 24 bits), então os dois lados são sempre
+iguais, no modo compartilhado e no exclusivo. Tem de ser PCM inteiro: medido na VM, um endpoint cujo único formato é float 32
+fica "não presente" (o Windows não monta o formato de dispositivo). Sem a captura aberta, o que toca na saída é descartado.
+A captura só começa a ler depois de 20 ms de pré-enchimento (absorve a fase entre os dois relógios), então o cabo soma de 10 a 20 ms de atraso.
+
+### O relógio
+
+Não há hardware: a posição de cada stream anda pelo QPC (`GetPosition` e o timer). O timer de notificação é de um disparo só
+(`ExSetTimer` conta em unidades de 100 ns) e é rearmado a cada disparo pelo calendário (`m_NextTick`), não pelo fim do
+callback: o período do timer do Windows acumulava o atraso de cada disparo e o relógio ficava uns 3 % lento.
 
 ## Propriedade de papel (lida pelo motor)
 
@@ -74,7 +96,7 @@ Sem administrador. Tudo pesado fica em `%USERPROFILE%\omplice-build` (E: está q
 | `src/adapter.cpp`               | `DriverEntry`, `AddDevice`, `StartDevice`: registra wave + topologia de cada endpoint |
 | `src/endpoints.cpp`             | tabela de endpoints, formatos, pinos e filtros                                     |
 | `src/wave.cpp`, `wave.h`        | miniport WaveRT: formatos, modos, criação do stream                                |
-| `src/stream.cpp`, `stream.h`    | stream: relógio por QPC, timer de notificação, descarte / cabo                     |
+| `src/stream.cpp`, `stream.h`    | stream: relógio por QPC, timer de notificação por calendário, descarte / cabo      |
 | `src/cable.cpp`, `cable.h`      | buffer circular do cabo                                                            |
 | `src/topology.cpp`              | miniport de topologia e descrição de jack                                          |
 | `src/props.cpp`, `newdelete.cpp`| resposta a BASICSUPPORT; new/delete sobre o pool NX                                |
