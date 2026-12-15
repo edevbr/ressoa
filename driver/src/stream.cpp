@@ -35,6 +35,10 @@ CMiniportWaveRTStream::~CMiniportWaveRTStream()
         m_pTimer = NULL;
     }
 
+#if RA_DIAG
+    PublishDiag();
+#endif
+
     if (m_pMiniport)
     {
         m_pMiniport->StreamClosed();
@@ -84,6 +88,61 @@ NTSTATUS CMiniportWaveRTStream::Init(
 
     return STATUS_SUCCESS;
 }
+
+#if RA_DIAG
+//
+// Build de diagnóstico: grava as estatísticas do stream em
+// HKLM\SYSTEM\CurrentControlSet\Services\RessoaAudio\Diag, um valor de texto por tipo de endpoint (Discard, CableIn,
+// CableOut) com os números do último stream desse tipo. Em CableOut entram também os contadores do cabo. Só com PASSIVE_LEVEL
+// (o destrutor), nada no caminho do áudio.
+//
+VOID CMiniportWaveRTStream::PublishDiag()
+{
+    PAGED_CODE();
+
+    static const WCHAR * const names[] = { L"Discard", L"CableIn", L"CableOut" };
+    WCHAR text[320];
+    CABLE_STATS cable = {};
+
+    if (m_Kind == EndpointCableOut)
+    {
+        CableGetStats(&cable);
+    }
+
+    if (!NT_SUCCESS(RtlStringCbPrintfW(
+            text, sizeof(text),
+            L"%s periodHns=%I64u ticks=%lu lostTicks=%lu maxLateHns=%I64u late>0.5/1/2ms=%lu/%lu/%lu early=%lu staleReads=%lu | cable primes=%lu underruns=%lu drops=%lu minFillFrames=%lu",
+            m_Capture ? L"capture" : L"render", m_PeriodHns, m_DiagTicks, m_DiagLostTicks, m_DiagMaxLateHns,
+            m_DiagLate[0], m_DiagLate[1], m_DiagLate[2], m_DiagEarly, m_DiagStaleReads,
+            cable.Primes, cable.Underruns, cable.Drops,
+            (cable.MinFill == MAXULONG || m_Format.BlockAlign == 0) ? 0UL : cable.MinFill / m_Format.BlockAlign)))
+    {
+        return;
+    }
+
+    UNICODE_STRING keyName = RTL_CONSTANT_STRING(
+        L"\\Registry\\Machine\\SYSTEM\\CurrentControlSet\\Services\\RessoaAudio\\Diag");
+    OBJECT_ATTRIBUTES attributes;
+    InitializeObjectAttributes(&attributes, &keyName, OBJ_CASE_INSENSITIVE | OBJ_KERNEL_HANDLE, NULL, NULL);
+
+    HANDLE key;
+    if (!NT_SUCCESS(ZwCreateKey(&key, KEY_SET_VALUE, &attributes, 0, NULL, REG_OPTION_VOLATILE, NULL)))
+    {
+        return;
+    }
+
+    UNICODE_STRING valueName;
+    size_t bytes = 0;
+
+    RtlInitUnicodeString(&valueName, names[m_Kind]);
+    if (NT_SUCCESS(RtlStringCbLengthW(text, sizeof(text), &bytes)))
+    {
+        ZwSetValueKey(key, &valueName, 0, REG_SZ, text, (ULONG)bytes + sizeof(WCHAR));
+    }
+
+    ZwClose(key);
+}
+#endif
 
 STDMETHODIMP_(NTSTATUS) CMiniportWaveRTStream::NonDelegatingQueryInterface(
     _In_ REFIID             Interface,
@@ -380,7 +439,17 @@ VOID CMiniportWaveRTStream::MoveBytes(_In_ ULONG Offset, _In_ ULONG Bytes)
         }
         else if (m_Kind == EndpointCableIn)
         {
+#if RA_DIAG
+            // O que o motor de áudio já escreveu não tem a marca: se o início do trecho ainda a tem, o motor não
+            // escreveu esse trecho a tempo e o driver o leria de novo (som repetido no cabo).
+            static const UCHAR mark[12] = { 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA };
+
+            m_DiagStaleReads += (run >= sizeof(mark) && RtlCompareMemory(data, mark, sizeof(mark)) == sizeof(mark));
             CableWrite(data, run);
+            RtlFillMemory(data, run, 0xAA);
+#else
+            CableWrite(data, run);
+#endif
         }
         // EndpointDiscard: o som que passou simplesmente some.
 
@@ -509,6 +578,20 @@ VOID CMiniportWaveRTStream::OnTimer()
     {
         ULONGLONG now = NowHns();
         ULONGLONG period = PeriodHns();
+
+#if RA_DIAG
+        {
+            ULONGLONG late = (now > m_NextTick) ? now - m_NextTick : 0;
+
+            m_DiagTicks++;
+            m_DiagLostTicks += (ULONG)(late / period);
+            m_DiagMaxLateHns = max(m_DiagMaxLateHns, late);
+            m_DiagEarly += (now < m_NextTick);
+            m_DiagLate[0] += (late > 5000);
+            m_DiagLate[1] += (late > 10000);
+            m_DiagLate[2] += (late > 20000);
+        }
+#endif
 
         Advance(now);
 

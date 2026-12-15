@@ -77,4 +77,15 @@ private:
     ULONGLONG               m_FrameRemainder = 0;   // resto de (hns * taxa) entre dois avanços
     ULONGLONG               m_LinearPosition = 0;   // bytes desde o último STOP
     PKEVENT                 m_Events[RA_MAX_EVENTS] = {};
+
+#if RA_DIAG
+    // Estatísticas do build de diagnóstico (gerar-driver.ps1 -Diagnostico); publicadas no registro ao fechar o stream.
+    VOID PublishDiag();
+    ULONG                   m_DiagTicks = 0;        // disparos do timer em RUN
+    ULONG                   m_DiagLostTicks = 0;    // períodos inteiros perdidos (disparo atrasado mais que um período)
+    ULONGLONG               m_DiagMaxLateHns = 0;   // maior atraso de um disparo sobre o horário previsto
+    ULONG                   m_DiagLate[3] = {};     // disparos atrasados mais que 0,5 ms, 1 ms e 2 ms
+    ULONG                   m_DiagEarly = 0;        // disparos antes do horário previsto (relógio do timer contra o QPC)
+    ULONG                   m_DiagStaleReads = 0;   // leituras do buffer de render que ainda tinham a marca: o motor de áudio não escreveu a tempo
+#endif
 };

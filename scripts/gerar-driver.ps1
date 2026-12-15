@@ -4,6 +4,8 @@
 #                     Saída: %USERPROFILE%\omplice-build\driver-build\pacote\ (RessoaAudio.sys, .inf, .cat) e ...\cert\ (certificado de teste).
 #   -Analise          liga a análise de código do WDK (regras DriverRecommendedRules) e trata os avisos dela como erro.
 #   -Amostra          compila, sem mudança nenhuma, o exemplo SimpleAudioSample da Microsoft (prova do kit: ver docs\specs\2026-12-14-driver-proprio.md, CA1).
+#   -Diagnostico      build com RA_DIAG: cada stream grava suas estatísticas (disparos atrasados, leituras do motor de áudio fora de hora,
+#                     contadores do cabo) em HKLM\SYSTEM\CurrentControlSet\Services\RessoaAudio\Diag ao fechar. SÓ para a VM de testes.
 # Gravado em UTF-8 com BOM: sem ele o PowerShell 5.1 lê os acentos das mensagens como ANSI.
 #
 # O kit: o WDK e o SDK vêm dos pacotes NuGet da Microsoft (versão em driver\packages.config) e o MSBuild é o do Visual Studio
@@ -18,7 +20,8 @@
 param(
     [ValidateSet('Release', 'Debug')][string]$Configuracao = 'Release',
     [switch]$Analise,
-    [switch]$Amostra
+    [switch]$Amostra,
+    [switch]$Diagnostico
 )
 $ErrorActionPreference = 'Stop'
 $cronometro = [Diagnostics.Stopwatch]::StartNew()
@@ -132,6 +135,10 @@ if ($Amostra) {
 $obj = Join-Path $saida "obj\$Configuracao\"
 Passo "compilando o RessoaAudio ($Configuracao x64, aviso nível 4 como erro$(if ($Analise) { ', com análise de código' }))"
 $extras = @("-p:IntDir=$obj", "-p:OutDir=$obj")
+if ($Diagnostico) {
+    $extras += '-p:RessoaDiag=1'
+    Write-Host '    BUILD DE DIAGNOSTICO (RA_DIAG): só para a VM de testes, não vai para o instalador' -ForegroundColor Yellow
+}
 if ($Analise) {
     $regras = Join-Path $wdkPkg 'c\CodeAnalysis\DriverRecommendedRules.ruleset'
     $extras += '-p:RunCodeAnalysis=true', "-p:CodeAnalysisRuleSet=$regras", '-p:CodeAnalysisTreatWarningsAsErrors=true'

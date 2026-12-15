@@ -46,6 +46,9 @@
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(DDK_INC_PATH)</AdditionalIncludeDirectories>
       <!-- PC_IMPLEMENTATION: PortCls vem por biblioteca de importação. _NEW_DELETE_OPERATORS_: new/delete próprios (newdelete.cpp). -->
       <PreprocessorDefinitions>%(PreprocessorDefinitions);_WIN32;UNICODE;_UNICODE;PC_IMPLEMENTATION;_NEW_DELETE_OPERATORS_;DEBUG_LEVEL=DEBUGLVL_TERSE</PreprocessorDefinitions>
+      <!-- RA_DIAG: build de diagnóstico (gerar-driver.ps1 -Diagnostico): estatísticas dos streams no registro. Fora dele, nada disso existe. -->
+      <PreprocessorDefinitions Condition="'$(RessoaDiag)' == '1'">%(PreprocessorDefinitions);RA_DIAG=1</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(RessoaDiag)' != '1'">%(PreprocessorDefinitions);RA_DIAG=0</PreprocessorDefinitions>
     </ClCompile>
     <ResourceCompile>
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories);$(DDK_INC_PATH)</AdditionalIncludeDirectories>

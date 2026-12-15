@@ -25,6 +25,9 @@ typedef struct _CABLE
     BOOLEAN         ProducerRunning;
     BOOLEAN         ConsumerRunning;
     BOOLEAN         Primed;
+#if RA_DIAG
+    CABLE_STATS     Stats;
+#endif
     CABLE_FORMAT    Format;                 // formato do produtor
     UCHAR           Ring[RA_CABLE_SIZE];
 } CABLE;
@@ -38,6 +41,17 @@ static VOID CableReset()
     g_Cable.Fill = 0;
     g_Cable.Primed = FALSE;
 }
+
+#if RA_DIAG
+VOID CableGetStats(_Out_ CABLE_STATS * Stats)
+{
+    KIRQL irql;
+
+    KeAcquireSpinLock(&g_Cable.Lock, &irql);
+    *Stats = g_Cable.Stats;
+    KeReleaseSpinLock(&g_Cable.Lock, irql);
+}
+#endif
 
 VOID CableInit()
 {
@@ -62,6 +76,8 @@ VOID CableStart(_In_ BOOLEAN Producer, _In_ const CABLE_FORMAT * Format, _In_ UL
     {
         g_Cable.ConsumerFrames = PacketFrames;
         g_Cable.ConsumerRunning = TRUE;
+        CABLE_DIAG(RtlZeroMemory(&g_Cable.Stats, sizeof(g_Cable.Stats)));       // as estatísticas são de uma captura
+        CABLE_DIAG(g_Cable.Stats.MinFill = MAXULONG);
     }
 
     KeReleaseSpinLock(&g_Cable.Lock, irql);
@@ -97,6 +113,7 @@ VOID CableWrite(_In_reads_bytes_(Bytes) const UCHAR * Source, _In_ ULONG Bytes)
     {
         ULONG count = min(Bytes, RA_CABLE_SIZE - g_Cable.Fill);   // o excesso é descartado
         count -= count % g_Cable.Format.BlockAlign;               // sempre quadros inteiros
+        CABLE_DIAG(g_Cable.Stats.Drops += (count < Bytes));
 
         ULONG first = min(count, RA_CABLE_SIZE - g_Cable.WritePos);
         RtlCopyMemory(g_Cable.Ring + g_Cable.WritePos, Source, first);
@@ -125,6 +142,7 @@ ULONG CableRead(_Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG By
 
     if (g_Cable.Primed || g_Cable.Fill >= prefill)
     {
+        CABLE_DIAG(g_Cable.Stats.Primes += !g_Cable.Primed);
         g_Cable.Primed = TRUE;
 
         count = min(Bytes, g_Cable.Fill);
@@ -139,7 +157,9 @@ ULONG CableRead(_Out_writes_bytes_to_(Bytes, return) UCHAR * Dest, _In_ ULONG By
         if (count < Bytes)
         {
             g_Cable.Primed = FALSE;     // esvaziou: volta a encher antes de ler de novo
+            CABLE_DIAG(g_Cable.Stats.Underruns++);
         }
+        CABLE_DIAG(else { g_Cable.Stats.MinFill = min(g_Cable.Stats.MinFill, g_Cable.Fill); });
     }
 
     KeReleaseSpinLock(&g_Cable.Lock, irql);

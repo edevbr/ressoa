@@ -35,6 +35,23 @@ typedef struct _CABLE_FORMAT
 
 VOID CableInit();
 
+#if RA_DIAG
+// Build de diagnóstico (gerar-driver.ps1 -Diagnostico): contadores do cabo desde o início da captura (é ela quem os
+// zera), publicados no registro por stream.cpp. Fora desse build não existem.
+typedef struct _CABLE_STATS
+{
+    ULONG   Primes;         // vezes que a leitura (re)começou depois do pré-enchimento
+    ULONG   Underruns;      // leituras que acharam o cabo com menos que o pedido: esvaziou e reprepara
+    ULONG   Drops;          // escritas em que parte do som foi descartada por falta de espaço
+    ULONG   MinFill;        // menor ocupação (bytes) depois de uma leitura completa; MAXULONG se nenhuma
+} CABLE_STATS;
+
+VOID CableGetStats(_Out_ CABLE_STATS * Stats);
+#define CABLE_DIAG(statement)   statement
+#else
+#define CABLE_DIAG(statement)
+#endif
+
 //
 // Chamadas de SetState: Start no RUN, Stop ao sair dele. Produtor = render. PacketFrames é o pacote do stream (quadros
 // por intervalo de notificação); só a captura o usa, para o pré-enchimento.
